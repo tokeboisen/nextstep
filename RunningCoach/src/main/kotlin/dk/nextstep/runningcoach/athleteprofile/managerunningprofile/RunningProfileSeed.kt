@@ -10,12 +10,12 @@ import org.springframework.boot.ApplicationRunner
 import org.springframework.stereotype.Component
 
 /**
- * Den foruddefinerede atlets startværdier (Feature-001, AGG-01): "The predefined athlete starts with LT HR 169,
+ * The predefined athlete's starting values (Feature-001, AGG-01): "The predefined athlete starts with LT HR 169,
  * LT pace 4:29/km, max HR 189 and a weekly distance of 25 km".
  *
- * Ved opstart: har atleten ingen running profile, udføres CMD-01 og CMD-02, så EVT-02 "LT updated", EVT-05
- * "Athlete zones calculated" (SVC-01 reagerer på EVT-02) og EVT-03 "Weekly distance set" gemmes. Available days
- * sættes ikke.
+ * At startup: if the athlete has no running profile, CMD-01 and CMD-02 are performed, so EVT-02 "LT updated", EVT-05
+ * "Athlete zones calculated" (SVC-01 reacts to EVT-02) and EVT-03 "Weekly distance set" are stored. Available days
+ * are not set.
  */
 @Component
 class RunningProfileSeed(
@@ -27,17 +27,17 @@ class RunningProfileSeed(
         seedIfNoProfile(Athletes.PREDEFINED)
     }
 
-    /** Gemmer startværdierne, hvis [athlete] ingen running profile har. Returnerer true, hvis de blev gemt. */
+    /** Stores the starting values if [athlete] has no running profile. Returns true if they were stored. */
     fun seedIfNoProfile(athlete: Athlete): Boolean {
         if (profiles.exists(athlete)) return false
         try {
             service.setLtHrAndLtPace(athlete, SetLtHrAndLtPace(ltHr = BigDecimal(LT_HR), ltPace = BigDecimal(LT_PACE), maxHr = BigDecimal(MAX_HR)))
             service.setCurrentWeeklyDistance(athlete, SetCurrentWeeklyDistance(BigDecimal(WEEKLY_DISTANCE)))
         } catch (e: WrongExpectedVersionException) {
-            // En anden instans gemte startværdierne samtidig.
+            // Another instance stored the starting values at the same time.
             return false
         }
-        log.info("Running profile for {} oprettet med LT HR {}, LT pace {} s/km, max HR {} og {} km/uge", athlete.username, LT_HR, LT_PACE, MAX_HR, WEEKLY_DISTANCE)
+        log.info("Running profile for {} created with LT HR {}, LT pace {} s/km, max HR {} and {} km/week", athlete.username, LT_HR, LT_PACE, MAX_HR, WEEKLY_DISTANCE)
         return true
     }
 

@@ -11,15 +11,15 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 // Bounded context Training Plan, use case "Calculate training plan": ProducktOwner/features/Feature-003-calculate-training-plan.md
-// Tjekkene står i TrainingParadigme/Plan-regler.md, afsnit 12 og 13.
+// The checks are in TrainingParadigme/Plan-rules.md, sections 12 and 13.
 
-/** Krav (paradigmets sikkerhedsregler) eller mål (paradigmets kvalitetsprincipper). */
+/** Requirement (the paradigm's safety rules) or goal (the paradigm's quality principles). */
 enum class CheckKind { REQUIREMENT, GOAL }
 
-/** Opfyldt, ikke opfyldt eller ikke målt (R-111). */
+/** Met, not met or not measured (R-111). */
 enum class CheckStatus { MET, NOT_MET, NOT_MEASURED }
 
-/** Resultatet af ét paradigme-tjek: ID (K-xx), titel, status, de uger det gælder, og hvorfor. */
+/** The result of one paradigm check: ID (K-xx), title, status, the weeks it applies to, and why. */
 data class CheckResult(
     val id: String,
     val kind: CheckKind,
@@ -30,27 +30,26 @@ data class CheckResult(
     val reason: String? = null,
 )
 
-/** Km i én zone. [zone] er null for trin uden zone (f.eks. strides og racepace). */
+/** Km in one zone. [zone] is null for steps without a zone (e.g. strides and race pace). */
 data class ZoneKm(val zone: String?, val km: BigDecimal)
 
-/** Fordelingen af ugens km på zoner (R-113) og andelen under LT1 i procent. */
+/** The distribution of the week's km over zones (R-113) and the share below LT1 in percent. */
 data class WeekIntensity(val week: Int, val zones: List<ZoneKm>, val belowLt1Percent: Int)
 
-/** Quality report (AGG-03, R-110 til R-114). */
+/** Quality report (AGG-03, R-110 to R-114). */
 data class QualityReport(
     val checks: List<CheckResult>,
     val repairs: List<String>,
     val notes: List<String>,
     val intensity: List<WeekIntensity>,
 ) {
-    /** Krav, der ikke er opfyldt: planen er gemt med en advarsel (R-97). */
+    /** Requirements that are not met: the plan is recorded with a warning (R-97). */
     fun failedRequirements(): List<CheckResult> = checks.filter { it.kind == CheckKind.REQUIREMENT && it.status == CheckStatus.NOT_MET }
 }
 
 /**
- * Paradigme-tjekkene K-01 til K-27 (Plan-regler.md, afsnit 12) for en training plan. Tjekkene gælder både planer, motoren
- * har bygget efter reglerne, og den importerede 5k-2026; et tjek, der kræver oplysninger, planen ikke har (f.eks.
- * definitionen af et pas i den importerede plan), er *ikke målt*.
+ * The paradigm checks K-01 to K-27 (Plan-rules.md, section 12) for a training plan. A check that needs information the
+ * plan does not have is *not measured*.
  */
 class ParadigmChecks(
     private val plan: TrainingPlan,
@@ -63,8 +62,9 @@ class ParadigmChecks(
     private val weeks = plan.weeks.associateBy { it.number }
 
     /**
-     * Rapporten med alle tjek, [repairs] og [notes] fra beregningen. [changed] er antallet af pas fra genberegningens start,
-     * der er ændret i forhold til den gamle plan (K-27), og [keptChanged] de bevarede pas, der alligevel er ændret (K-12).
+     * The report with all checks, [repairs] and [notes] from the calculation. [changed] is the number of workouts from the
+     * start of the recalculation that have changed compared with the old plan (K-27), and [keptChanged] the kept workouts
+     * that have changed anyway (K-12).
      */
     fun report(repairs: List<String>, notes: List<String>, changed: Int?, keptChanged: List<Int>): QualityReport {
         val checks = listOf(
@@ -72,24 +72,24 @@ class ParadigmChecks(
             k20(), k21(), k22(), k23(), k24(), k25(), k26(), k27(changed),
         )
         val notMeasured = listOf(
-            "Ikke målt: vægten forskydes mod atletens svagheder (Faser: Generel fase) – svagheder er ikke et input.",
-            "Ikke målt: styrke 2 × 20 min/uge (Energisystemer og pastyper) – styrketræning er uden for løsningen.",
-            "Ikke målt: tegn på træthed og overbelastning (Restitution og tilpasning) – kræver data fra gennemførte pas.",
+            "Not measured: the emphasis shifts toward the athlete's weaknesses (Phases: General phase) – weaknesses are not an input.",
+            "Not measured: strength 2 × 20 min/week (Energy systems and workout types) – strength training is outside the solution.",
+            "Not measured: signs of fatigue and overload (Recovery and adaptation) – requires data from completed workouts.",
         )
-        // En uge kan beregnes flere gange under en rettelse (R-96); hver rettelse og note står kun én gang.
+        // A week can be calculated several times during a repair (R-96); each repair and note appears only once.
         return QualityReport(checks, repairs.distinct(), (notes + notMeasured).distinct(), intensity())
     }
 
-    // --- Krav ----------------------------------------------------------------------------------------------------------
+    // --- Requirements --------------------------------------------------------------------------------------------------
 
     private fun k01(): CheckResult {
         val counts = plan.weeks.filter { week -> plan.workouts.count { it.week == week.number && it.type in QUALITY } > 2 }.map { it.number }
         val consecutive = byDay.keys.sorted().filter { i -> hard(i) && hard(i - 1) }.map { it / 7 + 1 }
         val failed = (counts + consecutive).distinct().sorted()
         return check(
-            "K-01", CheckKind.REQUIREMENT, "Højst 2 kvalitetspas pr. uge, aldrig på hinanden følgende dage",
-            "Intensitetsfordeling og dosering; kerneprincip 5", failed,
-            "Ugen har mere end 2 kvalitetspas eller kvalitetspas på dage i træk.",
+            "K-01", CheckKind.REQUIREMENT, "At most 2 quality workouts per week, never on consecutive days",
+            "Intensity distribution and dosing; core principle 5", failed,
+            "The week has more than 2 quality workouts or quality workouts on consecutive days.",
         )
     }
 
@@ -99,16 +99,17 @@ class ParadigmChecks(
             volume > 0 && thresholdKm(w) > volume * PlanRules.MAX_THRESHOLD_SHARE + 1e-9
         }.map { it.week }.distinct()
         return check(
-            "K-02", CheckKind.REQUIREMENT, "Threshold-arbejdet i et pas er højst ${percent(PlanRules.MAX_THRESHOLD_SHARE)} af ugevolumen",
-            "Intensitetsfordeling og dosering", failed,
-            "Km i threshold og korte threshold-stykker er over ${percent(PlanRules.MAX_THRESHOLD_SHARE)} af ugevolumen.",
+            "K-02", CheckKind.REQUIREMENT, "The threshold work in a workout is at most ${percent(PlanRules.MAX_THRESHOLD_SHARE)} of weekly volume",
+            "Intensity distribution and dosing", failed,
+            "Km at threshold and in short threshold reps is above ${percent(PlanRules.MAX_THRESHOLD_SHARE)} of weekly volume.",
         )
     }
 
     /**
-     * K-03: ugevolumen er højst P-10 over den største af de 4 foregående uger. Deload-uger, race-ugen og uger med et
-     * testløb tæller hverken som reference eller tjekkes: et testløbs distance er atletens valg, ikke progression. Så
-     * sammenlignes ugen efter en deload-uge med ugen før deload. 1 km er tilladt for afrunding til hele km.
+     * K-03: weekly volume is at most P-10 above the largest of the 4 preceding weeks. Deload weeks, the race week and weeks
+     * with a test race neither count as a reference nor are checked: a test race's distance is the athlete's choice, not
+     * progression. So the week after a deload week is compared with the week before the deload. 1 km is allowed for
+     * rounding to whole km.
      */
     private fun k03(): CheckResult {
         val failed = mutableListOf<Int>()
@@ -121,22 +122,22 @@ class ParadigmChecks(
             if (volume > reference * (1 + PlanRules.MAX_WEEKLY_INCREASE) + 1.0) failed += week.number
         }
         return check(
-            "K-03", CheckKind.REQUIREMENT, "Ugevolumen stiger højst ${percent(PlanRules.MAX_WEEKLY_INCREASE)} pr. uge",
-            "Kerneprincip 5; Restitution og tilpasning", failed,
-            "Ugevolumen stiger mere end ${percent(PlanRules.MAX_WEEKLY_INCREASE)} (+1 km for afrunding) fra ugen før.",
+            "K-03", CheckKind.REQUIREMENT, "Weekly volume is at most ${percent(PlanRules.MAX_WEEKLY_INCREASE)} above the largest of the 4 preceding weeks",
+            "Core principle 5; Recovery and adaptation", failed,
+            "Weekly volume is more than ${percent(PlanRules.MAX_WEEKLY_INCREASE)} (+1 km for rounding) above the largest of the 4 preceding weeks.",
         )
     }
 
-    /** K-04 (åben beslutning 6: krav eller mål) vurderes som et mål. */
+    /** K-04 (open decision 6: requirement or goal) is assessed as a goal. */
     private fun k04(): CheckResult {
         val failed = plan.weeks.zipWithNext().filter { (a, b) ->
             !a.deload && !b.deload && !b.race &&
                 (b.volume ?: BigDecimal.ZERO) > (a.volume ?: BigDecimal.ZERO) && qualityMinutes(b.number) > qualityMinutes(a.number)
         }.map { it.second.number }
         return check(
-            "K-04", CheckKind.GOAL, "Ugevolumen og kvalitetspassenes længde stiger ikke i samme uge",
-            "Kerneprincip 5", failed,
-            "Både ugevolumen og kvalitetspassenes samlede tid stiger fra ugen før.",
+            "K-04", CheckKind.GOAL, "Weekly volume and the length of quality workouts do not increase in the same week",
+            "Core principle 5", failed,
+            "Both weekly volume and the total time of quality workouts increase from the week before.",
         )
     }
 
@@ -148,16 +149,16 @@ class ParadigmChecks(
             if (run > PlanRules.LOAD_WEEKS_PER_BLOCK) failed += week.number
         }
         return check(
-            "K-05", CheckKind.REQUIREMENT, "En deload-uge senest hver ${PlanRules.WEEKS_PER_BLOCK}. uge",
-            "Restitution og tilpasning", failed,
-            "Mere end ${PlanRules.LOAD_WEEKS_PER_BLOCK} belastningsuger i træk uden deload.",
+            "K-05", CheckKind.REQUIREMENT, "A deload week at least every ${PlanRules.WEEKS_PER_BLOCK}th week",
+            "Recovery and adaptation", failed,
+            "More than ${PlanRules.LOAD_WEEKS_PER_BLOCK} load weeks in a row without a deload.",
         )
     }
 
     private fun k06(): CheckResult {
         val failed = mutableListOf<Int>()
         for (race in plan.workouts.filter { it.type == WorkoutType.TEST_RACE || it.type == WorkoutType.RACE }) {
-            val recovery = raceDistance(race)?.let { CalculateWorkouts.Recovery.of(it) } ?: continue
+            val recovery = raceDistance(race)?.let { PlanRules.recovery(it, null) } ?: continue
             val i = index(race)
             val ok = (1..recovery.recoveryDays).all { d ->
                 val after = byDay[i + d].orEmpty()
@@ -166,9 +167,9 @@ class ParadigmChecks(
             if (!ok) failed += race.week
         }
         return check(
-            "K-06", CheckKind.REQUIREMENT, "Restitutionen efter testløb og målløb følger Training-Recovery.md",
-            "Faser: Skarpning og taper; Training-Recovery.md", failed,
-            "Dagene efter løbet har pas, som restitutionstabellen ikke tillader.",
+            "K-06", CheckKind.REQUIREMENT, "Recovery after test races and the goal race follows Training-Recovery.md",
+            "Phases: Sharpening and taper; Training-Recovery.md", failed,
+            "The days after the race have workouts that the recovery table does not allow.",
         )
     }
 
@@ -180,9 +181,9 @@ class ParadigmChecks(
             minutes > PlanRules.MAX_LONG_RUN_MINUTES || aboveLt1
         }.map { it.week }
         return check(
-            "K-07", CheckKind.REQUIREMENT, "Long run er under LT1 og under ${PlanRules.MAX_LONG_RUN_MINUTES / 60} timer",
+            "K-07", CheckKind.REQUIREMENT, "The long run is below LT1 and under ${PlanRules.MAX_LONG_RUN_MINUTES / 60} hours",
             "Long run", failed,
-            "Long run varer mere end 2 timer eller har trin over LT1.",
+            "The long run lasts more than 2 hours or has steps above LT1.",
         )
     }
 
@@ -191,23 +192,23 @@ class ParadigmChecks(
             byDay[index(w) + 1].orEmpty().any { it.type in QUALITY || it.type == WorkoutType.LONG_RUN }
         }.map { it.week }
         return check(
-            "K-08", CheckKind.REQUIREMENT, "Dagen efter long run er hverken kvalitetspas eller long run",
+            "K-08", CheckKind.REQUIREMENT, "The day after the long run is neither a quality workout nor a long run",
             "Long run", failed,
-            "Dagen efter long run har et kvalitetspas eller en long run.",
+            "The day after the long run has a quality workout or a long run.",
         )
     }
 
     private fun k09(): CheckResult {
-        val title = "Hvert pas har en definitionsfil, en type, der passer til dagen, og et formål"
-        val paradigm = "Energisystemer og pastyper; kerneprincip 4"
+        val title = "Every workout has a definition file, a type that matches the day, and a purpose"
+        val paradigm = "Energy systems and workout types; core principle 4"
         if (plan.workouts.all { it.definition == null }) {
-            return CheckResult("K-09", CheckKind.REQUIREMENT, title, paradigm, CheckStatus.NOT_MEASURED, reason = "Planen registrerer ikke definitionen af sine pas (importeret).")
+            return CheckResult("K-09", CheckKind.REQUIREMENT, title, paradigm, CheckStatus.NOT_MEASURED, reason = "The plan does not record the definition of its workouts.")
         }
         val focus = availableDays?.associate { it.day.value - 1 to it.focus }
         val failed = plan.workouts.filter { w ->
             w.definition == null || w.purpose.isBlank() || focus != null && !matches(w.type, focus[w.day])
         }.map { it.week }
-        return check("K-09", CheckKind.REQUIREMENT, title, paradigm, failed, "Et pas mangler definition eller formål, eller typen passer ikke til dagens fokus.")
+        return check("K-09", CheckKind.REQUIREMENT, title, paradigm, failed, "A workout lacks a definition or purpose, or its type does not match the day's focus.")
     }
 
     private fun k10(): CheckResult {
@@ -215,30 +216,30 @@ class ParadigmChecks(
             runSteps(w).any { it.pace == null || it.hr == null } || w.steps.isEmpty()
         }.map { it.week }
         return check(
-            "K-10", CheckKind.REQUIREMENT, "Hvert trin har pace og puls fra de aktuelle zoner",
-            "Kerneprincip 3", failed,
-            "Et trin mangler pace eller puls.",
+            "K-10", CheckKind.REQUIREMENT, "Every step has pace and heart rate from the current zones",
+            "Core principle 3", failed,
+            "A step lacks pace or heart rate.",
         )
     }
 
     private fun k11(): CheckResult {
-        val title = "Planen slutter med race-ugen og målløbet som sidste pas"
+        val title = "The plan ends with the race week and the goal race as the last workout"
         val goal = plan.primaryGoal
         if (goal == null || goal.distance == GoalDistance.RUN_LONGER) {
-            return CheckResult("K-11", CheckKind.REQUIREMENT, title, "Faser: Skarpning og taper", CheckStatus.MET, reason = "Målet er \"Run longer\" eller intet mål.")
+            return CheckResult("K-11", CheckKind.REQUIREMENT, title, "Phases: Sharpening and taper", CheckStatus.MET, reason = "The goal is \"Run longer\" or there is no goal.")
         }
         val last = plan.workouts.maxByOrNull { index(it) }
         val ok = plan.weeks.lastOrNull()?.race == true && last?.type == WorkoutType.RACE
-        return check("K-11", CheckKind.REQUIREMENT, title, "Faser: Skarpning og taper", if (ok) emptyList() else listOf(plan.weeks.size), "Sidste uge er ikke race-ugen, eller målløbet er ikke sidste pas.")
+        return check("K-11", CheckKind.REQUIREMENT, title, "Phases: Sharpening and taper", if (ok) emptyList() else listOf(plan.weeks.size), "The last week is not the race week, or the goal race is not the last workout.")
     }
 
     private fun k12(keptChanged: List<Int>): CheckResult = check(
-        "K-12", CheckKind.REQUIREMENT, "Gennemførte pas og pas før genberegningens start er uændrede",
-        "– (planens integritet, R-92)", keptChanged.distinct(),
-        "Et pas, der skulle bevares, er ændret.",
+        "K-12", CheckKind.REQUIREMENT, "Completed workouts and workouts before the start of the recalculation are unchanged",
+        "– (plan integrity, R-92)", keptChanged.distinct(),
+        "A workout that should have been kept has changed.",
     )
 
-    // --- Mål -----------------------------------------------------------------------------------------------------------
+    // --- Goals ---------------------------------------------------------------------------------------------------------
 
     private fun k20(): CheckResult {
         val failed = plan.weeks.filter { it.phase != Phase.SHARPENING && !it.race }.filter { week ->
@@ -250,26 +251,26 @@ class ParadigmChecks(
             !(threshold && speed && long && strides)
         }.map { it.number }
         return check(
-            "K-20", CheckKind.GOAL, "Diamant: threshold, speed, long run og strides hver uge i den generelle fase",
-            "Kerneprincip 2; Faser: Generel fase", failed,
-            "Ugen mangler threshold/tempo, speed, long run eller strides.",
+            "K-20", CheckKind.GOAL, "Diamond: threshold, speed, long run and strides every week in the general phase",
+            "Core principle 2; Phases: General phase", failed,
+            "The week lacks threshold/tempo, speed, long run or strides.",
         )
     }
 
     private fun k21(): CheckResult = CheckResult(
-        "K-21", CheckKind.GOAL, "Racepace introduceres tidligt i lav dosis", "Faser: Generel fase", CheckStatus.NOT_MET,
-        reason = "Der findes endnu ingen definitioner af pas i racepace (R-54).",
+        "K-21", CheckKind.GOAL, "Race pace is introduced early in a low dose", "Phases: General phase", CheckStatus.NOT_MET,
+        reason = "There are no definitions of race-pace workouts yet (R-54).",
     )
 
     private fun k22(): CheckResult {
         val sharpening = plan.weeks.filter { it.phase == Phase.SHARPENING }.map { it.number }
-        val title = "Fra generelt til specifikt: hvert racespecifikt pas ligner løbet mere end det forrige"
+        val title = "From general to specific: each race-specific workout resembles the race more than the previous one"
         return if (sharpening.isEmpty()) {
-            CheckResult("K-22", CheckKind.GOAL, title, "Kerneprincip 1; Faser: Racespecifik fase", CheckStatus.NOT_MEASURED, reason = "Planen har ingen skarpning.")
+            CheckResult("K-22", CheckKind.GOAL, title, "Core principle 1; Phases: Race-specific phase", CheckStatus.NOT_MEASURED, reason = "The plan has no sharpening.")
         } else {
             CheckResult(
-                "K-22", CheckKind.GOAL, title, "Kerneprincip 1; Faser: Racespecifik fase", CheckStatus.NOT_MET, sharpening,
-                "Der findes endnu ingen definitioner af racespecifikke pas, så skarpningen bruger pasene fra den generelle fase (R-54).",
+                "K-22", CheckKind.GOAL, title, "Core principle 1; Phases: Race-specific phase", CheckStatus.NOT_MET, sharpening,
+                "There are no definitions of race-specific workouts yet, so the sharpening uses the workouts of the general phase (R-54).",
             )
         }
     }
@@ -277,52 +278,52 @@ class ParadigmChecks(
     private fun k23(): CheckResult {
         val failed = intensity().filter { it.belowLt1Percent < (PlanRules.MIN_SHARE_BELOW_LT1 * 100).roundToInt() }.map { it.week }
         return check(
-            "K-23", CheckKind.GOAL, "Mindst ${percent(PlanRules.MIN_SHARE_BELOW_LT1)} af ugens km er under LT1",
-            "Intensitetsfordeling og dosering", failed,
-            "Andelen af ugens km i restitutions- og easy/long-zonen er under ${percent(PlanRules.MIN_SHARE_BELOW_LT1)}.",
+            "K-23", CheckKind.GOAL, "At least ${percent(PlanRules.MIN_SHARE_BELOW_LT1)} of the week's km are below LT1",
+            "Intensity distribution and dosing", failed,
+            "The share of the week's km in the recovery and easy/long zones is below ${percent(PlanRules.MIN_SHARE_BELOW_LT1)}.",
         )
     }
 
     private fun k24(): CheckResult {
-        val title = "Taper: volumen ned, intensitet bevaret"
+        val title = "Taper: volume down, intensity maintained"
         val raceWeek = plan.weeks.lastOrNull()?.takeIf { it.race }
-            ?: return CheckResult("K-24", CheckKind.GOAL, title, "Faser: Skarpning og taper", CheckStatus.NOT_MEASURED, reason = "Planen har ingen race-uge.")
+            ?: return CheckResult("K-24", CheckKind.GOAL, title, "Phases: Sharpening and taper", CheckStatus.NOT_MEASURED, reason = "The plan has no race week.")
         val before = plan.weeks.getOrNull(plan.weeks.size - 2)
         val lower = before == null || (raceWeek.volume ?: BigDecimal.ZERO) < (before.volume ?: BigDecimal.ZERO)
         val quality = plan.workouts.any { it.week == raceWeek.number && it.type in QUALITY && it.type != WorkoutType.RACE }
-        return check("K-24", CheckKind.GOAL, title, "Faser: Skarpning og taper", if (lower && quality) emptyList() else listOf(raceWeek.number), "Race-ugen har ikke lavere volumen end ugen før, eller den har intet kvalitetspas.")
+        return check("K-24", CheckKind.GOAL, title, "Phases: Sharpening and taper", if (lower && quality) emptyList() else listOf(raceWeek.number), "The race week does not have lower volume than the week before, or it has no quality workout.")
     }
 
     private fun k25(): CheckResult {
         val failed = plan.weeks.filter { week -> plan.workouts.count { it.week == week.number && hasStrides(it) } < PlanRules.MIN_STRIDES_PER_WEEK }.map { it.number }
         return check(
-            "K-25", CheckKind.GOAL, "Strides mindst ${PlanRules.MIN_STRIDES_PER_WEEK} gange pr. uge",
-            "Faser: Racespecifik fase", failed,
-            "Ugen har færre end ${PlanRules.MIN_STRIDES_PER_WEEK} pas med strides.",
+            "K-25", CheckKind.GOAL, "Strides at least ${PlanRules.MIN_STRIDES_PER_WEEK} times per week",
+            "Phases: Race-specific phase", failed,
+            "The week has fewer than ${PlanRules.MIN_STRIDES_PER_WEEK} workouts with strides.",
         )
     }
 
     private fun k26(): CheckResult {
         val goal = plan.primaryGoal
         val goalKm = goal?.let { it.distance.km ?: it.distanceInKm }
-        val title = "Testløb i de sidste 8 uger er ikke længere end målløbet"
+        val title = "Test races in the last 8 weeks are not longer than the goal race"
         if (goal == null || goalKm == null) {
-            return CheckResult("K-26", CheckKind.GOAL, title, "Faser: Skarpning og taper", CheckStatus.NOT_MEASURED, reason = "Målet har ingen distance.")
+            return CheckResult("K-26", CheckKind.GOAL, title, "Phases: Sharpening and taper", CheckStatus.NOT_MEASURED, reason = "The goal has no distance.")
         }
         val failed = testRaces.filter { race ->
             val km = race.distance.km ?: return@filter false
             ChronoUnit.DAYS.between(race.date, goal.date) in 0 until 56 && km > goalKm
         }.mapNotNull { race -> plan.dayIndex(race.date).takeIf { it >= 0 }?.let { (it / 7 + 1).toInt() } }
-        return check("K-26", CheckKind.GOAL, title, "Faser: Skarpning og taper", failed, "Et testløb i de sidste 8 uger er længere end målløbet.")
+        return check("K-26", CheckKind.GOAL, title, "Phases: Sharpening and taper", failed, "A test race in the last 8 weeks is longer than the goal race.")
     }
 
     private fun k27(changed: Int?): CheckResult = CheckResult(
-        "K-27", CheckKind.GOAL, "Konsistens: en genberegning ændrer så lidt som muligt", "– (står ikke i paradigmet; planens stabilitet)",
+        "K-27", CheckKind.GOAL, "Consistency: a recalculation changes as little as possible", "– (not in the paradigm; plan stability)",
         if (changed == null) CheckStatus.NOT_MEASURED else CheckStatus.MET,
-        reason = if (changed == null) "Første beregning af planen." else "$changed pas er ændret fra genberegningens start.",
+        reason = if (changed == null) "First calculation of the plan." else "$changed workouts changed from the start of the recalculation.",
     )
 
-    // --- Intensitet (R-113) --------------------------------------------------------------------------------------------
+    // --- Intensity (R-113) ---------------------------------------------------------------------------------------------
 
     private fun intensity(): List<WeekIntensity> = plan.weeks.map { week ->
         val km = linkedMapOf<String?, Double>()
@@ -349,7 +350,7 @@ class ParadigmChecks(
         }
     }
 
-    // --- Hjælpere -----------------------------------------------------------------------------------------------------
+    // --- Helpers ------------------------------------------------------------------------------------------------------
 
     private fun check(id: String, kind: CheckKind, title: String, paradigm: String, failedWeeks: List<Int>, reason: String) =
         if (failedWeeks.isEmpty()) {
@@ -367,7 +368,7 @@ class ParadigmChecks(
 
     private fun matches(type: WorkoutType, focus: TrainingFocus?): Boolean = when (type) {
         WorkoutType.TEST_RACE, WorkoutType.RACE, WorkoutType.MORNING_RUN -> true
-        // Et roligt løb kan erstatte et kvalitetspas efter et løb eller ved en rettelse (R-71, R-96).
+        // An easy run can replace a quality workout after a race or in a repair (R-71, R-96).
         WorkoutType.EASY -> true
         WorkoutType.SPEED -> focus == TrainingFocus.SPEED
         WorkoutType.THRESHOLD, WorkoutType.TEMPO -> focus == TrainingFocus.THRESHOLD_TEMPO
@@ -378,7 +379,7 @@ class ParadigmChecks(
         val text = "${race.title} ${race.variant.orEmpty()}"
         return when {
             race.definition == "Training-MileTest.md" || text.contains("Mile", ignoreCase = true) -> GoalDistance.ONE_MILE
-            text.contains("Halvmaraton") || text.contains("Half marathon") -> GoalDistance.HALF_MARATHON
+            text.contains("Half marathon") -> GoalDistance.HALF_MARATHON
             text.contains("10 km") -> GoalDistance.TEN_KM
             text.contains("5 km") -> GoalDistance.FIVE_KM
             else -> null
@@ -386,7 +387,7 @@ class ParadigmChecks(
     }
 
     companion object {
-        /** Kvalitetspas (Plan-regler.md, Begreber). */
+        /** Quality workouts (Plan-rules.md, Concepts). */
         val QUALITY = setOf(WorkoutType.SPEED, WorkoutType.THRESHOLD, WorkoutType.TEMPO, WorkoutType.TEST_RACE, WorkoutType.RACE)
 
         private val BELOW_LT1 = setOf(ZoneName.RECOVERY.name, ZoneName.EASY_LONG.name)
@@ -395,7 +396,7 @@ class ParadigmChecks(
         private val TIME = Regex("""^(\d+):(\d{2})(?::(\d{2}))?$""")
         private val DISTANCE = Regex("""^(\d+(?:[.,]\d+)?)\s*(m|km)$""")
 
-        /** Km i threshold og korte threshold-stykker i [workout] (K-02, R-53). */
+        /** Km at threshold and in short threshold reps in [workout] (K-02, R-53). */
         fun thresholdKm(workout: Workout): Double = flatSteps(workout)
             .filter { (step, _) -> step.zone == ZoneName.THRESHOLD.name || step.zone == ZoneName.SHORT_THRESHOLD_PIECES.name }
             .sumOf { (step, times) -> times * (distance(step) ?: (seconds(step)?.let { s -> s / midOf(step) } ?: 0.0)) }
@@ -405,7 +406,7 @@ class ParadigmChecks(
             return if (values.size >= 2) (values[0] + values[1]) / 2.0 else values.firstOrNull()?.toDouble() ?: 300.0
         }
 
-        /** Alle Garmin-trin med det antal gange, de løbes (en gentagelses trin [repeat] gange). */
+        /** All Garmin steps with the number of times they are run (a repeat's steps [repeat] times). */
         private fun flatSteps(workout: Workout): List<Pair<Step, Int>> = workout.steps.flatMap { step ->
             if (step.steps != null) step.steps.map { it to (step.repeat ?: 1) } else listOf(step to 1)
         }

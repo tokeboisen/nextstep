@@ -26,12 +26,13 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Feature-006 "Manage goals": US-01 (CMD-01 → EVT-02), US-02 (CMD-02 → EVT-03), US-03 (CMD-03 → EVT-04) og SVC-01
- * "Set default goal" → CMD-04 → EVT-05, reglerne i sektion 7 og VIEW-01 "Goals".
+ * Feature-006 "Manage goals": US-01 (CMD-01 → EVT-02), US-02 (CMD-02 → EVT-03), US-03 (CMD-03 → EVT-04) and SVC-01
+ * "Set default goal" → CMD-04 → EVT-05, the rules in section 7 and VIEW-01 "Goals".
  *
- * Scenarierne har faste datoer og bruger derfor egne atleter med egne streams og dagens dato som parameter til CMD-01
- * (Plan start er mandagen efter, at det første mål sættes). Web-API'et hører til den foruddefinerede atlet; de test
- * sætter selv deres udgangspunkt med datoer ud fra atletens Plan start og ser kun på de events, de selv gemmer.
+ * The scenarios have fixed dates and therefore use their own athletes with their own streams and today's date as a
+ * parameter to CMD-01 (Plan start is the Monday after the first goal is set). The web API belongs to the predefined
+ * athlete; those tests set up their own starting point with dates from the athlete's Plan start and only look at the
+ * events they store themselves.
  */
 class ManageGoalsTest : IntegrationTest() {
 
@@ -178,7 +179,7 @@ class ManageGoalsTest : IntegrationTest() {
         )
     }
 
-    // US-03, Scenario: The athlete removes the primary goal (og SVC-01 "Set default goal" → CMD-04 → EVT-05)
+    // US-03, Scenario: The athlete removes the primary goal (and SVC-01 "Set default goal" → CMD-04 → EVT-05)
     @Test
     fun `The athlete removes the primary goal - CMD-03 records EVT-04, and SVC-01 performs CMD-04 and records EVT-05 Run longer on 1 September`() {
         val athlete = testAthlete()
@@ -200,7 +201,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(PrimaryGoalSet(GoalDistance.RUN_LONGER, null, SEPTEMBER_1_2027, NOVEMBER_2_2026, null), goals.load(athlete).primaryGoal)
     }
 
-    // Regel: "Its distance is One mile, 5 km, 10 km, Half marathon or a distance in km entered by the athlete (Distance in
+    // Rule: "Its distance is One mile, 5 km, 10 km, Half marathon or a distance in km entered by the athlete (Distance in
     // km is then required and greater than 0). A new primary goal replaces the old one."
     @Test
     fun `The primary goal is One mile, 5 km, 10 km, Half marathon or a distance in km, and a new primary goal replaces the old one - CMD-01`() {
@@ -225,7 +226,7 @@ class ManageGoalsTest : IntegrationTest() {
         val rejected = listOf(
             SetPrimaryGoal(null, null, "2027-01-23") to choose,
             SetPrimaryGoal("MARATHON", null, "2027-01-23") to choose,
-            // "Run longer" sættes kun af SVC-01 (CMD-04), når det primære mål fjernes.
+            // "Run longer" is only set by SVC-01 (CMD-04) when the primary goal is removed.
             SetPrimaryGoal("RUN_LONGER", null, "2027-01-23") to choose,
             SetPrimaryGoal("DISTANCE_IN_KM", null, "2027-01-23") to "Distance in km is required and must be greater than 0.",
             SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal.ZERO, "2027-01-23") to "Distance in km is required and must be greater than 0.",
@@ -243,7 +244,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(athlete, before))
     }
 
-    // Regel: "The plan starts the Monday after the goal is first set (Plan start). A plan is at least 4 weeks: the date of
+    // Rule: "The plan starts the Monday after the goal is first set (Plan start). A plan is at least 4 weeks: the date of
     // the primary goal is at least 28 days after Plan start."
     @Test
     fun `Plan start is the Monday after the goal is first set and is kept when the goal is replaced - a plan of exactly 28 days is accepted`() {
@@ -254,13 +255,13 @@ class ManageGoalsTest : IntegrationTest() {
 
         assertEquals(PrimaryGoalSet(GoalDistance.TEN_KM, null, LocalDate.of(2026, 11, 30), NOVEMBER_2_2026, null), goals.load(athlete).primaryGoal)
 
-        // Sættes det første mål en mandag, er Plan start den følgende mandag.
+        // If the first goal is set on a Monday, Plan start is the following Monday.
         val monday = testAthlete()
         setPrimaryGoal(monday, "FIVE_KM", JANUARY_23_2027, today = NOVEMBER_2_2026)
         assertEquals(LocalDate.of(2026, 11, 9), goals.load(monday).planStart)
     }
 
-    // Regel: "Test races can only be planned when there is a primary goal."
+    // Rule: "Test races can only be planned when there is a primary goal."
     @Test
     fun `Test races can only be planned when there is a primary goal - CMD-02 is rejected without EVT-02`() {
         val athlete = testAthlete()
@@ -271,7 +272,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(athlete, 0))
     }
 
-    // Regel: "A test race is One mile, 5 km, 10 km or Half marathon, and its date is on or after Plan start."
+    // Rule: "A test race is One mile, 5 km, 10 km or Half marathon, and its date is on or after Plan start."
     @Test
     fun `A test race is One mile, 5 km, 10 km or Half marathon on or after Plan start - CMD-02 is rejected otherwise`() {
         val athlete = testAthlete()
@@ -296,7 +297,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(4, goals.load(athlete).testRaces.size)
     }
 
-    // Regel: "There are at least 28 days between two test races ... Otherwise CMD-02 is rejected with the reason."
+    // Rule: "There are at least 28 days between two test races ... Otherwise CMD-02 is rejected with the reason."
     @Test
     fun `There are at least 28 days between two test races - CMD-02 is rejected with the reason`() {
         val athlete = testAthlete()
@@ -324,14 +325,14 @@ class ManageGoalsTest : IntegrationTest() {
         )
         assertEquals(emptyList(), eventsAfter(athlete, before))
 
-        // CMD-02 har alle testløb: de sorteres efter dato, og en tom liste fjerner dem alle.
+        // CMD-02 has all test races: they are sorted by date, and an empty list removes them all.
         planTestRaces(athlete, "FIVE_KM" to LocalDate.of(2026, 12, 26), "ONE_MILE" to LocalDate.of(2026, 11, 28))
         assertEquals(listOf(LocalDate.of(2026, 11, 28), LocalDate.of(2026, 12, 26)), goals.load(athlete).testRaces.map { it.date })
         planTestRaces(athlete)
         assertEquals(emptyList(), goals.load(athlete).testRaces)
     }
 
-    // Regel: "If a new date of the primary goal leaves less than 28 days after the last test race, CMD-01 is rejected; the
+    // Rule: "If a new date of the primary goal leaves less than 28 days after the last test race, CMD-01 is rejected; the
     // athlete moves or removes the test race first."
     @Test
     fun `A new date of the primary goal less than 28 days after the last test race is rejected - CMD-01 records no event`() {
@@ -353,7 +354,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(LocalDate.of(2026, 12, 29), goals.load(athlete).primaryGoal?.date)
     }
 
-    // Regel: "A test race can be longer than the primary goal only if it is more than 8 weeks (56 days) before the goal.
+    // Rule: "A test race can be longer than the primary goal only if it is more than 8 weeks (56 days) before the goal.
     // In the last 8 weeks ... a test race is the goal distance or shorter."
     @Test
     fun `A test race longer than the goal must be more than 56 days before it, and the goal distance or shorter is always accepted - CMD-02`() {
@@ -370,7 +371,7 @@ class ManageGoalsTest : IntegrationTest() {
         planTestRaces(athlete, "ONE_MILE" to LocalDate.of(2027, 4, 6), "FIVE_KM" to LocalDate.of(2027, 5, 4))
         assertEquals(2, goals.load(athlete).testRaces.size)
 
-        // Med en distance i km sammenlignes testløbet med den distance.
+        // With a distance in km, the test race is compared with that distance.
         val custom = testAthlete()
         service.setPrimaryGoal(custom, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("7.5"), JUNE_1_2027.toString()), OCTOBER_28_2026)
         assertEquals(
@@ -382,7 +383,7 @@ class ManageGoalsTest : IntegrationTest() {
         planTestRaces(custom, "FIVE_KM" to LocalDate.of(2027, 5, 1))
     }
 
-    // Regel: "When the primary goal is removed, the standard goal "Run longer" becomes the primary goal ... The planned
+    // Rule: "When the primary goal is removed, the standard goal "Run longer" becomes the primary goal ... The planned
     // test races stay. "Run longer" cannot be removed; it is replaced when the athlete sets a new primary goal with CMD-01."
     @Test
     fun `The test races stay when the primary goal is removed, and Run longer cannot be removed but is replaced by CMD-01`() {
@@ -412,7 +413,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(athlete, 0))
     }
 
-    // "Run longer" er et generisk mål uden løbsdistance, så et testløb kan ikke være længere end målet (se README).
+    // "Run longer" is a generic goal without a race distance, so a test race cannot be longer than the goal (see README).
     @Test
     fun `With Run longer a test race is not compared with a goal distance - CMD-02 records EVT-03`() {
         val athlete = testAthlete()
@@ -425,8 +426,8 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(listOf(TestRacesPlanned.TYPE), eventsAfter(athlete, before).map { it.first })
     }
 
-    // Regel: "The primary goal can have a target time. It is optional and only shown in VIEW-01 next to the predicted time
-    // from the current LT pace." og B12 (den forudsagte tid med VDOT-formlen).
+    // Rule: "The primary goal can have a target time. It is optional and only shown in VIEW-01 next to the predicted time
+    // from the current LT pace." and B12 (the predicted time with the VDOT formula).
     @Test
     fun `VIEW-01 shows the target time next to the predicted time from the current LT pace`() {
         val athlete = testAthlete()
@@ -442,7 +443,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(271, view.ltPace)
         assertEquals(mapOf(GoalDistance.ONE_MILE to 374, GoalDistance.FIVE_KM to 1274, GoalDistance.TEN_KM to 2642, GoalDistance.HALF_MARATHON to 5855), view.predictedTimes)
 
-        // "Run longer" har ingen løbsdistance og derfor ingen forudsagt tid.
+        // "Run longer" has no race distance and therefore no predicted time.
         service.removePrimaryGoal(athlete)
         assertEquals(PrimaryGoalView(GoalDistance.RUN_LONGER, null, JANUARY_23_2027, 12, null, null), views.view(athlete).primaryGoal)
     }
@@ -492,7 +493,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(emptyList(), view.testRaces)
     }
 
-    // Web-API'et: CMD-01, CMD-02 og CMD-03 svarer 204 og gemmer events i streamen goal:<brugernavn>.
+    // The web API: CMD-01, CMD-02 and CMD-03 respond 204 and store events in the stream goal:<username>.
     @Test
     fun `The athlete sets a goal, plans test races and removes the goal through the API - EVT-02, EVT-03, EVT-04 and EVT-05`() {
         val planStart = predefinedWith("HALF_MARATHON", daysAfterPlanStart = 140)
@@ -522,7 +523,7 @@ class ManageGoalsTest : IntegrationTest() {
         }
     }
 
-    // "Otherwise CMD-0x is rejected with the reason": API'et svarer 400 med begrundelsen i `detail`, så VIEW-01 kan vise den.
+    // "Otherwise CMD-0x is rejected with the reason": the API responds 400 with the reason in `detail`, so VIEW-01 can show it.
     @Test
     fun `Rejected commands answer 400 with the reason in detail, and no event is recorded`() {
         val planStart = predefinedWith("FIVE_KM", daysAfterPlanStart = 82)
@@ -572,7 +573,7 @@ class ManageGoalsTest : IntegrationTest() {
         }.andExpect { status { isForbidden() } }
     }
 
-    // Regel (VIEW-01): "Goals is the tab "Goals" in the bottom menu. The UI is in English."
+    // Rule (VIEW-01): "Goals is the tab "Goals" in the bottom menu. The UI is in English."
     @Test
     fun `Goals is the tab Goals in the bottom menu - VIEW-01`() {
         mockMvc.get("/index.html") { with(athlete()) }.andExpect {
@@ -586,8 +587,8 @@ class ManageGoalsTest : IntegrationTest() {
     }
 
     /**
-     * Den foruddefinerede atlet uden testløb og med [distance] som primært mål [daysAfterPlanStart] dage efter Plan start.
-     * Returnerer Plan start, som er sat af det første mål, atleten fik under testkørslen.
+     * The predefined athlete without test races and with [distance] as the primary goal [daysAfterPlanStart] days after
+     * Plan start. Returns Plan start, which is set by the first goal the athlete got during the test run.
      */
     private fun predefinedWith(distance: String, daysAfterPlanStart: Long): LocalDate {
         if (goals.load(predefined).primaryGoal != null) service.planTestRaces(predefined, PlanTestRaces(emptyList()))

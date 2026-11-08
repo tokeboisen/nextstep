@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 /**
- * VIEW-01 "Goals" og dens kommandoer for den atlet, der er logget ind. VIEW-01 udfører kun de kommandoer, hvis data
- * er ændret; hver kommando svarer 204 No Content eller 400 med begrundelsen i `detail`.
+ * VIEW-01 "Goals" and its commands for the logged-in athlete. VIEW-01 only performs the commands whose data has
+ * changed; each command responds 204 No Content or 400 with the reason in `detail`.
  */
 @RestController
 @RequestMapping("/api/goals")
@@ -54,7 +54,7 @@ class GoalsController(
     private fun athlete(principal: Principal): Athlete = athletes.find(principal.name) ?: throw AthleteNotFoundException(principal.name)
 }
 
-/** Afviste kommandoer fra Feature-006 som Problem Details (400 med begrundelsen på engelsk i `detail`). */
+/** Rejected commands from Feature-006 as Problem Details (400 with the reason in English in `detail`). */
 @RestControllerAdvice
 class GoalsExceptionHandler {
 

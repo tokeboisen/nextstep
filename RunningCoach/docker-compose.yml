@@ -1,4 +1,4 @@
-# Kun til lokal udvikling. Brugernavn og password er lokale dev-værdier og bruges ikke andre steder.
+# For local development only. The username and password are local dev values and are not used anywhere else.
 services:
   postgres:
     image: postgres:17

@@ -11,12 +11,13 @@ import java.time.temporal.TemporalAdjusters
 import org.springframework.stereotype.Service
 
 /**
- * Det, VIEW-01 "Goals" viser: det primære mål, de planlagte testløb og planens længde i uger.
+ * What VIEW-01 "Goals" shows: the primary goal, the planned test races and the length of the plan in weeks.
  *
- * [planStart] er den gemte Plan start; før det første mål er sat ([planStartSaved] er false), er det den Plan start,
- * et mål sat i dag får. [planWeeks] er antallet af uger i planen fra Plan start til og med ugen med målet. [ltPace] er
- * den aktuelle LT pace (sekunder pr. km), som de forudsagte tider kommer fra; [predictedTimes] er den forudsagte tid i
- * sekunder for One mile, 5 km, 10 km og Half marathon, så VIEW-01 kan vise den, mens atleten vælger distance.
+ * [planStart] is the stored Plan start; before the first goal is set ([planStartSaved] is false), it is the Plan start
+ * a goal set today would get. [planWeeks] is the number of weeks in the plan from Plan start up to and including the week
+ * with the goal. [ltPace] is the current LT pace (seconds per km) the predicted times come from; [predictedTimes] is the
+ * predicted time in seconds for One mile, 5 km, 10 km and Half marathon, so VIEW-01 can show it while the athlete picks
+ * a distance.
  */
 data class GoalsView(
     val primaryGoal: PrimaryGoalView?,
@@ -29,8 +30,8 @@ data class GoalsView(
 )
 
 /**
- * Det primære mål (AGG-01). [targetTime] er valgfri og vises kun ved siden af [predictedTime], den forudsagte tid
- * ud fra den aktuelle LT pace; "Run longer" har ingen forudsagt tid. Begge er i sekunder. [week] er planens uge.
+ * The primary goal (AGG-01). [targetTime] is optional and is only shown next to [predictedTime], the predicted time
+ * from the current LT pace; "Run longer" has no predicted time. Both are in seconds. [week] is the plan's week.
  */
 data class PrimaryGoalView(
     val distance: GoalDistance,
@@ -42,8 +43,8 @@ data class PrimaryGoalView(
 )
 
 /**
- * Et testløb (AGG-02) i datoorden. [week] er planens uge. [daysToNext] er dagene til det næste testløb eller, for det
- * sidste testløb, til det primære mål; null, når der ikke er noget primært mål.
+ * A test race (AGG-02) in date order. [week] is the plan's week. [daysToNext] is the days to the next test race or, for
+ * the last test race, to the primary goal; null when there is no primary goal.
  */
 data class TestRaceView(val distance: GoalDistance, val date: LocalDate, val week: Int, val daysToNext: Long?)
 
@@ -86,11 +87,11 @@ class GoalsViews(
     }
 
     /**
-     * Den aktuelle LT pace fra Feature-002: den, de seneste zoner (EVT-05) er beregnet fra, ellers seneste EVT-02
-     * "LT updated". Zonerne følger også en LT, der er godkendt efter et løb (Feature-007).
+     * The current LT pace from Feature-002: the one the latest zones (EVT-05) were calculated from, otherwise the latest
+     * EVT-02 "LT updated". The zones also follow an LT that has been approved after a race (Feature-007).
      */
     private fun currentLtPace(athlete: Athlete): Int? = profiles.load(athlete).let { it.zones?.ltPace ?: it.lt?.ltPace }
 
-    /** Planens uge for [date]: uge 1 begynder på Plan start. */
+    /** The plan's week for [date]: week 1 begins on Plan start. */
     private fun week(planStart: LocalDate, date: LocalDate): Int = Math.floorDiv(ManageGoalsService.days(planStart, date), 7L).toInt() + 1
 }

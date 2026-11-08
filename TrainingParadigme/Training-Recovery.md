@@ -1,61 +1,61 @@
 # Recovery – definition
 
-**Denne fil er den gældende definition af recovery-dage i alle programmer.**
+**This file is the current definition of recovery days in all programs.**
 
 **Type:** Recovery
 
-## Formål
-- Restitution: give kroppen tid til at tilpasse sig kvalitetspas, long run, test og løb
-- Lav, valgfri aerob volumen uden ekstra belastning
-- Beskytte kvalitetspassene – recovery er det første, der skæres ved træthed
+## Purpose
+- Recovery: give the body time to adapt to quality workouts, long run, tests and races
+- Low, optional aerobic volume without extra load
+- Protect the quality workouts – recovery is the first thing cut when fatigued
 
-## Anvendelse
-- Recovery er en pastype til **recovery-dagene** i ugestrukturen (Athlete.md)
-- En recovery-dag indeholder **enten hvile eller et valgfrit morgenløb i restitutionszonen**
-- Bruges også efter testløb og målløb (se Dosering)
-- Ikke et kvalitetspas; tæller ikke med i ugens løbetid
+## Usage
+- Recovery is a workout type for the **recovery days** in the weekly structure (Athlete.md)
+- A recovery day contains **either rest or an optional morning run in the recovery zone**
+- Also used after test races and goal races (see Dosing)
+- Not a quality workout; does not count towards the week's running time
 
-## Intensitetsniveauer
-| Del | Pace | Puls | Bruges |
+## Intensity levels
+| Part | Pace | Heart rate | Used for |
 |---|---|---|---|
-| Hvile | – | – | Standard ved træthed, ømhed, dårlig søvn |
-| Morgenløb | Restitutionszonen – aldrig hurtigere, fordi det føles let | Restitutionszonen | Valgfrit |
+| Rest | – | – | Standard when fatigued, sore or sleeping poorly |
+| Morning run | Recovery zone – never faster because it feels easy | Recovery zone | Optional |
 
-Puls styrer, ikke pace. Konkrete værdier står i Athlete-zones.md. Revideres LT-værdierne der, forskydes niveauerne tilsvarende.
+Heart rate controls, not pace. Concrete values are in Athlete-zones.md. If the LT values are revised there, the levels shift accordingly.
 
-## Standardformat
-- **Hvile** – eller
-- **Valgfrit morgenløb: kort tid i restitutionszonen** uden opvarmning, nedløb eller strides
-- Eksempel: 15 min @6:15–6:45, puls <130 (værdier fra Athlete-zones.md pr. 2026-09-28)
+## Standard format
+- **Rest** – or
+- **Optional morning run: a short time in the recovery zone** without warm-up, cool-down or strides
+- Example: 15 min @6:15–6:45, heart rate <130 (values from Athlete-zones.md as of 2026-09-28)
 
-## Varianter
-| Variant | Indhold | Bruges | Ugens rolle |
+## Variants
+| Variant | Content | Used for | Week role |
 |---|---|---|---|
-| Hvile | Ingen løb | Træthed, ømhed, dagen efter test eller løb | Deload |
-| Morgenløb kort | ~15 min i restitutionszonen | Normal uge | Indkøring; belastning 1–3; race-uge |
-| Morgenløb lang | ~20–25 min i restitutionszonen | Etableret form, høj ugevolumen | – |
+| Rest | No running | Fatigue, soreness, the day after a test or race | Deload |
+| Short morning run | ~15 min in the recovery zone | Normal week | Run-in; load 1–3; race week |
+| Long morning run | ~20–25 min in the recovery zone | Established fitness, high weekly volume | – |
 
-*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). "–" betyder, at motoren ikke vælger varianten selv. Efter et testløb eller målløb gælder Dosering nedenfor, uanset ugens rolle.
+*Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). "–" means that the engine does not choose the variant by itself. After a test race or goal race, Dosing below applies, regardless of the week role.
 
-## Dosering
-Efter et testløb og efter målløbet afhænger restitutionen af distancen:
+## Dosing
+After a test race and after the goal race, recovery depends on the distance:
 
-| Distance | Recovery-dage lige efter løbet | Første kvalitetspas tidligst |
+| Distance | Recovery days right after the race | First quality workout at the earliest |
 |---|---|---|
-| One mile | 1 | Dag 3 efter løbet |
-| 5 km | 2 | Dag 4 efter løbet |
-| 10 km | 3 | Dag 5 efter løbet |
-| Halvmaraton | 5 | Dag 8 efter løbet |
-| Manuel distance | Som nærmeste distance ovenfor, rundet op | Som nærmeste distance ovenfor, rundet op |
+| One mile | 1 | Day 3 after the race |
+| 5 km | 2 | Day 4 after the race |
+| 10 km | 3 | Day 5 after the race |
+| Half marathon | 5 | Day 8 after the race |
+| Manual distance | As the nearest distance above, rounded up | As the nearest distance above, rounded up |
 
-- Mellem recovery-dagene og første kvalitetspas er der rolige løb
-- Efter målløbet slutter planen med recovery-perioden
-- Ved træthed skæres morgenløb først, derefter søndagsvolumen (se Training-paradigme.md, Restitution og tilpasning)
+- Between the recovery days and the first quality workout there are easy runs
+- After the goal race, the plan ends with the recovery period
+- When fatigued, morning runs are cut first, then Sunday volume (see Training-Paradigme.md, Recovery and adaptation)
 
-## Styring
-- Pulsen styrer, ikke pacen; puls over restitutionszonen → sæt farten ned eller gå
-- Er der ømhed, dårlig søvn eller stigende hvilepuls → hvile i stedet for morgenløb
+## Control
+- Heart rate controls, not pace; heart rate above the recovery zone → slow down or walk
+- If there is soreness, poor sleep or a rising resting HR → rest instead of a morning run
 
-## Vurdering af data
-- Pulsen holdt i restitutionszonen hele vejen
-- Stigende puls ved samme pace uge over uge = tegn på træthed → følg træthedsreglerne
+## Data review
+- Heart rate kept in the recovery zone the whole way
+- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules

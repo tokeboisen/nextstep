@@ -1,7 +1,7 @@
 dsl_version: '0.7'
 project:
   name: Running Coach
-  description: Processer til en Running Coach, der kan generere træningsplaner.
+  description: Processes for a Running Coach that can generate training plans.
 actors:
   - name: User
   - name: Athlete

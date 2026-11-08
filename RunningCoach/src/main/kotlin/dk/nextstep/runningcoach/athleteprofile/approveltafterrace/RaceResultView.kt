@@ -9,17 +9,17 @@ import java.time.LocalDate
 import org.springframework.stereotype.Service
 
 /**
- * Det, VIEW-01 "Race result" viser: testløbene og det primære mål, der er løbet (dato på eller før [today]), i
- * datoorden, hvert med sit resultat, når det er registreret (EVT-01). Atleten vælger et løb uden resultat og taster
- * finishing time og average HR (CMD-01). [ltProposalPending] er true, når et LT-forslag (EVT-02) venter på atleten i
- * VIEW-02 "LT proposal".
+ * What VIEW-01 "Race result" shows: the test races and the primary goal that have been run (date on or before [today]),
+ * in date order, each with its result when it has been recorded (EVT-01). The athlete picks a race without a result and
+ * enters finishing time and average HR (CMD-01). [ltProposalPending] is true when an LT proposal (EVT-02) is waiting for
+ * the athlete in VIEW-02 "LT proposal".
  */
 data class RaceResultsView(val today: LocalDate, val races: List<RaceView>, val ltProposalPending: Boolean)
 
 /**
- * Et testløb eller det primære mål (AGG-01 Race). [recorded] er true, når resultatet er registreret; så er
- * [finishingTime] (sekunder) og evt. [averageHr] udfyldt. [providesLtHr] er true for 10 km og half marathon, de eneste
- * distancer, der giver en LT HR (CMD-02).
+ * A test race or the primary goal (AGG-01 Race). [recorded] is true when the result has been recorded; then
+ * [finishingTime] (seconds) and possibly [averageHr] are filled in. [providesLtHr] is true for 10 km and half marathon,
+ * the only distances that give an LT HR (CMD-02).
  */
 data class RaceView(
     val kind: RaceKind,

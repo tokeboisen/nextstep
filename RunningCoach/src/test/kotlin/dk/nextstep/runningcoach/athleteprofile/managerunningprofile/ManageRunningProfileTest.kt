@@ -3,7 +3,6 @@ package dk.nextstep.runningcoach.athleteprofile.managerunningprofile
 import dk.nextstep.runningcoach.IntegrationTest
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.trainingplan.TestTrainingPlans
-import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlanImport
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlans
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WorkoutType
 import dk.nextstep.runningcoach.usermanagement.Athlete
@@ -25,11 +24,11 @@ import tools.jackson.databind.json.JsonMapper
 
 /**
  * Feature-002 "Manage athlete running profile": US-01 (CMD-01 → EVT-02), US-02 (CMD-02 → EVT-03), US-03
- * (CMD-03 → EVT-04) og SVC-01 → CMD-04 → EVT-05 fra EVT-02 og fra stimulussen EVT-07.
+ * (CMD-03 → EVT-04) and SVC-01 → CMD-04 → EVT-05 from EVT-02 and from the stimulus EVT-07.
  *
- * Web-API'et hører til den foruddefinerede atlet, som alle testklasser deler; testene sætter derfor selv deres
- * udgangspunkt og ser kun på de events, de selv gemmer. Test af SVC-01, seed og default-værdier bruger egne atleter
- * med egne streams.
+ * The web API belongs to the predefined athlete, which all test classes share; the tests therefore set up their own
+ * starting point and only look at the events they store themselves. Tests of SVC-01, seed and default values use their
+ * own athletes with their own streams.
  */
 class ManageRunningProfileTest : IntegrationTest() {
 
@@ -54,12 +53,10 @@ class ManageRunningProfileTest : IntegrationTest() {
     @Autowired
     private lateinit var trainingPlans: TrainingPlans
 
-    @Autowired
-    private lateinit var trainingPlanImport: TrainingPlanImport
 
     private val predefined = Athletes.PREDEFINED
 
-    /** En atlet med sin egen stream, der fylder 48 år i dag, så default max HR er 174 (208 − 0,7 × 48 = 174,4). */
+    /** An athlete with their own stream who turns 48 today, so the default max HR is 174 (208 − 0.7 × 48 = 174.4). */
     private fun testAthlete() = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.now().minusYears(48))
 
     // US-01, Scenario: The athlete sets LT HR and LT pace
@@ -76,7 +73,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(json("""{"ltHr":169,"ltPace":269,"maxHr":189,"estimated":false}"""), recorded[0].second)
     }
 
-    // US-02 (intet scenarie): CMD-02 → EVT-03
+    // US-02 (no scenario): CMD-02 → EVT-03
     @Test
     fun `The athlete sets the current weekly distance - CMD-02 records EVT-03`() {
         val before = version(predefined)
@@ -139,8 +136,8 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(Triple(169, 269, 189), Triple(zones.ltHr, zones.ltPace, zones.maxHr))
     }
 
-    // SVC-01 reagerer på stimulussen EVT-07 "LT approved" (Feature-007 EVT-03). Hele forløbet fra Feature-007 CMD-03 testes i
-    // ApproveLtAfterRaceTest.
+    // SVC-01 reacts to the stimulus EVT-07 "LT approved" (Feature-007 EVT-03). The whole flow from Feature-007 CMD-03 is
+    // tested in ApproveLtAfterRaceTest.
     @Test
     fun `LT approved makes SVC-01 calculate the zones - EVT-07 leads to CMD-04 and EVT-05`() {
         val athlete = testAthlete()
@@ -156,7 +153,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(189, zones.maxHr)
     }
 
-    // Feature-001 (AGG-01): den foruddefinerede atlets startværdier gemmes ved første opstart som Feature-002's events.
+    // Feature-001 (AGG-01): the predefined athlete's starting values are stored at first startup as Feature-002's events.
     @Test
     fun `The predefined athlete starts with LT HR 169, LT pace 4-29, max HR 189 and 25 km - EVT-02, EVT-05 and EVT-03`() {
         val first = eventStore.readStream(AthleteRunningProfiles.streamId(predefined)).take(3).map { it.type to jsonMapper.readTree(it.data) }
@@ -179,7 +176,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(null, profiles.load(athlete).availableDays)
     }
 
-    // VIEW-01: atletens running profile med zoner og Garmin-zoner.
+    // VIEW-01: the athlete's running profile with zones and Garmin zones.
     @Test
     fun `VIEW-01 shows LT, max HR, weekly distance, available days and the zones`() {
         setLtHrAndLtPace("""{"ltHr":169,"ltPace":269,"maxHr":189}""").andExpect { status { isNoContent() } }
@@ -220,7 +217,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         }
     }
 
-    // Regel B9: "Max HR is optional ... Without it, the default max HR (208 − 0.7 × age) is used."
+    // Rule B9: "Max HR is optional ... Without it, the default max HR (208 − 0.7 × age) is used."
     @Test
     fun `Without max HR the default max HR is the upper limit of Garmin zone Z5 - CMD-01, CMD-04`() {
         val athlete = testAthlete()
@@ -245,8 +242,8 @@ class ManageRunningProfileTest : IntegrationTest() {
         }
     }
 
-    // CMD-01 og resolved question 1: kender atleten ikke sin LT, sætter systemet LT HR til 89 % af max HR og LT pace
-    // til 6:00; værdierne vises som estimerede.
+    // CMD-01 and resolved question 1: if the athlete does not know their LT, the system sets LT HR to 89 % of max HR and
+    // LT pace to 6:00; the values are shown as estimated.
     @Test
     fun `When the athlete does not know LT, LT HR is 89 percent of the default max HR and LT pace 6-00 - CMD-01 records an estimated EVT-02`() {
         val athlete = testAthlete()
@@ -272,8 +269,8 @@ class ManageRunningProfileTest : IntegrationTest() {
         }
     }
 
-    // Regel B7 (HR er et helt tal over 0), B9 og reglerne for zonerne: CMD-01 afvises med en begrundelse, og
-    // intet gemmes.
+    // Rule B7 (HR is a whole number above 0), B9 and the rules for the zones: CMD-01 is rejected with a reason, and
+    // nothing is stored.
     @Test
     fun `CMD-01 is rejected with a reason when LT HR, LT pace or max HR break the rules - no EVT-02`() {
         val default = AthleteZones.defaultMaxHr(predefined.age(LocalDate.now()))
@@ -320,7 +317,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(predefined, before))
     }
 
-    // Regel B11: det sekundære pas er et morgenløb i restitutionszonen, højst ét pr. dag.
+    // Rule B11: the secondary workout is a morning run in the recovery zone, at most one per day.
     @Test
     fun `A day has a primary session with a training focus and at most one secondary session - CMD-03 records EVT-04`() {
         val athlete = testAthlete()
@@ -364,7 +361,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(predefined, before))
     }
 
-    // Regel B11: "Sunday and the following Monday count as consecutive days."
+    // Rule B11: "Sunday and the following Monday count as consecutive days."
     @Test
     fun `Sunday and the following Monday count as consecutive days - no EVT-04`() {
         val before = version(predefined)
@@ -410,11 +407,11 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(predefined, before))
     }
 
-    // Regel B10: "LT is never revised from threshold workouts." At gennemføre et threshold-pas (Feature-004) gemmer
-    // intet Event i atletens running profile.
+    // Rule B10: "LT is never revised from threshold workouts." Completing a threshold workout (Feature-004) stores
+    // no Event in the athlete's running profile.
     @Test
     fun `Completing a threshold workout does not change LT - no EVT-02`() {
-        val plan = trainingPlanImport.seedTrainingPlan().copy(id = TestTrainingPlans.uniqueId("5k-2026")).also { trainingPlans.record(it) }
+        val plan = TestTrainingPlans.built(TestTrainingPlans.uniqueId("plan")).also { trainingPlans.record(it) }
         val threshold = plan.workouts.first { it.type == WorkoutType.THRESHOLD }
         val before = version(predefined)
 
@@ -442,7 +439,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         }.andExpect { status { isForbidden() } }
     }
 
-    // Regel (VIEW-01): "The running profile is the tab "Profile" in the bottom menu. The UI is in English."
+    // Rule (VIEW-01): "The running profile is the tab "Profile" in the bottom menu. The UI is in English."
     @Test
     fun `The running profile is the tab Profile in the bottom menu - VIEW-01`() {
         mockMvc.get("/index.html") { with(athlete()) }.andExpect {

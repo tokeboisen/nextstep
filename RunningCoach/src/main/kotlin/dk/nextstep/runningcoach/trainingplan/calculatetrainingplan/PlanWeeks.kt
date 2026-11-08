@@ -6,9 +6,9 @@ import kotlin.math.floor
 // Bounded context Training Plan, use case "Calculate training plan": ProducktOwner/features/Feature-003-calculate-training-plan.md
 
 /**
- * En uge, som CMD-02 "Plan blocks and weeks" har planlagt: blok, fase, rolle og målet for ugevolumen ([targetKm]).
- * [cycle] er blokkens nummer blandt de hele blokke (1 = første blok efter indkøringen); det er "blok" i kolonnen *Ugens
- * rolle* i definitionsfilerne (R-52). Indkøringsuger har [cycle] 0.
+ * A week as CMD-02 "Plan blocks and weeks" has planned it: block, phase, role and the target for weekly volume ([targetKm]).
+ * [cycle] is the block's number among the full blocks (1 = the first block after the run-in); it is the "block" in the
+ * column *Role of the week* in the definition files (R-52). Run-in weeks have [cycle] 0.
  */
 data class PlannedWeek(
     val number: Int,
@@ -21,26 +21,26 @@ data class PlannedWeek(
     val load: Boolean get() = role == WeekRole.LOAD_1 || role == WeekRole.LOAD_2 || role == WeekRole.LOAD_3
 }
 
-/** Resultatet af CMD-02: blokkene med navn og ugerne. */
+/** The result of CMD-02: the blocks with their names, and the weeks. */
 data class PlannedWeeks(val blocks: List<Block>, val weeks: List<PlannedWeek>)
 
 /**
- * CMD-02 "Plan blocks and weeks" efter Plan-regler.md, afsnit 1–3 (R-01 til R-26): blokke, faser, ugernes roller og
- * ugevolumen. Ren beregning uden tilstand.
+ * CMD-02 "Plan blocks and weeks" following Plan-rules.md, sections 1–3 (R-01 to R-26): blocks, phases, the weeks' roles
+ * and weekly volume. A pure calculation without state.
  */
 object PlanWeeks {
 
     /**
-     * [weeks] uger til og med målugen. [goal] er målets distance ("Run longer" har ingen race-uge, R-16). [startKm] er
-     * startvolumen (R-20).
+     * [weeks] weeks up to and including the goal week. [goal] is the goal's distance ("Run longer" has no race week, R-16).
+     * [startKm] is the start volume (R-20).
      */
     fun plan(weeks: Int, goal: GoalDistance, startKm: Int): PlannedWeeks {
-        require(weeks >= 1) { "En training plan har mindst én uge" }
+        require(weeks >= 1) { "A training plan has at least one week" }
         val race = goal != GoalDistance.RUN_LONGER
-        // R-10/R-13: blokkene tælles baglæns fra målugen; overskydende uger forrest er indkøring.
+        // R-10/R-13: the blocks are counted backwards from the goal week; surplus weeks at the front are run-in.
         val fullBlocks = weeks / PlanRules.WEEKS_PER_BLOCK
         val runIn = weeks % PlanRules.WEEKS_PER_BLOCK
-        // R-14 og P-02: skarpningen er de sidste 1 eller 2 blokke. "Run longer" har ingen skarpning (R-16).
+        // R-14 and P-02: the sharpening is the last 1 or 2 blocks. "Run longer" has no sharpening (R-16).
         val sharpeningBlocks = when {
             !race -> 0
             weeks >= PlanRules.SHARPENING_TWO_BLOCKS_FROM_WEEKS -> minOf(2, fullBlocks)
@@ -48,11 +48,11 @@ object PlanWeeks {
         }
 
         val blocks = mutableListOf<Block>()
-        if (runIn > 0) blocks += Block(1, "Indkøring")
+        if (runIn > 0) blocks += Block(1, "Run-in")
         val firstFull = blocks.size + 1
         for (cycle in 1..fullBlocks) {
             val sharpening = cycle > fullBlocks - sharpeningBlocks
-            blocks += Block(firstFull + cycle - 1, if (sharpening) "Skarpning mod ${goal.label}" else "Generel fase")
+            blocks += Block(firstFull + cycle - 1, if (sharpening) "Sharpening for ${goal.label}" else "General phase")
         }
 
         val roles = buildList {
@@ -62,11 +62,11 @@ object PlanWeeks {
                 add(Triple(block, cycle, WeekRole.LOAD_1))
                 add(Triple(block, cycle, WeekRole.LOAD_2))
                 add(Triple(block, cycle, WeekRole.LOAD_3))
-                // R-12: den sidste blok slutter med race-ugen i stedet for en deload-uge.
+                // R-12: the last block ends with the race week instead of a deload week.
                 add(Triple(block, cycle, if (race && cycle == fullBlocks) WeekRole.RACE_WEEK else WeekRole.DELOAD))
             }
         }.toMutableList()
-        // En plan kortere end én blok: sidste uge er race-ugen.
+        // A plan shorter than one block: the last week is the race week.
         if (fullBlocks == 0 && race) roles[roles.lastIndex] = Triple(1, 0, WeekRole.RACE_WEEK)
 
         val volumes = volumes(roles.map { it.third }, startKm)
@@ -78,10 +78,10 @@ object PlanWeeks {
     }
 
     /**
-     * R-20 til R-26: første uge har startvolumen; en belastningsuge stiger højst P-10 og aldrig over startvolumen × P-13;
-     * en deload-uge er P-12 mindre end belastningsugen før; ugen efter en deload-uge har samme volumen som den sidste
-     * belastningsuge; race-ugen er P-14 af den største uge. Indkøringsuger holder startvolumen. Målene rundes ned til hele
-     * km, så afrundingen aldrig giver en stigning over P-10.
+     * R-20 to R-26: the first week has the start volume; a load week increases by at most P-10 and never above start
+     * volume × P-13; a deload week is P-12 less than the load week before; the week after a deload week has the same volume
+     * as the last load week; the race week is P-14 of the largest week. Run-in weeks keep the start volume. The targets are
+     * rounded down to whole km, so the rounding never gives an increase above P-10.
      */
     private fun volumes(roles: List<WeekRole>, startKm: Int): List<Int> {
         val cap = floor(startKm * PlanRules.MAX_VOLUME_FACTOR).toInt()

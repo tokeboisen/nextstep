@@ -8,58 +8,58 @@ import java.time.temporal.ChronoUnit
 // Bounded context Training Plan, use case "Calculate training plan": ProducktOwner/features/Feature-003-calculate-training-plan.md
 
 /**
- * AGG-03 "Training plan" med sine workouts (AGG-02 "Workout"), som EVT-02 "Training plan updated" gemmer.
+ * AGG-03 "Training plan" with its workouts (AGG-02 "Workout"), which EVT-02 "Training plan updated" records.
  *
- * [id] er feltet Training plan på hver workout (f.eks. "5k-2026"). [primaryGoal] er atletens primære mål (Manage goals,
- * Feature-006), som SVC-01 "Training plan engine" sidst har beregnet training planen efter; den importerede training plan
- * har intet mål, før SVC-01 har beregnet den.
+ * [id] is the field Training plan on each workout. [primaryGoal] is the athlete's primary goal (Manage goals, Feature-006)
+ * that SVC-01 "Training plan engine" last calculated the training plan from.
  */
 data class TrainingPlan(
     val id: String,
-    /** Primary goal (CMD-02); null i den importerede training plan og for en atlet uden primært mål. */
+    /** Primary goal (CMD-02). */
     val primaryGoal: PrimaryGoal? = null,
-    /** Start: mandag i uge 1. */
+    /** Start: Monday of week 1. */
     val start: LocalDate,
     val blocks: List<Block>,
     val weeks: List<Week>,
-    /** Footnote: teksten under ugen i filteret Week. */
+    /** Footnote: the text below the week in the filter Week. */
     val footnote: String? = null,
-    /** Closing message: vises i filteret Today, når training planen er gennemført. */
+    /** Closing message: shown in the filter Today when the training plan is completed. */
     val closingMessage: ClosingMessage? = null,
-    /** AGG-02 "Workout": alle workouts i training planen. Hver har sit eget ID (Feature-003). */
+    /** AGG-02 "Workout": all workouts in the training plan. Each has its own ID (Feature-003). */
     val workouts: List<Workout>,
-    /** Quality report: resultatet af paradigme-tjekkene (Plan-regler.md, R-110); null i den importerede udgave. */
+    /** Quality report: the result of the paradigm checks (Plan-rules.md, R-110). */
     val qualityReport: QualityReport? = null,
 ) {
-    /** Sidste dag i training planen: søndag i sidste uge. (En funktion, så den ikke gemmes i EVT-02.) */
+    /** The last day of the training plan: Sunday of the last week. (A function, so it is not stored in EVT-02.) */
     fun end(): LocalDate = start.plusDays(weeks.size * 7L - 1)
 
     fun dateOf(week: Int, day: Int): LocalDate = start.plusDays((week - 1) * 7L + day)
 
-    /** Dagens nummer fra Start (0 = mandag i uge 1); negativ før Start. */
+    /** The day's number from Start (0 = Monday of week 1); negative before Start. */
     fun dayIndex(date: LocalDate): Long = ChronoUnit.DAYS.between(start, date)
 
     fun workout(id: String): Workout? = workouts.firstOrNull { it.id == id }
 
     /**
-     * Workouten på en dag. Feature-003 tillader flere workouts på en dag, men filtrene Week og Workout i
-     * Feature-004 viser én pr. dag (route #/workout/<week>/<day>), så den første bruges.
+     * The workout on a day. Feature-003 allows several workouts on a day, but the filters Week and Workout in
+     * Feature-004 show one per day (route #/workout/<week>/<day>), so the first is used.
      */
     fun workoutOn(week: Int, day: Int): Workout? = workouts.firstOrNull { it.week == week && it.day == day }
 }
 
 /**
- * AGG-03's Primary goal: målet fra Manage goals (Feature-006 AGG-01), som training planen er beregnet efter. Distance,
- * [distanceInKm] (kun for en distance i km) og Date. Target time er ikke med: den bruges aldrig til paces (Feature-006).
+ * AGG-03's Primary goal: the goal from Manage goals (Feature-006 AGG-01) that the training plan is calculated from.
+ * Distance, [distanceInKm] (only for a distance in km) and Date. Target time is not included: it is never used for paces
+ * (Feature-006).
  */
 data class PrimaryGoal(val distance: GoalDistance, val distanceInKm: BigDecimal? = null, val date: LocalDate)
 
-/** Blocks › Number og Blocks › Name. */
+/** Blocks › Number and Blocks › Name. */
 data class Block(val number: Int, val name: String)
 
 /**
- * Weeks › Number, Block, Phase, Role, Volume (km), Deload, Race og Label. [phase] og [role] sættes, når motoren bygger
- * training planen efter Plan-regler.md; de er null i den importerede 5k-2026.
+ * Weeks › Number, Block, Phase, Role, Volume (km), Deload, Race and Label (Plan-rules.md). [phase] and [role] are null
+ * in training plans from before version 31.
  */
 data class Week(
     val number: Int,
@@ -72,36 +72,36 @@ data class Week(
     val role: WeekRole? = null,
 )
 
-/** Weeks › Phase: generel fase eller skarpning (Plan-regler.md, R-14). */
+/** Weeks › Phase: general phase or sharpening (Plan-rules.md, R-14). */
 enum class Phase { GENERAL, SHARPENING }
 
-/** Weeks › Role: ugens rolle (Plan-regler.md, Begreber), som varianterne vælges efter (R-52). */
+/** Weeks › Role: the week's role (Plan-rules.md, Concepts), which the variants are chosen by (R-52). */
 enum class WeekRole { RUN_IN, LOAD_1, LOAD_2, LOAD_3, DELOAD, RACE_WEEK }
 
-/** Closing message: overskrift og tekst. */
+/** Closing message: heading and text. */
 data class ClosingMessage(val title: String, val text: String)
 
 /**
- * AGG-02 "Workout" (Feature-003): hvad atleten skal løbe på en dag, med trinene, der tastes ind i Garmin.
+ * AGG-02 "Workout" (Feature-003): what the athlete runs on a day, with the steps that are entered into Garmin.
  *
- * [id] er workoutens eget ID (Feature-003: "Each workout has its own ID"). Completion hører til ID'et
- * (Feature-004), så den overlever en genberegning af training planen.
+ * [id] is the workout's own ID (Feature-003: "Each workout has its own ID"). Completion belongs to the ID
+ * (Feature-004), so it survives a recalculation of the training plan.
  */
 data class Workout(
     val id: String,
     val week: Int,
-    /** Ugedagen fra 0 (mandag) til 6 (søndag). */
+    /** The day of the week from 0 (Monday) to 6 (Sunday). */
     val day: Int,
     val type: WorkoutType,
     val title: String,
     val level: String? = null,
     val purpose: String,
     val summary: String,
-    /** Total time i minutter; tom for et race, der har en måltid i stedet. */
+    /** Total time in minutes; empty for a race, which has a target time instead. */
     val totalTime: Int? = null,
-    /** Måltid for et race, f.eks. "~21:15" (Feature-004: "target time for a race"). */
+    /** Target time for a race, e.g. "~21:15" (Feature-004: "target time for a race"). */
     val targetTime: String? = null,
-    /** Distance i km. */
+    /** Distance in km. */
     val distance: BigDecimal? = null,
     val pace: String,
     val hr: String,
@@ -109,40 +109,40 @@ data class Workout(
     val splits: Splits? = null,
     val garminNote: String? = null,
     val steps: List<Step>,
-    /** Definition: definitionsfilen, workouten er bygget efter (f.eks. "Training-Pyramid.md"); null i den importerede 5k-2026. */
+    /** Definition: the definition file the workout is built from (e.g. "Training-Pyramid.md"). */
     val definition: String? = null,
-    /** Variant: varianten i definitionsfilens tabel (f.eks. "2-4-6-4-2"). */
+    /** Variant: the variant in the definition file's table (e.g. "2-4-6-4-2"). */
     val variant: String? = null,
 ) {
     /**
-     * Antal Garmin-trin: et trin i en gentagelse tælles én gang, ikke én gang pr. gentagelse
-     * (Feature-004, VIEW-01). (En funktion, så den ikke gemmes i EVT-02.)
+     * Number of Garmin steps: a step in a repeat is counted once, not once per repetition
+     * (Feature-004, VIEW-01). (A function, so it is not stored in EVT-02.)
      */
     fun garminSteps(): Int = steps.sumOf { step -> step.steps?.size ?: 1 }
 }
 
 /**
- * Workout-typerne i Feature-004: Speed, Threshold, Tempo, Long run, Easy, Test race, Race og Morning run.
- * Ingen styrketræning (Feature-003/Feature-004: "running only").
+ * The workout types in Feature-004: Speed, Threshold, Tempo, Long run, Easy, Test race, Race and Morning run.
+ * No strength training (Feature-003/Feature-004: "running only").
  */
 enum class WorkoutType { SPEED, THRESHOLD, TEMPO, LONG_RUN, EASY, TEST_RACE, RACE, MORNING_RUN }
 
-/** Splits: overskrift og rækker med distance og tid. */
+/** Splits: heading and rows with distance and time. */
 data class Splits(val label: String, val rows: List<Split>)
 
 data class Split(val distance: String, val time: String)
 
 /**
- * Steps › Number, Kind, Duration, Repeat, Zone, Garmin target, Pace, HR og Note.
+ * Steps › Number, Kind, Duration, Repeat, Zone, Garmin target, Pace, HR and Note.
  *
- * Et trin er enten et enkelt Garmin-trin (kind, duration, pace, hr og garminTarget) eller en gentagelse
- * ([repeat] gange [steps]). En gentagelse indeholder aldrig en anden gentagelse, som i Garmin.
- * [number] er trinets nummer i Garmin; trin inde i en gentagelse har intet nummer.
+ * A step is either a single Garmin step (kind, duration, pace, hr and garminTarget) or a repeat
+ * ([repeat] times [steps]). A repeat never contains another repeat, as in Garmin.
+ * [number] is the step's number in Garmin; steps inside a repeat have no number.
  */
 data class Step(
     val number: Int? = null,
     val kind: StepKind? = null,
-    /** Varighed som tid ("15:00") eller distance ("400 m"). */
+    /** Duration as time ("15:00") or distance ("400 m"). */
     val duration: String? = null,
     val repeat: Int? = null,
     val zone: String? = null,
@@ -153,8 +153,8 @@ data class Step(
     val steps: List<Step>? = null,
 )
 
-/** Garmin-trinenes typer: Warm-up, Run, Recovery, Rest og Cool-down (Feature-004). */
+/** The Garmin steps' kinds: Warm-up, Run, Recovery, Rest and Cool-down (Feature-004). */
 enum class StepKind { WARM_UP, RUN, RECOVERY, REST, COOL_DOWN }
 
-/** Feltet, der er målet i Garmin; det andet er kontrol. NONE: hverken pace eller HR kan være mål. */
+/** The field that is the target in Garmin; the other is a check. NONE: neither pace nor HR can be the target. */
 enum class GarminTarget { PACE, HR, NONE }

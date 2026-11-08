@@ -1,41 +1,41 @@
-# Mile-test – definition
+# Mile test – definition
 
-**Denne fil er den gældende definition af mile-testen i alle programmer.**
+**This file is the current definition of the mile test in all programs.**
 
 **Type:** Speed (test)
 
-## Formål
-- Måle aktuel form med et maksimalt løb over 1 mile (1609 m)
-- Give grundlag for at opdatere LT-pace og pacezoner i Athlete-zones.md, så paces følger aktuel form og ikke målform (se Training-paradigme.md, kerneprincip 3)
-- Fungere som racespecifik træning: fartudholdenhed og pacing over en kort distance
+## Purpose
+- Measure current fitness with a maximal run over 1 mile (1609 m)
+- Provide a basis for updating LT pace and pace zones in Athlete-zones.md, so paces follow current fitness and not goal fitness (see Training-Paradigme.md, core principle 3)
+- Work as race-specific training: speed endurance and pacing over a short distance
 
-## Anvendelse
-- Mile-testen placeres på **speed-dagen** i ugestrukturen (Athlete.md) og erstatter ugens speed-pas
-- Tæller som et kvalitetspas; dagen før og efter er rolig
-- Placeres i starten af programmet (udgangspunkt) og derefter hver 4.–5. uge, gerne i ugen efter en deload-uge
-- Løbes på bane eller flad, kendt rute med præcis afmåling
+## Usage
+- The mile test is placed on the **speed day** in the weekly structure (Athlete.md) and replaces the week's speed workout
+- Counts as a quality workout; the day before and after is easy
+- Placed at the start of the program (baseline) and then every 4th–5th week, preferably in the week after a deload week
+- Run on a track or a flat, known route with precise measurement
 
-## Intensitetsniveauer
-| Del | Pace | Puls | Bruges |
+## Intensity levels
+| Part | Pace | Heart rate | Used for |
 |---|---|---|---|
-| Opvarmning | Easy/long-zonen | Easy/long-zonen | Rolig start |
-| Strides | Hurtigt og afslappet, op mod testpace | Styres ikke | Klargøring af benene |
-| Test | Maksimal, jævnt fordelt over hele distancen | Styres ikke – stiger mod maxpuls | 1609 m |
-| Nedløb | Restitutionszonen | Restitutionszonen | Rolig |
+| Warm-up | Easy/long zone | Easy/long zone | Easy start |
+| Strides | Fast and relaxed, up toward test pace | Not controlled | Getting the legs ready |
+| Test | Maximal, evenly distributed over the whole distance | Not controlled – rises toward max HR | 1609 m |
+| Cool-down | Recovery zone | Recovery zone | Easy |
 
-Forventet testpace angives i programmet ud fra aktuelle værdier i Athlete-zones.md (LT-pace ≈ mile-pace + ~30″/km).
+Expected test pace is given in the program based on current values in Athlete-zones.md (LT pace ≈ mile pace + ~30″/km).
 
-## Standardformat
-- **Opvarmning + 4 × 20″ strides + 1609 m maksimalt + nedløb**
-- Første 400 m må ikke løbes hurtigere end planlagt splittid; sidste 400 m må gerne være hurtigst
+## Standard format
+- **Warm-up + 4 × 20″ strides + 1609 m maximal + cool-down**
+- The first 400 m must not be run faster than the planned split time; the last 400 m may well be the fastest
 
-## Styring
-- Pace styrer i starten (splits pr. 400 m), derefter følelse; pulsen bruges ikke til styring
-- Varme, stærk vind eller glat underlag: udskyd testen nogle dage i stedet for at løbe den på puls
-- Afbryd ved smerte i sener eller led – en test er ikke værd at blive skadet for
+## Control
+- Pace controls at the start (splits per 400 m), then feel; heart rate is not used for control
+- Heat, strong wind or a slippery surface: postpone the test a few days instead of running it by heart rate
+- Stop if there is pain in tendons or joints – a test is not worth getting injured for
 
-## Vurdering af data
-- Notér tid, splits pr. 400 m, max- og gennemsnitspuls
-- Ny LT-pace beregnes med VDOT ud fra testtiden og foreslås atleten; sammenhold med threshold-pas fra de seneste uger. Athlete-zones.md opdateres først, når atleten har godkendt (Feature-007). LT-puls ændres ikke af en mile-test
-- Ændrer LT-pace sig, forskydes alle niveauer i Athlete-zones.md, og programmets paces genberegnes fra næste uge
-- Sammenlign med forrige test: jævnere splits ved samme eller bedre tid = bedre fartudholdenhed
+## Data review
+- Note time, splits per 400 m, max and average heart rate
+- New LT pace is calculated with VDOT from the test time and proposed to the athlete; compare with threshold workouts from recent weeks. Athlete-zones.md is only updated once the athlete has approved (Feature-007). LT HR is not changed by a mile test
+- If LT pace changes, all levels in Athlete-zones.md shift, and the program's paces are recalculated from the next week
+- Compare with the previous test: more even splits at the same or a better time = better speed endurance

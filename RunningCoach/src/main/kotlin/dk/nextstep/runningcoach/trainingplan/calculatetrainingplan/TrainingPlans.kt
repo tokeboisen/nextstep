@@ -4,17 +4,16 @@ import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
 import dk.nextstep.runningcoach.eventstore.RecordedEvent
 import dk.nextstep.runningcoach.usermanagement.Athlete
-import dk.nextstep.runningcoach.usermanagement.Athletes
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Feature-003 EVT-02 "Training plan updated": gemmes både, når training planen oprettes, og når den
- * opdateres. Eventet holder hele training planen (AGG-03) med alle workouts (AGG-02).
+ * Feature-003 EVT-02 "Training plan updated": recorded both when the training plan is created and when it is
+ * updated. The event holds the whole training plan (AGG-03) with all workouts (AGG-02).
  *
- * [athlete] er brugernavnet på den atlet, training planen hører til (Feature-001: den atlet, der er logget ind), så
- * SVC-01 "Training plan engine" kan finde atletens training plan. Det er null i events fra før motoren og i training
- * plans, som ikke hører til en atlet (f.eks. testenes egne).
+ * [athlete] is the username of the athlete the training plan belongs to (Feature-001: the athlete who is logged in), so
+ * SVC-01 "Training plan engine" can find the athlete's training plan. It is null in events from before the engine and in
+ * training plans that do not belong to an athlete (e.g. the tests' own).
  */
 data class TrainingPlanUpdated(val trainingPlan: TrainingPlan, val athlete: String? = null) {
     companion object {
@@ -23,14 +22,14 @@ data class TrainingPlanUpdated(val trainingPlan: TrainingPlan, val athlete: Stri
 }
 
 /**
- * En udgave af en training plan, som et EVT-02 i event store beskriver: [version] er eventets version i streamen og
- * [position] dets plads i den globale rækkefølge, så SVC-01 kan se, om der er kommet stimuli siden.
+ * A version of a training plan as an EVT-02 in the event store describes it: [version] is the event's version in the
+ * stream and [position] its place in the global order, so SVC-01 can see whether stimuli have arrived since.
  */
 data class StoredTrainingPlan(val trainingPlan: TrainingPlan, val athlete: String?, val version: Long, val position: Long)
 
 /**
- * Training plans i event store. Hver training plan har sin egen stream, `training-plan:<id>`, og dens
- * seneste EVT-02 "Training plan updated" er den gældende udgave. Den første er den importerede udgave.
+ * Training plans in the event store. Each training plan has its own stream, `training-plan:<id>`, and its
+ * latest EVT-02 "Training plan updated" is the current version.
  */
 @Component
 class TrainingPlans(
@@ -38,10 +37,10 @@ class TrainingPlans(
     private val jsonMapper: JsonMapper,
 ) {
 
-    /** Gemmer EVT-02 "Training plan updated" for [trainingPlan] oven på streamens nuværende version. */
+    /** Records EVT-02 "Training plan updated" for [trainingPlan] on top of the stream's current version. */
     fun record(trainingPlan: TrainingPlan, athlete: Athlete? = null) = record(trainingPlan, version(trainingPlan.id), athlete)
 
-    /** Gemmer EVT-02 "Training plan updated" for [trainingPlan]. [expectedVersion] er 0 for en ny training plan. */
+    /** Records EVT-02 "Training plan updated" for [trainingPlan]. [expectedVersion] is 0 for a new training plan. */
     fun record(trainingPlan: TrainingPlan, expectedVersion: Long, athlete: Athlete? = null) {
         eventStore.append(
             streamId(trainingPlan.id),
@@ -50,33 +49,22 @@ class TrainingPlans(
         )
     }
 
-    /** Training planen med [id], som den seneste EVT-02 beskriver den, eller null, hvis den ikke findes. */
+    /** The training plan with [id] as the latest EVT-02 describes it, or null if it does not exist. */
     fun find(id: String): TrainingPlan? = latest(id)?.trainingPlan
 
-    /** Den seneste udgave af training planen med [id]. */
+    /** The latest version of the training plan with [id]. */
     fun latest(id: String): StoredTrainingPlan? =
         eventStore.lastEvent(streamId(id))?.takeIf { it.type == TrainingPlanUpdated.TYPE }?.let(::stored)
 
-    /** Den første udgave af training planen med [id]: den importerede, som SVC-01 beregner ud fra. */
-    fun imported(id: String): TrainingPlan? =
-        eventStore.firstEvent(streamId(id))?.takeIf { it.type == TrainingPlanUpdated.TYPE }?.let(::stored)?.trainingPlan
-
     /**
-     * Den aktuelle training plan: den, der senest fik EVT-02 "Training plan updated". Appen har kun den foruddefinerede
-     * atlet (Feature-001), så VIEW-01 viser den, der senest er opdateret.
-     */
-    fun current(): TrainingPlan? = eventStore.lastEventOfType(TrainingPlanUpdated.TYPE)?.let(::stored)?.trainingPlan
-
-    /**
-     * [athlete]s training plan: den seneste EVT-02, der hører til atleten. Den foruddefinerede atlets training plan blev
-     * importeret som 5k-2026 (Feature-001) før motoren, uden atlet i eventet; den bruges, til motoren har gemt den igen.
+     * [athlete]'s training plan: the latest EVT-02 that belongs to the athlete, when it is built from Plan-rules.md (the
+     * weeks have a role). Training plans from before version 31 – the previously imported 5k-2026, which has been removed
+     * from the solution – are not built from the rules and are not used; the event store is append-only, so they are still
+     * there. Then SVC-01 builds a new one.
      */
     fun ofAthlete(athlete: Athlete): StoredTrainingPlan? =
         eventStore.lastEventOfTypeWithValue(TrainingPlanUpdated.TYPE, listOf("athlete"), athlete.username)?.let(::stored)
-            ?: latest(TrainingPlanImport.SEED_ID).takeIf { athlete == Athletes.PREDEFINED }
-
-    /** Om der findes mindst én training plan. */
-    fun any(): Boolean = eventStore.lastEventOfType(TrainingPlanUpdated.TYPE) != null
+            ?.takeIf { stored -> stored.trainingPlan.weeks.any { it.role != null } }
 
     private fun version(id: String): Long = eventStore.lastEvent(streamId(id))?.version ?: 0L
 

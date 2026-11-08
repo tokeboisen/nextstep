@@ -10,23 +10,23 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 /**
- * CMD-02 "Set Garmin Connect API key" er afvist, fordi data ikke kan bruges. [message] er begrundelsen, som VIEW-01 "Athlete
- * Settings" viser atleten, og er derfor på engelsk. Den indeholder aldrig nøglen.
+ * CMD-02 "Set Garmin Connect API key" is rejected because the data cannot be used. [message] is the reason that VIEW-01
+ * "Athlete Settings" shows the athlete, and is therefore in English. It never contains the key.
  */
 class InvalidGarminConnectApiKeyException(message: String) : RuntimeException(message)
 
 /**
- * Body til CMD-02 "Set Garmin Connect API key": nøglen fra Garmin Connect Web og den udløbsdato, atleten valgte der
- * (ISO-datoen YYYY-MM-DD). [toString] viser ikke nøglen.
+ * Body for CMD-02 "Set Garmin Connect API key": the key from Garmin Connect Web and the expiry date the athlete chose there
+ * (the ISO date YYYY-MM-DD). [toString] does not show the key.
  */
 data class SetGarminConnectApiKey(val apiKey: String? = null, val expiry: String? = null) {
     override fun toString(): String = "SetGarminConnectApiKey(apiKey=***, expiry=$expiry)"
 }
 
-/** Publiceres, når EVT-02 "Garmin Connect API key updated" er gemt, så SVC-02 "Garmin Connect Service" kan reagere. */
+/** Published when EVT-02 "Garmin Connect API key updated" has been stored, so SVC-02 "Garmin Connect Service" can react. */
 data class GarminConnectApiKeyUpdatedRecorded(val athlete: Athlete, val event: GarminConnectApiKeyUpdated)
 
-/** Kommandoen, som atleten udfører fra VIEW-01 "Athlete Settings". */
+/** The command the athlete performs from VIEW-01 "Athlete Settings". */
 @Service
 class ManageGarminConnectAccountService(
     private val settings: AthleteSettingsStore,
@@ -37,12 +37,12 @@ class ManageGarminConnectAccountService(
 
     /**
      * CMD-02 "Set Garmin Connect API key": AGG-02 Athlete Settings → EVT-02 "Garmin Connect API key updated" (US-01).
-     * SVC-02 "Garmin Connect Service" reagerer på EVT-02 og tjekker nøglen hos Garmin (CMD-01 → EVT-01 eller EVT-03), og
-     * SVC-03 forbinder den (CMD-03 → EVT-04).
+     * SVC-02 "Garmin Connect Service" reacts to EVT-02 and checks the key with Garmin (CMD-01 → EVT-01 or EVT-03), and
+     * SVC-03 connects it (CMD-03 → EVT-04).
      *
-     * Nøglen gemmes krypteret og bruges først, når Garmin har accepteret den. Atleten taster udløbsdatoen med nøglen, fordi
-     * Garmin ikke returnerer den. Inputvalidering: nøglen er synlige ASCII-tegn uden mellemrum (den sendes i en HTTP-header)
-     * og højst 1024 tegn; udløbsdatoen er en dato, der ikke er passeret.
+     * The key is stored encrypted and only used once Garmin has accepted it. The athlete enters the expiry date with the key,
+     * because Garmin does not return it. Input validation: the key is visible ASCII characters without spaces (it is sent in
+     * an HTTP header) and at most 1024 characters; the expiry date is a date that has not passed.
      */
     fun setGarminConnectApiKey(athlete: Athlete, command: SetGarminConnectApiKey, today: LocalDate = LocalDate.now(clock)) {
         val value = command.apiKey?.trim()?.takeIf { it.isNotEmpty() } ?: throw invalid("Enter the Garmin Connect API key.")

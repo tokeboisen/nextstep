@@ -25,13 +25,13 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.web.filter.OncePerRequestFilter
 
 /**
- * Static login fra Feature-001 "Create new athlete" (bounded context User Management): Create user
- * (VIEW-01, CMD-02) er slået fra, og appen har én foruddefineret bruger. Passwordet findes ikke i repoet,
- * kun som BCrypt-hash i miljøvariablen RUNNINGCOACH_LOGIN_PASSWORD_HASH.
+ * Static login from Feature-001 "Create new athlete" (bounded context User Management): Create user
+ * (VIEW-01, CMD-02) is disabled, and the app has one predefined user. The password is not in the repo,
+ * only as a BCrypt hash in the environment variable RUNNINGCOACH_LOGIN_PASSWORD_HASH.
  *
- * Atleten logger ind på login-siden (/login) og forbliver logget ind med en cookie (Feature-001, B3):
- * remember-me-cookien er signeret med nøglen i RUNNINGCOACH_REMEMBER_ME_KEY og passwordets hash, så den
- * bliver ugyldig, hvis passwordet skiftes.
+ * The athlete logs in on the login page (/login) and stays logged in with a cookie (Feature-001, B3):
+ * the remember-me cookie is signed with the key in RUNNINGCOACH_REMEMBER_ME_KEY and the password's hash, so it
+ * becomes invalid if the password is changed.
  */
 @Configuration
 class StaticLoginConfig(
@@ -45,20 +45,21 @@ class StaticLoginConfig(
     @Bean
     fun userDetailsService(): UserDetailsService {
         require(BCRYPT_HASH.matches(passwordHash)) {
-            "RUNNINGCOACH_LOGIN_PASSWORD_HASH skal være en BCrypt-hash (\$2a\$, \$2b\$ eller \$2y\$)"
+            "RUNNINGCOACH_LOGIN_PASSWORD_HASH must be a BCrypt hash (\$2a\$, \$2b\$ or \$2y\$)"
         }
         return InMemoryUserDetailsManager(User.withUsername(USERNAME).password(passwordHash).build())
     }
 
     /**
-     * Login-side og remember-me-cookie. API'et (/api/…) svarer 401 uden login; alt andet sender til login-siden.
+     * Login page and remember-me cookie. The API (/api/…) answers 401 without login; everything else redirects to the
+     * login page.
      *
-     * CSRF er sat op til en single-page app på samme origin: tokenet ligger i cookien XSRF-TOKEN, som web-appen
-     * læser og sender tilbage i headeren X-XSRF-TOKEN. Login-formularen sender tokenet som skjult felt.
+     * CSRF is set up for a single-page app on the same origin: the token is in the cookie XSRF-TOKEN, which the web app
+     * reads and sends back in the header X-XSRF-TOKEN. The login form sends the token as a hidden field.
      */
     @Bean
     fun securityFilterChain(http: HttpSecurity, userDetailsService: UserDetailsService): SecurityFilterChain {
-        require(rememberMeKey.length >= 32) { "RUNNINGCOACH_REMEMBER_ME_KEY skal være mindst 32 tegn" }
+        require(rememberMeKey.length >= 32) { "RUNNINGCOACH_REMEMBER_ME_KEY must be at least 32 characters" }
         http.csrf { it.spa() }
         http {
             authorizeHttpRequests {
@@ -90,7 +91,7 @@ class StaticLoginConfig(
         return http.build()
     }
 
-    /** /api/… svarer 401 Unauthorized; alle andre sider sender til login-siden. */
+    /** /api/… answers 401 Unauthorized; all other pages redirect to the login page. */
     private fun entryPoint(): AuthenticationEntryPoint {
         val api = PathPatternRequestMatcher.withDefaults().matcher("/api/**")
         val unauthorized = HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
@@ -101,8 +102,8 @@ class StaticLoginConfig(
     }
 
     /**
-     * Spring Security indlæser CSRF-tokenet først, når nogen beder om det. Filteret indlæser det på hver
-     * request, så cookien XSRF-TOKEN altid er sat, før web-appen sender en kommando.
+     * Spring Security only loads the CSRF token when someone asks for it. The filter loads it on every
+     * request, so the cookie XSRF-TOKEN is always set before the web app sends a command.
      */
     private class CsrfCookieFilter : OncePerRequestFilter() {
         override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
@@ -112,12 +113,12 @@ class StaticLoginConfig(
     }
 
     companion object {
-        /** Den foruddefinerede bruger i Feature-001. */
+        /** The predefined user in Feature-001. */
         const val USERNAME = "toke@loenbro.dk"
 
         const val REMEMBER_ME_COOKIE = "remember-me"
 
-        /** Hvor længe atleten forbliver logget ind uden at logge ind igen. */
+        /** How long the athlete stays logged in without logging in again. */
         val REMEMBER_ME_VALIDITY: Duration = Duration.ofDays(365)
 
         private val BCRYPT_HASH = Regex("""^\$2[aby]\$\d{2}\$[./0-9A-Za-z]{53}$""")

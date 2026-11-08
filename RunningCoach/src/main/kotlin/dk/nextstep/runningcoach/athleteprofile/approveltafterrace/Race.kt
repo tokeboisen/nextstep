@@ -13,18 +13,18 @@ import tools.jackson.databind.json.JsonMapper
 // ProducktOwner/features/Feature-007-approve-lt-after-race.md
 
 /**
- * Et løb: et testløb eller det primære mål fra Feature-006 "Manage goals", kendt på distance og dato. To løb har aldrig
- * samme dato (Feature-006: mindst 28 dage mellem testløb og fra det sidste testløb til målet). [distanceInKm] er kun
- * udfyldt for et primært mål med en distance i km ([GoalDistance.DISTANCE_IN_KM]).
+ * A race: a test race or the primary goal from Feature-006 "Manage goals", identified by distance and date. Two races
+ * never have the same date (Feature-006: at least 28 days between test races and from the last test race to the goal).
+ * [distanceInKm] is only filled in for a primary goal with a distance in km ([GoalDistance.DISTANCE_IN_KM]).
  */
 data class RaceReference(val distance: GoalDistance, val distanceInKm: BigDecimal?, val date: LocalDate) {
-    /** Løbets distance i km. */
-    fun km(): BigDecimal = distance.km ?: checkNotNull(distanceInKm) { "Et løb med en distance i km har distancen" }
+    /** The race's distance in km. */
+    fun km(): BigDecimal = distance.km ?: checkNotNull(distanceInKm) { "A race with a distance in km has the distance" }
 }
 
 /**
- * EVT-01 "Race result recorded" (AGG-01 Race: Distance, Date, Finishing time, Average HR). [finishingTime] er i
- * sekunder. [averageHr] er valgfri; uden den foreslås kun LT pace (CMD-02).
+ * EVT-01 "Race result recorded" (AGG-01 Race: Distance, Date, Finishing time, Average HR). [finishingTime] is in
+ * seconds. [averageHr] is optional; without it only LT pace is proposed (CMD-02).
  */
 data class RaceResultRecorded(
     val distance: GoalDistance,
@@ -41,15 +41,15 @@ data class RaceResultRecorded(
 }
 
 /**
- * Atletens løb med resultat (AGG-01 Race) genopbygget fra streamen `race:<username>`. Race er et andet concept end
- * Athlete og Goal og har derfor sin egen stream.
+ * The athlete's races with a result (AGG-01 Race) rebuilt from the stream `race:<username>`. Race is a different concept
+ * from Athlete and Goal and therefore has its own stream.
  */
 data class Races(val version: Long, val results: List<RaceResultRecorded>) {
-    /** Resultatet for [race], eller null, hvis der ikke er registreret et. */
+    /** The result for [race], or null if none has been recorded. */
     fun result(race: RaceReference): RaceResultRecorded? = results.lastOrNull { it.race() == race }
 }
 
-/** AGG-01 Race i event store, én stream pr. atlet. */
+/** AGG-01 Race in the event store, one stream per athlete. */
 @Component
 class RaceResults(
     private val eventStore: EventStore,
@@ -65,7 +65,7 @@ class RaceResults(
             }.copy(version = event.version)
         }
 
-    /** Gemmer [event] med typen [type] oven på [expectedVersion]. */
+    /** Stores [event] with the type [type] on top of [expectedVersion]. */
     fun append(athlete: Athlete, expectedVersion: Long, type: String, event: Any) {
         eventStore.append(streamId(athlete), expectedVersion, listOf(NewEvent(type, event)))
     }

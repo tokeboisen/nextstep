@@ -22,12 +22,12 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 /**
- * Det, VIEW-01 "Athlete Settings" viser om Garmin Connect. Nøglen vises aldrig igen, så den er ikke med.
+ * What VIEW-01 "Athlete Settings" shows about Garmin Connect. The key is never shown again, so it is not included.
  *
- * [connected] er true, når en nøgle er forbundet (EVT-04), med dens [expiry] og tidspunktet [connectedAt]. [expired] er
- * true, når udløbsdatoen er passeret, og Garmin Connect skal forbindes igen. [failure] er begrundelsen, når Garmin afviste
- * den seneste nøgle, atleten satte (EVT-03), og [failedAt] tidspunktet; en tidligere forbundet nøgle bruges stadig.
- * [checking] er true, når den seneste nøgle endnu ikke er tjekket hos Garmin.
+ * [connected] is true when a key is connected (EVT-04), with its [expiry] and the time [connectedAt]. [expired] is
+ * true when the expiry date has passed and Garmin Connect must be connected again. [failure] is the reason when Garmin
+ * rejected the latest key the athlete set (EVT-03), and [failedAt] the time; a previously connected key is still used.
+ * [checking] is true when the latest key has not yet been checked with Garmin.
  */
 data class GarminConnectView(
     val connected: Boolean,
@@ -64,12 +64,12 @@ class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
 }
 
 /**
- * VIEW-01 "Athlete Settings" og CMD-02 for den atlet, der er logget ind. CMD-02 svarer 204 No Content, når EVT-02 er gemt,
- * og Garmin har svaret (EVT-01 og EVT-04 eller EVT-03); VIEW-01 viser derefter, om nøglen blev forbundet. Forkerte data
- * giver 400 med begrundelsen på engelsk i `detail`.
+ * VIEW-01 "Athlete Settings" and CMD-02 for the logged-in athlete. CMD-02 responds 204 No Content when EVT-02 has been
+ * stored and Garmin has answered (EVT-01 and EVT-04 or EVT-03); VIEW-01 then shows whether the key was connected. Invalid
+ * data gives 400 with the reason in English in `detail`.
  *
- * `date` er dagens dato hos atleten, som i training planen (web-appen sender den, også når ?date=YYYY-MM-DD erstatter
- * den); uden `date` bruges serverens dato. Den afgør, om udløbsdatoen er passeret.
+ * `date` is today's date for the athlete, as in the training plan (the web app sends it, also when ?date=YYYY-MM-DD
+ * replaces it); without `date` the server's date is used. It decides whether the expiry date has passed.
  */
 @RestController
 @RequestMapping("/api/athlete-settings")
@@ -85,7 +85,7 @@ class AthleteSettingsController(
     fun view(principal: Principal, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?): AthleteSettingsView =
         views.view(athlete(principal), date ?: LocalDate.now(clock))
 
-    /** CMD-02 "Set Garmin Connect API key" → EVT-02 → SVC-02 → CMD-01 → EXT-01 → EVT-01 → SVC-03 → CMD-03 → EVT-04, eller EVT-03. */
+    /** CMD-02 "Set Garmin Connect API key" → EVT-02 → SVC-02 → CMD-01 → EXT-01 → EVT-01 → SVC-03 → CMD-03 → EVT-04, or EVT-03. */
     @PostMapping("/set-garmin-connect-api-key")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun setGarminConnectApiKey(
@@ -99,7 +99,7 @@ class AthleteSettingsController(
     private fun athlete(principal: Principal): Athlete = athletes.find(principal.name) ?: throw AthleteNotFoundException(principal.name)
 }
 
-/** Afviste kommandoer fra Feature-008 som Problem Details (400 med begrundelsen på engelsk i `detail`). */
+/** Rejected commands from Feature-008 as Problem Details (400 with the reason in English in `detail`). */
 @RestControllerAdvice
 class AthleteSettingsExceptionHandler {
 

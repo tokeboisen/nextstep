@@ -18,21 +18,21 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 /**
- * CMD-01 "Record race result" er afvist, fordi data ikke kan bruges. [message] er begrundelsen, som VIEW-01 "Race
- * result" viser atleten, og er derfor på engelsk.
+ * CMD-01 "Record race result" is rejected because the data cannot be used. [message] is the reason that VIEW-01 "Race
+ * result" shows the athlete, and is therefore in English.
  */
 class InvalidRaceResultException(message: String) : RuntimeException(message)
 
 /**
- * CMD-03 "Approve LT" eller CMD-04 "Reject LT" er afvist, f.eks. fordi der ikke er noget forslag. [message] er
- * begrundelsen, som VIEW-02 "LT proposal" viser atleten, og er derfor på engelsk.
+ * CMD-03 "Approve LT" or CMD-04 "Reject LT" is rejected, e.g. because there is no proposal. [message] is the reason
+ * that VIEW-02 "LT proposal" shows the athlete, and is therefore in English.
  */
 class InvalidLtProposalException(message: String) : RuntimeException(message)
 
 /**
- * Body til CMD-01 "Record race result": løbet, atleten vælger ([distance] og [date], ISO-datoen YYYY-MM-DD),
- * [finishingTime] i sekunder og den valgfri [averageHr]. Felterne tages som tekst og decimaltal, så forkerte værdier
- * kan afvises med en begrundelse.
+ * Body for CMD-01 "Record race result": the race the athlete picks ([distance] and [date], the ISO date YYYY-MM-DD),
+ * [finishingTime] in seconds and the optional [averageHr]. The fields are taken as text and decimals, so invalid values
+ * can be rejected with a reason.
  */
 data class RecordRaceResult(
     val distance: String? = null,
@@ -41,19 +41,19 @@ data class RecordRaceResult(
     val averageHr: BigDecimal? = null,
 )
 
-/** Publiceres, når EVT-01 "Race result recorded" er gemt, så SVC-01 "LT estimator" kan reagere. */
+/** Published when EVT-01 "Race result recorded" has been stored, so SVC-01 "LT estimator" can react. */
 data class RaceResultSaved(val athlete: Athlete, val event: RaceResultRecorded)
 
-/** Et løb fra Feature-006 er enten et testløb eller det primære mål. */
+/** A race from Feature-006 is either a test race or the primary goal. */
 enum class RaceKind { TEST_RACE, PRIMARY_GOAL }
 
-/** Et testløb eller det primære mål fra atletens Goal (Feature-006). */
+/** A test race or the primary goal from the athlete's Goal (Feature-006). */
 data class GoalRace(val kind: RaceKind, val race: RaceReference)
 
 /**
- * LT efter en godkendelse af [proposal]: [ltHr] er den foreslåede LT HR eller den nuværende, [maxHr] den max HR,
- * zonerne beregnes med. [zones] er zonerne, SVC-01 i Feature-002 vil beregne; [problem] er begrundelsen, når de ikke
- * kan beregnes, og CMD-03 derfor afvises.
+ * LT after approving [proposal]: [ltHr] is the proposed LT HR or the current one, [maxHr] the max HR the zones are
+ * calculated with. [zones] are the zones SVC-01 in Feature-002 will calculate; [problem] is the reason when they cannot
+ * be calculated, and CMD-03 is therefore rejected.
  */
 data class LtAfterApproval(
     val proposal: LtProposed,
@@ -64,7 +64,7 @@ data class LtAfterApproval(
     val problem: String?,
 )
 
-/** Kommandoerne, som atleten udfører fra VIEW-01 "Race result" og VIEW-02 "LT proposal". */
+/** The commands the athlete performs from VIEW-01 "Race result" and VIEW-02 "LT proposal". */
 @Service
 class ApproveLtAfterRaceService(
     private val raceResults: RaceResults,
@@ -76,11 +76,11 @@ class ApproveLtAfterRaceService(
 ) {
 
     /**
-     * CMD-01 "Record race result": AGG-01 Race → EVT-01 "Race result recorded" (US-01). SVC-01 "LT estimator" reagerer
-     * på EVT-01 og foreslår en LT (CMD-02 → EVT-02), som VIEW-02 viser.
+     * CMD-01 "Record race result": AGG-01 Race → EVT-01 "Race result recorded" (US-01). SVC-01 "LT estimator" reacts
+     * to EVT-01 and proposes an LT (CMD-02 → EVT-02), which VIEW-02 shows.
      *
-     * Atleten vælger et testløb eller det primære mål, der er løbet (dato på eller før [today]), og som endnu ikke har
-     * et resultat (VIEW-01). Finishing time er hele sekunder over 0, og average HR er valgfri og et helt tal over 0.
+     * The athlete picks a test race or the primary goal that has been run (date on or before [today]) and that does not
+     * yet have a result (VIEW-01). Finishing time is whole seconds above 0, and average HR is optional and a whole number above 0.
      */
     fun recordRaceResult(athlete: Athlete, command: RecordRaceResult, today: LocalDate = LocalDate.now(clock)) {
         val date = parseDate(command.date)
@@ -102,11 +102,11 @@ class ApproveLtAfterRaceService(
     }
 
     /**
-     * CMD-03 "Approve LT": AGG-03 Athlete → EVT-03 "LT approved" (US-02). EVT-03 er stimulussen EVT-07 i Feature-002,
-     * så Feature-002 SVC-01 "Athlete zones calculator" beregner zonerne (CMD-04 → EVT-05).
+     * CMD-03 "Approve LT": AGG-03 Athlete → EVT-03 "LT approved" (US-02). EVT-03 is the stimulus EVT-07 in Feature-002,
+     * so Feature-002 SVC-01 "Athlete zones calculator" calculates the zones (CMD-04 → EVT-05).
      *
-     * LT sættes kun, når atleten godkender et forslag. Har forslaget kun LT pace, bevares den nuværende LT HR. Kan
-     * zonerne ikke beregnes ud fra den nye LT, afvises CMD-03, før noget gemmes, så EVT-03 altid følges af EVT-05.
+     * LT is only set when the athlete approves a proposal. If the proposal only has LT pace, the current LT HR is kept. If
+     * the zones cannot be calculated from the new LT, CMD-03 is rejected before anything is stored, so EVT-03 is always followed by EVT-05.
      */
     fun approveLt(athlete: Athlete) {
         val profile = profiles.load(athlete)
@@ -119,7 +119,7 @@ class ApproveLtAfterRaceService(
         zonesCalculator.onLtApproved(athlete, event.ltHr, event.ltPace)
     }
 
-    /** CMD-04 "Reject LT" → EVT-04 "LT rejected" (US-03): LT HR og LT pace bliver, som de er. */
+    /** CMD-04 "Reject LT" → EVT-04 "LT rejected" (US-03): LT HR and LT pace stay as they are. */
     fun rejectLt(athlete: Athlete) {
         val profile = profiles.load(athlete)
         val proposal = profile.ltProposal ?: throw InvalidLtProposalException("There is no LT proposal to reject.")
@@ -127,8 +127,8 @@ class ApproveLtAfterRaceService(
     }
 
     /**
-     * Atletens LT og zoner, hvis [proposal] godkendes (VIEW-02 viser, hvordan zonerne ændres). Max HR er Feature-002's
-     * Max HR eller default max HR ud fra atletens alder i dag, som når SVC-01 i Feature-002 beregner zonerne.
+     * The athlete's LT and zones if [proposal] is approved (VIEW-02 shows how the zones change). Max HR is Feature-002's
+     * Max HR or the default max HR from the athlete's age today, as when SVC-01 in Feature-002 calculates the zones.
      */
     fun afterApproval(athlete: Athlete, profile: AthleteRunningProfile, proposal: LtProposed): LtAfterApproval {
         val ltHr = proposal.proposedLtHr ?: profile.lt?.ltHr
@@ -148,7 +148,7 @@ class ApproveLtAfterRaceService(
 
     companion object {
         /**
-         * Testløbene og det primære mål i [goal] i datoorden. "Run longer" har ingen løbsdistance og er ikke et løb
+         * The test races and the primary goal in [goal] in date order. "Run longer" has no race distance and is not a race
          * (Feature-006).
          */
         fun racesOf(goal: Goal): List<GoalRace> {
@@ -158,7 +158,7 @@ class ApproveLtAfterRaceService(
             return (testRaces + listOfNotNull(primaryGoal)).sortedBy { it.race.date }
         }
 
-        /** "the test race 5 km on Saturday 23 January 2027" eller "the primary goal 7.5 km on …". */
+        /** "the test race 5 km on Saturday 23 January 2027" or "the primary goal 7.5 km on …". */
         fun name(race: GoalRace): String =
             (if (race.kind == RaceKind.TEST_RACE) "the test race " else "the primary goal ") +
                 "${ManageGoalsService.name(race.race.distance, race.race.distanceInKm)} on ${ManageGoalsService.date(race.race.date)}"

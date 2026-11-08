@@ -5,13 +5,13 @@ import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-// AGG-02 og AGG-03 "Athlete" er samme concept som Athlete i Feature-002 "Manage athlete running profile", så EVT-02,
-// EVT-03 og EVT-04 gemmes i atletens stream, `athlete-profile:<username>`, og læses af AthleteRunningProfiles.
+// AGG-02 and AGG-03 "Athlete" are the same concept as Athlete in Feature-002 "Manage athlete running profile", so EVT-02,
+// EVT-03 and EVT-04 are stored in the athlete's stream, `athlete-profile:<username>`, and read by AthleteRunningProfiles.
 
 /**
- * EVT-02 "LT proposed" (AGG-02 Athlete: Proposed LT HR, Proposed LT Pace). [proposedLtPace] er hele sekunder pr. km og
- * [proposedLtHr] hele slag (reglen om afrunding); [proposedLtHr] er null, når løbet ikke giver LT HR (One mile, 5 km,
- * en distance i km eller uden average HR). [race] er løbet, forslaget kommer fra (VIEW-02).
+ * EVT-02 "LT proposed" (AGG-02 Athlete: Proposed LT HR, Proposed LT Pace). [proposedLtPace] is whole seconds per km and
+ * [proposedLtHr] whole beats (the rounding rule); [proposedLtHr] is null when the race gives no LT HR (One mile, 5 km,
+ * a distance in km or without average HR). [race] is the race the proposal comes from (VIEW-02).
  */
 data class LtProposed(val proposedLtHr: Int?, val proposedLtPace: Int, val race: RaceReference) {
     companion object {
@@ -20,9 +20,9 @@ data class LtProposed(val proposedLtHr: Int?, val proposedLtPace: Int, val race:
 }
 
 /**
- * EVT-03 "LT approved" (AGG-03 Athlete: LT HR, LT Pace): atletens LT efter godkendelsen. [ltHr] er den foreslåede LT HR
- * eller, når forslaget kun har LT pace, den nuværende LT HR, som bevares. EVT-03 er stimulussen EVT-07 i Feature-002,
- * som får Feature-002 SVC-01 "Athlete zones calculator" til at beregne zonerne (EVT-05).
+ * EVT-03 "LT approved" (AGG-03 Athlete: LT HR, LT Pace): the athlete's LT after approval. [ltHr] is the proposed LT HR
+ * or, when the proposal only has LT pace, the current LT HR, which is kept. EVT-03 is the stimulus EVT-07 in Feature-002,
+ * which makes Feature-002 SVC-01 "Athlete zones calculator" calculate the zones (EVT-05).
  */
 data class LtApproved(val ltHr: Int, val ltPace: Int, val race: RaceReference) {
     companion object {
@@ -30,41 +30,41 @@ data class LtApproved(val ltHr: Int, val ltPace: Int, val race: RaceReference) {
     }
 }
 
-/** EVT-04 "LT rejected" (CMD-04, implicit Aggregate): det afviste forslag. LT HR og LT pace bliver, som de er. */
+/** EVT-04 "LT rejected" (CMD-04, implicit Aggregate): the rejected proposal. LT HR and LT pace stay as they are. */
 data class LtRejected(val proposedLtHr: Int?, val proposedLtPace: Int, val race: RaceReference) {
     companion object {
         const val TYPE = "LtRejected"
     }
 }
 
-/** Det, CMD-02 "Estimate LT" foreslår ud fra et løbsresultat. */
+/** What CMD-02 "Estimate LT" proposes from a race result. */
 data class LtEstimate(val ltHr: Int?, val ltPace: Int)
 
-/** Beregningen bag CMD-02 "Estimate LT" (reglerne i sektion 7). Ren beregning uden tilstand. */
+/** The calculation behind CMD-02 "Estimate LT" (the rules in section 7). Pure calculation without state. */
 object LtEstimation {
 
-    /** Half marathon: average HR ≈ 96 % af LT HR. */
+    /** Half marathon: average HR ≈ 96 % of LT HR. */
     private val HALF_MARATHON_SHARE = BigDecimal("0.96")
 
     /**
-     * LT pace med Jack Daniels' VDOT ([Vdot.ltPace]) og LT HR efter distancen: 10 km giver LT HR = average HR, half
-     * marathon LT HR = average HR / 0,96. One mile og 5 km løbes over LT og ændrer ikke LT HR, og uden average HR har
-     * forslaget kun LT pace. LT pace rundes til hele sekunder pr. km og LT HR til hele slag. Null, hvis tiden er så lang,
-     * at formlen ikke giver en LT pace.
+     * LT pace with Jack Daniels' VDOT ([Vdot.ltPace]) and LT HR by distance: 10 km gives LT HR = average HR, half
+     * marathon LT HR = average HR / 0.96. One mile and 5 km are run above LT and do not change LT HR, and without average HR
+     * the proposal only has LT pace. LT pace is rounded to whole seconds per km and LT HR to whole beats. Null if the time is
+     * so long that the formula gives no LT pace.
      */
     fun estimate(race: RaceReference, finishingTime: Int, averageHr: Int?): LtEstimate? {
-        require(finishingTime > 0) { "Finishing time skal være større end 0" }
+        require(finishingTime > 0) { "Finishing time must be greater than 0" }
         val ltPace = Vdot.ltPace(race.km().toDouble() * 1000, finishingTime / 60.0) ?: return null
         return LtEstimate(ltHr(race.distance, averageHr), ltPace)
     }
 
     /**
-     * Om et løb på [distance] kan give en LT HR: kun 10 km og half marathon. En distance i km (det primære mål) giver
-     * kun LT pace, også når den er 10 eller 21,0975 km, for reglen nævner kun 10 km og half marathon.
+     * Whether a race over [distance] can give an LT HR: only 10 km and half marathon. A distance in km (the primary goal)
+     * only gives LT pace, even when it is 10 or 21.0975 km, because the rule only mentions 10 km and half marathon.
      */
     fun providesLtHr(distance: GoalDistance): Boolean = distance == GoalDistance.TEN_KM || distance == GoalDistance.HALF_MARATHON
 
-    /** LT HR ud fra distancen og average HR: 10 km giver average HR, half marathon average HR / 0,96 i hele slag. */
+    /** LT HR from the distance and average HR: 10 km gives average HR, half marathon average HR / 0.96 in whole beats. */
     fun ltHr(distance: GoalDistance, averageHr: Int?): Int? = when {
         averageHr == null || !providesLtHr(distance) -> null
         distance == GoalDistance.HALF_MARATHON -> BigDecimal(averageHr).divide(HALF_MARATHON_SHARE, 0, RoundingMode.HALF_UP).intValueExact()

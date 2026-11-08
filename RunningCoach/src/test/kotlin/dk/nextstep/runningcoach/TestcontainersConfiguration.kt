@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 
-/** Postgres i Docker til testene; samme version som docker-compose.yml. */
+/** Postgres in Docker for the tests; the same version as docker-compose.yml. */
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 

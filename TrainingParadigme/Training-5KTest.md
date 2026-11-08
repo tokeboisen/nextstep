@@ -1,38 +1,38 @@
-# 5 km-test – definition
+# 5 km test – definition
 
-**Denne fil er den gældende definition af 5 km-testen (løb eller tidskørsel) i alle programmer.**
+**This file is the current definition of the 5 km test (race or time trial) in all programs.**
 
 **Type:** Race
 
-## Formål
-- Afslutte et 5 km-program med et maksimalt løb over distancen
-- Måle effekten af programmet og give grundlag for næste blok og opdatering af Athlete-zones.md
+## Purpose
+- Finish a 5 km program with a maximal run over the distance
+- Measure the effect of the program and provide a basis for the next block and for updating Athlete-zones.md
 
-## Anvendelse
-- 5 km-testen placeres i programmets sidste uge (race-ugen) og erstatter ugens long run
-- Ugen før er en race-uge med reduceret volumen og vedligeholdende kvalitet (se Training-paradigme.md, Skarpning og taper)
-- Dagen efter er rolig
-- Løbes som officielt løb, parkrun eller på bane/flad, afmålt rute
+## Usage
+- The 5 km test is placed in the program's last week (race week) and replaces the week's long run
+- The week before is a race week with reduced volume and maintenance quality (see Training-Paradigme.md, Sharpening and taper)
+- The day after is easy
+- Run as an official race, parkrun or on a track/flat, measured route
 
-## Intensitetsniveauer
-| Del | Pace | Puls | Bruges |
+## Intensity levels
+| Part | Pace | Heart rate | Used for |
 |---|---|---|---|
-| Opvarmning | Easy/long-zonen | Easy/long-zonen | Rolig start |
-| Strides | Hurtigt og afslappet, op mod racepace | Styres ikke | Klargøring af benene |
-| 5 km | Forventet 5K-pace, jævnt fordelt | Over LT-puls i anden halvdel | Hele distancen |
-| Nedløb | Restitutionszonen | Restitutionszonen | Rolig |
+| Warm-up | Easy/long zone | Easy/long zone | Easy start |
+| Strides | Fast and relaxed, up toward race pace | Not controlled | Getting the legs ready |
+| 5 km | Expected 5K pace, evenly distributed | Above LT HR in the second half | The whole distance |
+| Cool-down | Recovery zone | Recovery zone | Easy |
 
-Forventet 5K-pace angives i programmet ud fra aktuelle værdier i Athlete-zones.md og seneste mile-test (5K-pace ≈ LT-pace −10–15″/km).
+Expected 5K pace is given in the program based on current values in Athlete-zones.md and the latest mile test (5K pace ≈ LT pace −10–15″/km).
 
-## Standardformat
-- **Opvarmning + 4 × 20″ strides + 5 km + nedløb**
-- Første km må ikke løbes hurtigere end planlagt; fra 3 km må tempoet øges, hvis det føles kontrolleret
+## Standard format
+- **Warm-up + 4 × 20″ strides + 5 km + cool-down**
+- The first km must not be run faster than planned; from 3 km the pace may be increased if it feels controlled
 
-## Styring
-- Pace styrer de første 3 km, derefter følelse; pulsen bruges ikke til styring
-- Varme, stærk vind eller kuperet rute: justér forventet tid i stedet for at presse pacen
+## Control
+- Pace controls the first 3 km, then feel; heart rate is not used for control
+- Heat, strong wind or a hilly route: adjust the expected time instead of forcing the pace
 
-## Vurdering af data
-- Notér tid, km-splits, max- og gennemsnitspuls
-- Ny LT-pace beregnes med VDOT ud fra testtiden og foreslås atleten; sammenhold med seneste mile-test og threshold-pas. Athlete-zones.md opdateres først, når atleten har godkendt (Feature-007). LT-puls ændres ikke af et 5 km
-- Jævne eller negative splits = god pacing og fartudholdenhed
+## Data review
+- Note time, km splits, max and average heart rate
+- New LT pace is calculated with VDOT from the test time and proposed to the athlete; compare with the latest mile test and threshold workouts. Athlete-zones.md is only updated once the athlete has approved (Feature-007). LT HR is not changed by a 5 km
+- Even or negative splits = good pacing and speed endurance

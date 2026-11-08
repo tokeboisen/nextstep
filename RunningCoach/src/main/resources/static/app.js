@@ -1,27 +1,26 @@
 'use strict';
 /*
- * Running Coach – web-app til VIEW-01/VIEW-03 "Training plan" (Feature-004 "Complete workout").
+ * Running Coach – web app for VIEW-01/VIEW-03 "Training plan" (Feature-004 "Complete workout").
  *
- * Filtrene Today (#/), Week (#/week/<n>) og Workout (#/workout/<week>/<day>) er kun UI og gemmer intet Event.
- * Kommandoerne sendes til serveren: CMD-01 "Mark workout completed", CMD-03 "Complete with Garmin activity", CMD-02 "Undo
- * workout completion" og CMD-04 "Set completed activity details" (VIEW-05). Completion-knappen åbner et valg: en Garmin
- * activity fra Garmin-listen (CMD-03) eller uden (CMD-01). VIEW-04 viser Completed activity fra Garmin efter EVT-04, og
- * VIEW-06 den tastede efter EVT-05. Skærme og navigation følger WebApp/ApplicationStructure.md og udseendet
- * WebApp/DesignSystem.md; teksterne er på engelsk (Feature-004, B4).
+ * The filters Today (#/), Week (#/week/<n>) and Workout (#/workout/<week>/<day>) are UI only and store no Event.
+ * The commands are sent to the server: CMD-01 "Mark workout completed", CMD-03 "Complete with Garmin activity", CMD-02 "Undo
+ * workout completion" and CMD-04 "Set completed activity details" (VIEW-05). The completion button opens a choice: a Garmin
+ * activity from the Garmin list (CMD-03) or none (CMD-01). VIEW-04 shows the Completed activity from Garmin after EVT-04, and
+ * VIEW-06 the entered one after EVT-05. The texts are in English (Feature-004, B4).
  *
- * Feature-008 "Manage Garmin Connect Account": VIEW-01 "Athlete Settings" (#/settings) åbnes fra fanen Profile og udfører
- * CMD-02 "Set Garmin Connect API key". Nøglen vises aldrig igen.
+ * Feature-008 "Manage Garmin Connect Account": VIEW-01 "Athlete Settings" (#/settings) is opened from the Profile tab and
+ * performs CMD-02 "Set Garmin Connect API key". The key is never shown again.
  *
- * Fanen Profile (#/profile) er Feature-002 VIEW-01 "Athlete running profile": CMD-01 "Set LT HR and LT Pace",
- * CMD-02 "Set current weekly distance" og CMD-03 "Set available days". Zonerne (EVT-05) kan kun læses.
+ * The Profile tab (#/profile) is Feature-002 VIEW-01 "Athlete running profile": CMD-01 "Set LT HR and LT Pace",
+ * CMD-02 "Set current weekly distance" and CMD-03 "Set available days". The zones (EVT-05) are read-only.
  *
- * Fanen Goals (#/goals) er Feature-006 VIEW-01 "Goals": CMD-01 "Set primary goal", CMD-02 "Plan test races" og
- * CMD-03 "Remove primary goal" (SVC-01 sætter derefter "Run longer", CMD-04 → EVT-05).
+ * The Goals tab (#/goals) is Feature-006 VIEW-01 "Goals": CMD-01 "Set primary goal", CMD-02 "Plan test races" and
+ * CMD-03 "Remove primary goal" (SVC-01 then sets "Run longer", CMD-04 → EVT-05).
  *
- * Feature-007 "Approve LT after race": VIEW-01 "Race result" (#/race-result) med CMD-01 "Record race result" og VIEW-02
- * "LT proposal" (#/lt-proposal) med CMD-03 "Approve LT" og CMD-04 "Reject LT". Begge hører til fanen Goals, hvor testløbene
- * og det primære mål står. Atleten sendes til VIEW-02, når EVT-02 "LT proposed" er gemt, og Today viser en besked fra
- * dagen efter et løb, til resultatet er registreret.
+ * Feature-007 "Approve LT after race": VIEW-01 "Race result" (#/race-result) with CMD-01 "Record race result" and VIEW-02
+ * "LT proposal" (#/lt-proposal) with CMD-03 "Approve LT" and CMD-04 "Reject LT". Both belong to the Goals tab, where the test
+ * races and the primary goal are. The athlete is sent to VIEW-02 when EVT-02 "LT proposed" has been stored, and Today shows a
+ * message from the day after a race until the result has been recorded.
  */
 
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -29,22 +28,23 @@ const SD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-/* Workout-typerne og deres farver; Test race og Race deler farve (Feature-004) */
+/* The workout types and their colours; Test race and Race share a colour (Feature-004) */
 const TYPE={SPEED:'Speed',THRESHOLD:'Threshold',TEMPO:'Tempo',LONG_RUN:'Long run',EASY:'Easy',TEST_RACE:'Test race',RACE:'Race',MORNING_RUN:'Morning run'};
 const COL={SPEED:'var(--speed)',THRESHOLD:'var(--thr)',TEMPO:'var(--tempo)',LONG_RUN:'var(--long)',EASY:'var(--easy)',TEST_RACE:'var(--test)',RACE:'var(--test)',MORNING_RUN:'var(--morning)'};
-/* Garmin-trinenes typer: label og farveklasse fra designsystemet */
+/* The types of the Garmin steps: label and colour class from the design system */
 const KIND={WARM_UP:['Warm-up','warm'],RUN:['Run','run'],RECOVERY:['Recovery','rec'],REST:['Rest','rest'],COOL_DOWN:['Cool-down','cool']};
 
 const SAVE_ERROR='Could not save. Try again.';
 
-let PLAN=null;          // TrainingPlanView fra GET /api/training-plan
+let PLAN=null;          // TrainingPlanView from GET /api/training-plan
 let LOAD_ERROR=false;
-const ERRORS={};        // workout-ID → besked, når en kommando ikke kunne gemmes
+let MISSING=null;       // what the athlete is missing before the engine can build a training plan (204 from GET /api/training-plan)
+const ERRORS={};        // workout ID → message when a command could not be saved
 
-/* ============ Kalender ============ */
+/* ============ Calendar ============ */
 function parseDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 function iso(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
-/* ?date=YYYY-MM-DD erstatter dagens dato (til test og gennemsyn) */
+/* ?date=YYYY-MM-DD replaces today's date (for testing and review) */
 function todayDate(){
   const q=new URLSearchParams(location.search).get('date');
   if(q&&/^\d{4}-\d{2}-\d{2}$/.test(q)&&!isNaN(parseDate(q)))return parseDate(q);
@@ -54,13 +54,13 @@ function dLong(x){return x.getDate()+' '+MON[x.getMonth()]}
 function dShort(x){return x.getDate()+' '+MS[x.getMonth()]}
 function dayName(x){return DAYS[(x.getDay()+6)%7]}
 
-/* ============ Opslag i training planen ============ */
+/* ============ Lookups in the training plan ============ */
 const NW=()=>PLAN.weeks.length;
 function week(n){return PLAN.weeks[n-1]}
 function workoutAt(w,d){const wk=week(w);return wk&&wk.days[d]?wk.days[d].workout:null}
 function findWorkout(id){for(const w of PLAN.weeks)for(const d of w.days)if(d.workout&&d.workout.id===id)return d.workout;return null}
 
-/* Den senest viste uge huskes på enheden pr. training plan (UI-tilstand, intet Event) */
+/* The most recently shown week is remembered on the device per training plan (UI state, no Event) */
 const key=k=>PLAN.id+'-'+k;
 function lastWeek(){
   if(!PLAN)return 1;
@@ -78,27 +78,27 @@ async function api(method,path,body){
   const res=await fetch(path,{method,headers,body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
   if(res.status===401){location.href='/login';throw new Error('Not logged in')}
   if(!res.ok){
-    /* 400 fra Feature-002's kommandoer har begrundelsen i Problem Details' detail */
+    /* A 400 from Feature-002's commands has the reason in the Problem Details' detail */
     const err=new Error('HTTP '+res.status);err.status=res.status;
     try{const j=await res.json();err.detail=j.detail;err.code=j.code}catch(e){}
     throw err;
   }
   return res.status===204?null:res.json();
 }
-async function load(){PLAN=await api('GET','/api/training-plan?date='+iso(todayDate()));LOAD_ERROR=false}
-/* Henter training planen igen og tegner kun, hvis noget er ændret (så en halvt udfyldt formular bevares) */
+async function load(){PLAN=await api('GET','/api/training-plan?date='+iso(todayDate()));LOAD_ERROR=false;MISSING=PLAN?null:await api('GET','/api/training-plan/missing')}
+/* Fetches the training plan again and only renders if something has changed (so a half-filled form is kept) */
 async function refresh(force){
   const before=JSON.stringify(PLAN);
   try{await load()}catch(e){}
   if(force||JSON.stringify(PLAN)!==before)render(true);
 }
-/* Feature-003: efter et Save henter web-appen training planen igen. SVC-01 "Training plan engine" reagerer på Savets
-   stimuli, når planen hentes efter den sidste kommando, så den beregnes én gang (B6), og Today og Plan viser den nye plan */
+/* Feature-003: after a Save the web app fetches the training plan again. SVC-01 "Training plan engine" reacts to the Save's
+   stimuli when the plan is fetched after the last command, so it is calculated once (B6), and Today and Plan show the new plan */
 function reloadPlan(){return refresh(false)}
 const command=(id,name,body)=>api('POST',`/api/training-plans/${enc(PLAN.id)}/workouts/${enc(id)}/${name}`,body);
 
-/* CMD-01 / CMD-02: knappen skifter mellem "Mark as completed" og "✓ Completed". Kan det ikke gemmes,
-   får atleten besked, og knappen beholder sin tilstand. CMD-01 udføres fra valget i completeWorkout. */
+/* CMD-01 / CMD-02: the button toggles between "Mark as completed" and "✓ Completed". If it cannot be saved,
+   the athlete is told, and the button keeps its state. CMD-01 is performed from the choice in completeWorkout. */
 async function toggleDone(id){
   const s=findWorkout(id);if(!s)return;
   try{
@@ -109,7 +109,7 @@ async function toggleDone(id){
   await refresh(true);
 }
 
-/* CMD-04 "Set completed activity details" fra VIEW-05: Duration (sekunder) og Distance (km) */
+/* CMD-04 "Set completed activity details" from VIEW-05: Duration (seconds) and Distance (km) */
 function parseDuration(t){
   t=t.trim();
   const m=t.match(/^(?:(\d+):)?(\d{1,3}):(\d{2})$/);
@@ -132,10 +132,10 @@ function fmtDuration(sec){
   return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`;
 }
 
-/* ============ CMD-03 "Complete with Garmin activity" og Garmin-listen (Feature-004) ============ */
-/* Knappen "Mark as completed" lader atleten vælge den Garmin activity, der blev løbet (CMD-03), eller completere uden
-   (CMD-01). Listen er atletens løb fra de seneste 7 dage, der ikke er valgt, nyeste først. */
-let PICK=null;   // valget i dialogen: {id, list, failed, error, code, saving}
+/* ============ CMD-03 "Complete with Garmin activity" and the Garmin list (Feature-004) ============ */
+/* The "Mark as completed" button lets the athlete choose the Garmin activity that was run (CMD-03), or complete without one
+   (CMD-01). The list is the athlete's runs from the last 7 days that have not been chosen, newest first. */
+let PICK=null;   // the choice in the dialog: {id, list, failed, error, code, saving}
 
 function completeWorkout(id){
   PICK={id,list:null,failed:false,error:'',code:'',saving:false};
@@ -149,12 +149,12 @@ async function loadGarminList(){
   catch(e){if(PICK===p){p.failed=true;showPick()}}
 }
 function km(v){return (+v).toFixed(2)+' km'}
-/* "2026-11-10T17:30:00" (lokal tid fra Garmin) */
+/* "2026-11-10T17:30:00" (local time from Garmin) */
 function localDateTime(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null}
 function hhmm(x){return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')}
 function whenText(s){const x=localDateTime(s);return x?`${SD[(x.getDay()+6)%7]} ${dShort(x)} · ${hhmm(x)}`:''}
 const SETTINGS_BUTTON=`<button type="button" class="navbtn wide" onclick="closePick();go('#/settings')">Athlete settings</button>`;
-/* Hver række viser dato og tid, navn, type, distance, varighed og average pace */
+/* Each row shows date and time, name, type, distance, duration and average pace */
 function garminRowHTML(a,disabled){
   const facts=[a.activityType,a.distance!=null?km(a.distance):null,a.duration!=null?fmtDuration(a.duration):null,a.averagePace!=null?fmtPace(a.averagePace)+' /km':null].filter(Boolean);
   return `<li><button type="button" class="garminrow" onclick="chooseGarmin(${a.garminActivityId})" ${disabled?'disabled':''}>
@@ -179,8 +179,8 @@ function showPick(){
   showDialog(h);
 }
 function closePick(){PICK=null;closeDialog()}
-/* CMD-03: Garmin-aktiviteten hentes fra Garmin Connect og gemmes som Completed activity (EVT-04). Afviser serveren den,
-   står begrundelsen i dialogen, og listen hentes igen. */
+/* CMD-03: the Garmin activity is fetched from Garmin Connect and stored as the Completed activity (EVT-04). If the server
+   rejects it, the reason is shown in the dialog, and the list is fetched again. */
 async function chooseGarmin(gid){
   const p=PICK;if(!p||p.saving)return;
   p.saving=true;p.error='';p.code='';showPick();
@@ -195,14 +195,14 @@ async function chooseGarmin(gid){
     if(x.status===409||x.status===400)loadGarminList();else showPick();
   }
 }
-/* CMD-01: uden Garmin activity, f.eks. når uret ikke blev brugt. VIEW-05 lader derefter atleten taste Duration og Distance. */
+/* CMD-01: without a Garmin activity, e.g. when the watch was not used. VIEW-05 then lets the athlete enter Duration and Distance. */
 async function completeWithout(){
   const p=PICK;if(!p||p.saving)return;
   PICK=null;closeDialog();
   await toggleDone(p.id);
 }
 
-/* VIEW-04 "Completed activity": alle oplysninger fra Garmin Connect (AGG-03). Felter, Garmin ikke har, er tomme og vises ikke. */
+/* VIEW-04 "Completed activity": all information from Garmin Connect (AGG-03). Fields Garmin does not have are empty and not shown. */
 const FEEL=[[0,'Very weak'],[25,'Weak'],[50,'Normal'],[75,'Strong'],[100,'Very strong']];
 function feelText(v){return FEEL.reduce((b,f)=>Math.abs(f[0]-v)<Math.abs(b[0]-v)?f:b)[1]}
 function garminActivityHTML(a){
@@ -243,7 +243,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function go(h){location.hash=h}
 function tLabel(s){return s.totalTime!=null?s.totalTime+' min':(s.targetTime||'')}
 
-/* Hvert Garmin-trin viser type, varighed, pace og HR; målet i Garmin er markeret "Garmin target" */
+/* Each Garmin step shows type, duration, pace and HR; the target in Garmin is marked "Garmin target" */
 const GT='<span class="tag">Garmin target</span>';
 function stepHTML(st,num){
   if(st.repeat){
@@ -258,7 +258,7 @@ function stepHTML(st,num){
   return num===''?`<li class="step"><div>${inner}</div></li>`:`<li class="step"><div class="num">${num}</div><div>${inner}</div></li>`;
 }
 
-/* VIEW-05 "Manual complete workout": atleten taster Duration og Distance (CMD-04) */
+/* VIEW-05 "Manual complete workout": the athlete enters Duration and Distance (CMD-04) */
 function manualCompleteHTML(s){
   return `<h2>Completed activity</h2>
   <form class="card" onsubmit="return saveDetails(event,'${esc(s.id)}')" novalidate>
@@ -268,14 +268,14 @@ function manualCompleteHTML(s){
     <button class="donebtn" type="submit">Save</button>
   </form>`;
 }
-/* VIEW-06 "Manually completed activity": den gemte Completed activity (EVT-05) */
+/* VIEW-06 "Manually completed activity": the stored Completed activity (EVT-05) */
 function completedActivityHTML(a){
   return `<h2>Completed activity</h2><div class="card actmeta">
     <div><b>${fmtDuration(a.duration)}</b><span>duration</span></div>
     <div><b>${esc(a.distance)} km</b><span>distance</span></div></div>`;
 }
 
-/* Filteret Workout */
+/* The Workout filter */
 function detailHTML(s,opts={}){
   const date=parseDate(s.date), wk=week(s.week);
   const chips=[TYPE[s.type]];if(s.level)chips.push(s.level);if(wk.deload)chips.push('Deload');
@@ -296,18 +296,27 @@ function detailHTML(s,opts={}){
   h+=`<h2>Garmin setup</h2><div class="card"><ol class="steps">${s.steps.map((x,i)=>stepHTML(x,x.number??i+1)).join('')}</ol></div>`;
   if(s.garminNote)h+=`<p class="muted" style="font-size:.88rem">${esc(s.garminNote)}</p>`;
   if(s.controlRules&&s.controlRules.length)h+=`<h2>Control</h2><ul class="rules">${s.controlRules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`;
-  /* Knappen vises kun for dagens og tidligere workouts */
+  /* The button is only shown for today's and earlier workouts */
   if(date<=todayDate()){
     h+=`<button class="donebtn ${s.completed?'is':''}" onclick="${s.completed?'toggleDone':'completeWorkout'}('${esc(s.id)}')">${s.completed?'✓ Completed':'Mark as completed'}</button>`;
     if(ERRORS[s.id])h+=`<div class="notice" role="alert"><p>${esc(ERRORS[s.id])}</p></div>`;
   }
-  /* VIEW-04 efter EVT-04, VIEW-06 efter EVT-05 og VIEW-05 efter EVT-02 */
+  /* VIEW-04 after EVT-04, VIEW-06 after EVT-05 and VIEW-05 after EVT-02 */
   if(s.completed)h+=s.garminActivity?garminActivityHTML(s.garminActivity):s.completedActivity?completedActivityHTML(s.completedActivity):manualCompleteHTML(s);
   h+=`</div>`;
   return h;
 }
 
-/* Filteret Week */
+/* Feature-003: without a training plan, Today says what the athlete is missing before the engine can build it (Plan-rules.md) */
+const MISSING_LINK={'primary goal':['#/goals','Goals'],'LT HR and LT pace':['#/profile','Profile'],'available days':['#/profile','Profile'],'weekly distance':['#/profile','Profile']};
+function noPlanHTML(){
+  return `<header class="hero"><div class="wrap"><p class="kicker">Today</p><h1>No training plan yet</h1></div></header><div class="wrap">
+  <div class="notice"><h3>The training plan is built from your goal and your running profile.</h3>
+  ${MISSING.length?`<p>Set these first:</p><ul class="rules">${MISSING.map(m=>`<li><a href="${MISSING_LINK[m]?.[0]||'#/profile'}">${esc(m[0].toUpperCase()+m.slice(1))}</a> (${esc(MISSING_LINK[m]?.[1]||'Profile')})</li>`).join('')}</ul>`
+  :'<p>Everything is set. The training plan is being calculated.</p>'}</div></div>`;
+}
+
+/* The Week filter */
 function weekHTML(wn){
   saveWeek(wn);
   const w=week(wn), today=iso(todayDate()), cw=PLAN.today.currentWeek;
@@ -336,7 +345,7 @@ function weekHTML(wn){
   return h;
 }
 
-/* Feature-003: kvalitetsrapporten (Plan-regler.md, R-110 til R-114) – planen kontrolleret mod træningsparadigmet */
+/* Feature-003: the quality report (Plan-rules.md, R-110 to R-114) – the plan checked against the training paradigm */
 const ROLE={RUN_IN:'run-in',LOAD_1:'load 1',LOAD_2:'load 2',LOAD_3:'load 3',DELOAD:'deload',RACE_WEEK:'race week'};
 const STATUS={MET:'Met',NOT_MET:'Not met',NOT_MEASURED:'Not measured'};
 function qualityHTML(wn){
@@ -346,7 +355,7 @@ function qualityHTML(wn){
   const met=list=>list.filter(c=>c.status==='MET').length;
   const failed=req.filter(c=>c.status==='NOT_MET');
   const inWeek=q.intensity.find(x=>x.week===wn);
-  const repairs=q.repairs.filter(r=>r.startsWith(`Uge ${wn}:`)||r.startsWith(`Uge ${wn},`));
+  const repairs=q.repairs.filter(r=>r.startsWith(`Week ${wn}:`)||r.startsWith(`Week ${wn},`));
   const row=c=>`<tr class="${c.status==='NOT_MET'?'qbad':''}"><td><b>${esc(c.id)}</b></td><td>${esc(c.title)}${c.reason&&c.status!=='MET'?`<small>${esc(c.reason)}</small>`:''}</td><td>${STATUS[c.status]}${c.weeks.length?`<small>Weeks ${c.weeks.join(', ')}</small>`:''}</td></tr>`;
   return `<details class="card quality"${failed.length?' open':''}><summary><b>Quality report</b> · requirements ${met(req)}/${req.length} met · goals ${met(goals)}/${goals.length} met</summary>
   ${failed.length?`<p class="qbad">The plan breaks ${failed.length} requirement${failed.length>1?'s':''} of the training paradigm and was saved with a warning.</p>`:''}
@@ -358,10 +367,10 @@ function qualityHTML(wn){
   </details>`;
 }
 
-/* Filteret Today: serveren afgør, hvad der vises på datoen (TodayFilter) */
+/* The Today filter: the server decides what is shown on the date (TodayFilter) */
 function todayHTML(){
   const t=todayDate(), td=PLAN.today, label=`${dayName(t)} ${dLong(t)}`;
-  /* Feature-007: VIEW-01 "Race result" vises fra dagen efter et løb, til resultatet er registreret */
+  /* Feature-007: VIEW-01 "Race result" is shown from the day after a race until the result has been recorded */
   const prompt=`<div id="race-prompt">${racePromptHTML()}</div>`;
   if(td.filter==='WORKOUT')return detailHTML(workoutAt(td.week,td.day),{kicker:'Today',notice:prompt});
   if(td.filter==='COMPLETED'){
@@ -376,9 +385,9 @@ function todayHTML(){
 
 /* ============ Profile: VIEW-01 "Athlete running profile" (Feature-002) ============ */
 const WEEKDAYS=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
-/* Training focus med navnene fra CMD-03 */
+/* Training focus with the names from CMD-03 */
 const FOCUS={RECOVERY:'Recovery',EASY_RUN:'Easy run',SPEED:'Speed',THRESHOLD_TEMPO:'Threshold/tempo',LONG_RUN:'Long run'};
-/* Zonernes navne fra reglen i Feature-002 og beskrivelser efter "Bruges til" i Athlete-zones.md */
+/* The names of the zones from the rule in Feature-002 and descriptions after "Used for" in Athlete-zones.md */
 const ZONE={
   RECOVERY:['Recovery','Morning runs, jog recoveries and the start of the warm-up.'],
   EASY_LONG:['Easy/long','Easy runs, long runs and Sunday volume.'],
@@ -390,16 +399,16 @@ const ZONE={
   SHORT_THRESHOLD_PIECES:['Short threshold pieces (2′)','2′ pieces in the pyramid. HR does not reach LT HR.'],
   OVER_LT2:['Over LT2','Intervals (200/300 m, 10-20-30) – run on pace, not HR.'],
 };
-/* Kommandoerne i den rækkefølge, Save udfører dem, med modellens navne */
+/* The commands in the order Save performs them, with the names from the model */
 const PROFILE_COMMANDS=[
   {key:'lt',name:'Set LT HR and LT Pace',path:'set-lt-hr-and-lt-pace'},
   {key:'distance',name:'Set current weekly distance',path:'set-current-weekly-distance'},
   {key:'days',name:'Set available days',path:'set-available-days'},
 ];
 
-let PROFILE=null;        // AthleteRunningProfileView fra GET /api/athlete-running-profile
+let PROFILE=null;        // AthleteRunningProfileView from GET /api/athlete-running-profile
 let PROFILE_ERROR=false, PROFILE_LOADING=false, SAVING=false;
-let BASE=null, DRAFT=null; // formularen, som den er gemt (BASE) og som atleten har rettet den (DRAFT)
+let BASE=null, DRAFT=null; // the form as stored (BASE) and as the athlete has edited it (DRAFT)
 
 function fmtPace(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function parsePace(t){const m=t.trim().match(/^(\d{1,2}):([0-5]\d)$/);return m?(+m[1])*60+(+m[2]):null}
@@ -414,7 +423,7 @@ function paceText(p){
 function pctText(p){return !p?'–':p.from==null?'<'+p.to+' %':p.to==null?'>'+p.from+' %':p.from+'–'+p.to+' %'}
 const zoneName=k=>ZONE[k]?ZONE[k][0]:k;
 
-/* Formularens felter ud fra den gemte profil. Max HR er tom, når default max HR bruges. */
+/* The form fields from the stored profile. Max HR is empty when the default max HR is used. */
 function formOf(p){
   const days={};for(const d of WEEKDAYS)days[d]={focus:'',secondary:false};
   for(const a of p.availableDays||[])days[a.day]={focus:a.focus,secondary:a.secondarySession};
@@ -422,7 +431,7 @@ function formOf(p){
     maxHr:p.maxHrDefault||p.maxHr==null?'':String(p.maxHr), weeklyDistance:p.weeklyDistance!=null?String(p.weeklyDistance):'', days};
 }
 function daysBody(f){return WEEKDAYS.filter(d=>f.days[d].focus).map(d=>({day:d,focus:f.days[d].focus,secondarySession:f.days[d].secondary}))}
-/* Hvilke kommandoer har ændrede data: Save udfører kun dem (VIEW-01) */
+/* Which commands have changed data: Save performs only those (VIEW-01) */
 function changes(){
   if(!DRAFT||!BASE)return {lt:false,distance:false,days:false};
   const d=DRAFT,b=BASE,t=s=>s.trim();
@@ -440,17 +449,17 @@ async function loadProfile(){
   const before=JSON.stringify(PROFILE), failedBefore=PROFILE_ERROR;
   try{
     PROFILE=await api('GET','/api/athlete-running-profile');PROFILE_ERROR=false;
-    /* DRAFT og BASE er hver sin kopi, så atletens rettelser ikke også ændrer BASE */
+    /* DRAFT and BASE are separate copies, so the athlete's edits do not also change BASE */
     const keep=hasChanges();BASE=formOf(PROFILE);if(!keep)DRAFT=formOf(PROFILE);
   }catch(e){if(!PROFILE)PROFILE_ERROR=true}
   PROFILE_LOADING=false;
-  /* Tegnes kun igen, når noget er ændret, så atletens markør bliver i feltet */
+  /* Rendered again only when something has changed, so the athlete's cursor stays in the field */
   const changed=JSON.stringify(PROFILE)!==before||PROFILE_ERROR!==failedBefore;
   if(profileShown()&&!SAVING&&changed)render(true);
 }
 function retryProfile(){PROFILE_ERROR=false;render(true);loadProfile()}
 
-/* Atletens rettelser gemmes i DRAFT; skærmen tegnes ikke igen, så fokus og markør bliver, hvor de er */
+/* The athlete's edits are kept in DRAFT; the screen is not rendered again, so focus and cursor stay where they are */
 function onProfileInput(el){
   const n=el.name;
   if(n==='ltUnknown')DRAFT.ltUnknown=el.checked;
@@ -464,8 +473,8 @@ function onProfileInput(el){
   $('profile-save').disabled=SAVING||!hasChanges();
 }
 
-/* Kommandoernes bodies for de ændrede data. Et felt, der ikke kan læses som tal eller m:ss, stopper Save;
-   reglerne for værdierne (hele slag, max HR over LT HR, dage i træk …) håndhæves af serveren. */
+/* The commands' bodies for the changed data. A field that cannot be read as a number or m:ss stops Save;
+   the rules for the values (whole beats, max HR above LT HR, consecutive days …) are enforced by the server. */
 function profileBodies(){
   const c=changes(), d=DRAFT, body={};
   if(c.lt){
@@ -486,8 +495,8 @@ function profileBodies(){
   return body;
 }
 
-/* Save: udfører de ændrede kommandoer én ad gangen, viser i en dialog, hvad der opdateres, og til sidst en
-   besked om ændringerne. En afvist kommando beholder atletens rettelser, så de kan rettes og gemmes igen. */
+/* Save: performs the changed commands one at a time, shows in a dialog what is being updated, and finally a
+   message about the changes. A rejected command keeps the athlete's edits, so they can be corrected and saved again. */
 async function saveProfile(e){
   e.preventDefault();
   if(SAVING)return false;
@@ -522,13 +531,13 @@ async function saveProfile(e){
 
 function showDialog(html){const d=$('dialog');d.innerHTML=html;if(!d.open)d.showModal()}
 function closeDialog(){$('dialog').close()}
-/* Dialogen under Save: hvad der opdateres */
+/* The dialog during Save: what is being updated */
 function showProgress(steps){
   const mark={pending:'',active:'…',ok:'✓',failed:'✗'};
   showDialog(`<h3 id="dialog-title">Saving…</h3><ul class="dlist" aria-live="polite">${steps.map(s=>
     `<li><span class="st ${s.status}">${mark[s.status]}</span><span>${esc(s.name)}</span></li>`).join('')}</ul>`);
 }
-/* Beskeden efter Save: de gemte Events med kort information om ændringerne */
+/* The message after Save: the stored Events with brief information about the changes */
 function showSummary(steps,fresh){
   const p=PROFILE, lines=[];
   for(const s of steps){
@@ -547,7 +556,7 @@ function showSummary(steps,fresh){
   }
   showResult(steps,lines,steps.some(s=>s.status==='ok')?'The training plan is being calculated.':'');
 }
-/* Beskeden efter Save: [mærke, Event, information] pr. linje og evt. en note under listen */
+/* The message after Save: [mark, Event, information] per line and optionally a note below the list */
 function showResult(steps,lines,note,title){
   const ok=steps.every(s=>s.status==='ok');
   showDialog(`<h3 id="dialog-title">${esc(title||(ok?'Saved':'Not all changes were saved'))}</h3>
@@ -613,12 +622,12 @@ function profileHTML(){
 }
 
 /* ============ Goals: VIEW-01 "Goals" (Feature-006) ============ */
-/* Distancerne fra CMD-01 og CMD-02. "Run longer" sættes kun af SVC-01 (CMD-04), når det primære mål fjernes. */
+/* The distances from CMD-01 and CMD-02. "Run longer" is only set by SVC-01 (CMD-04) when the primary goal is removed. */
 const DIST={ONE_MILE:'One mile',FIVE_KM:'5 km',TEN_KM:'10 km',HALF_MARATHON:'Half marathon',DISTANCE_IN_KM:'Distance in km',RUN_LONGER:'Run longer'};
 const GOAL_DISTANCES=['ONE_MILE','FIVE_KM','TEN_KM','HALF_MARATHON','DISTANCE_IN_KM'];
 const TEST_RACE_DISTANCES=['ONE_MILE','FIVE_KM','TEN_KM','HALF_MARATHON'];
 const RACE_KM={ONE_MILE:1.609344,FIVE_KM:5,TEN_KM:10,HALF_MARATHON:21.0975};
-/* Kommandoerne med modellens navne */
+/* The commands with the names from the model */
 const GOAL_COMMANDS={
   remove:{name:'Remove primary goal',path:'remove-primary-goal'},
   goal:{name:'Set primary goal',path:'set-primary-goal'},
@@ -626,16 +635,16 @@ const GOAL_COMMANDS={
 };
 const MIN_DAYS=28, LAST_WEEKS_DAYS=56;
 
-let GOALS=null;            // GoalsView fra GET /api/goals
+let GOALS=null;            // GoalsView from GET /api/goals
 let GOALS_ERROR=false, GOALS_LOADING=false, GOALS_SAVING=false;
-let GBASE=null, GDRAFT=null; // formularen, som den er gemt (GBASE) og som atleten har rettet den (GDRAFT) – hver sin kopi
-let RACE_ID=0;             // id til testløbenes rækker i formularen
+let GBASE=null, GDRAFT=null; // the form as stored (GBASE) and as the athlete has edited it (GDRAFT) – separate copies
+let RACE_ID=0;             // id for the test race rows in the form
 
 function longDate(s){const x=parseDate(s);return `${dayName(x)} ${dLong(x)} ${x.getFullYear()}`}
 function shortDate(s){const x=parseDate(s);return `${dShort(x)} ${x.getFullYear()}`}
 function daysBetween(a,b){const x=parseDate(a),y=parseDate(b);return Math.round((Date.UTC(y.getFullYear(),y.getMonth(),y.getDate())-Date.UTC(x.getFullYear(),x.getMonth(),x.getDate()))/864e5)}
 function addDays(s,n){const x=parseDate(s);x.setDate(x.getDate()+n);return iso(x)}
-/* "4 weeks" eller "4 weeks 3 days" */
+/* "4 weeks" or "4 weeks 3 days" */
 function weeksText(days){
   const w=Math.floor(days/7),d=days%7,n=(k,u)=>k+' '+u+(k===1?'':'s');
   return w&&d?n(w,'week')+' '+n(d,'day'):w?n(w,'week'):n(d,'day');
@@ -644,14 +653,14 @@ function goalName(distance,km){return distance==='DISTANCE_IN_KM'&&km!=null&&km!
 const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
 const lastRace=list=>list.filter(r=>r.date).slice().sort(byDate).pop();
 
-/* Formularens felter ud fra det gemte Goal. Testløbene får hvert sit id, så rækkerne kan rettes og fjernes. */
+/* The form fields from the stored Goal. Each test race gets its own id, so the rows can be edited and removed. */
 function goalFormOf(g){
   const p=g.primaryGoal;
   return {remove:false, distance:p?p.distance:'', km:p&&p.distanceInKm!=null?String(+p.distanceInKm):'', date:p?p.date:'',
     targetTime:p&&p.targetTime!=null?fmtDuration(p.targetTime):'', races:g.testRaces.map(r=>({id:++RACE_ID,distance:r.distance,date:r.date}))};
 }
 const racesBody=f=>f.races.map(r=>({distance:r.distance,date:r.date})).sort((a,b)=>byDate(a,b)||(a.distance<b.distance?-1:a.distance>b.distance?1:0));
-/* Hvilke kommandoer har ændrede data: Save udfører kun dem (VIEW-01) */
+/* Which commands have changed data: Save performs only those (VIEW-01) */
 function goalChanges(){
   if(!GDRAFT||!GBASE)return {remove:false,goal:false,races:false};
   const d=GDRAFT,b=GBASE,t=s=>s.trim(),km=s=>{const v=parseNum(s);return v==null?t(s):String(v)};
@@ -662,7 +671,7 @@ function goalChanges(){
   };
 }
 function goalHasChanges(){const c=goalChanges();return c.remove||c.goal||c.races}
-/* Det primære mål, som det bliver efter Save: {distance, km, date} eller null */
+/* The primary goal as it will be after Save: {distance, km, date} or null */
 function draftGoal(){
   const d=GDRAFT,p=GOALS.primaryGoal;
   if(d.remove&&p)return {distance:'RUN_LONGER',km:null,date:p.date};
@@ -670,7 +679,7 @@ function draftGoal(){
   return {distance:d.distance,km:d.distance==='DISTANCE_IN_KM'?parseNum(d.km):(RACE_KM[d.distance]??null),date:d.date||null};
 }
 
-/* Begrundelserne er de samme som serverens (ManageGoalsService) */
+/* The reasons are the same as the server's (ManageGoalsService) */
 const GOAL_MSG={
   choose:'Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon or a distance in km.',
   km:'Distance in km is required and must be greater than 0.',
@@ -692,8 +701,8 @@ function racesTooClose(a,b){
 const raceTooCloseToGoal=(r,date)=>`The test race ${raceText(r)} is ${beforeText(r.date,date)} the primary goal on ${longDate(date)}. There must be at least 28 days from the last test race to the primary goal.`;
 const longerInLastWeeks=(r,g)=>`The test race ${raceText(r)} is longer than the primary goal, ${goalName(g.distance,g.km)}, and only ${daysBetween(r.date,g.date)} days before it. A test race can be longer than the primary goal only if it is more than 8 weeks (56 days) before the goal. In the last 8 weeks it is the goal distance or shorter, so it also works as race-specific training.`;
 
-/* Reglerne fra Feature-006 på kladden, så datoer, der bryder dem, vises med begrundelsen, før atleten gemmer.
-   Serveren håndhæver reglerne, når kommandoerne udføres. */
+/* The rules from Feature-006 applied to the draft, so dates that break them are shown with the reason before the athlete
+   saves. The server enforces the rules when the commands are performed. */
 function goalReasons(){
   const d=GDRAFT,c=goalChanges(),ps=GOALS.planStart,out={goal:'',races:{},note:''};
   if(c.goal){
@@ -718,7 +727,7 @@ function goalReasons(){
   for(let i=1;i<sorted.length;i++)if(daysBetween(sorted[i-1].date,sorted[i].date)<MIN_DAYS)put(sorted[i],racesTooClose(sorted[i-1],sorted[i]));
   if(g&&g.date&&sorted.length){
     const last=sorted[sorted.length-1];
-    /* Er kun målets dato rettet, står begrundelsen ved målet (CMD-01) */
+    /* If only the goal's date has been edited, the reason is shown at the goal (CMD-01) */
     if(daysBetween(last.date,g.date)<MIN_DAYS&&!(c.goal&&!c.races))put(last,raceTooCloseToGoal(last,g.date));
     if(g.km!=null)for(const r of sorted)if(RACE_KM[r.distance]>g.km&&daysBetween(r.date,g.date)<=LAST_WEEKS_DAYS)put(r,longerInLastWeeks(r,g));
   }
@@ -731,7 +740,7 @@ async function loadGoals(){
   const before=JSON.stringify(GOALS), failedBefore=GOALS_ERROR;
   try{
     GOALS=await api('GET','/api/goals');GOALS_ERROR=false;
-    /* GDRAFT og GBASE er hver sin kopi, så atletens rettelser ikke også ændrer GBASE */
+    /* GDRAFT and GBASE are separate copies, so the athlete's edits do not also change GBASE */
     const keep=goalHasChanges();GBASE=goalFormOf(GOALS);if(!keep)GDRAFT=goalFormOf(GOALS);
   }catch(e){if(!GOALS)GOALS_ERROR=true}
   GOALS_LOADING=false;
@@ -740,7 +749,7 @@ async function loadGoals(){
 }
 function retryGoals(){GOALS_ERROR=false;render(true);loadGoals()}
 
-/* Atletens rettelser gemmes i GDRAFT; kun de dele af skærmen, der afhænger af dem, tegnes igen, så fokus bliver */
+/* The athlete's edits are kept in GDRAFT; only the parts of the screen that depend on them are rendered again, so focus stays */
 function onGoalInput(el){
   const n=el.name, d=GDRAFT, race=id=>d.races.find(r=>r.id===+id);
   if(n.startsWith('race-distance-'))race(n.slice(14)).distance=el.value;
@@ -772,7 +781,7 @@ const raceRowHTML=r=>`<li id="race-${r.id}">
   <input type="date" name="race-date-${r.id}" aria-label="Test race date" min="${GOALS.planStart}" value="${esc(r.date)}" oninput="onGoalInput(this)">
   <button type="button" class="navbtn" aria-label="Remove test race" onclick="removeRace(${r.id})">×</button>
   <p class="reason" id="race-reason-${r.id}" role="alert" hidden></p></li>`;
-/* CMD-02 tilføjer, flytter og fjerner testløb: rækkerne rettes i kladden og gemmes samlet */
+/* CMD-02 adds, moves and removes test races: the rows are edited in the draft and saved together */
 function addRace(){
   const r={id:++RACE_ID,distance:'',date:''};
   GDRAFT.races.push(r);
@@ -786,11 +795,11 @@ function removeRace(id){
   updateGoalsForm();
   $('race-add').focus();
 }
-/* CMD-03 udføres ved Save, ligesom de andre kommandoer */
+/* CMD-03 is performed on Save, like the other commands */
 function removeGoal(){GDRAFT.remove=true;render(true);const b=$('goal-keep');if(b)b.focus()}
 function keepGoal(){GDRAFT.remove=false;render(true)}
 
-/* Den forudsagte tid ud fra den aktuelle LT pace (B12) ved siden af target time */
+/* The predicted time from the current LT pace (B12) next to the target time */
 function predictedHTML(){
   const g=GOALS, d=GDRAFT;
   if(d.distance==='RUN_LONGER'||!d.distance)return '';
@@ -805,7 +814,7 @@ function predictedHTML(){
   return t==null?'':`Predicted time from your current LT pace (${fmtPace(g.ltPace)}/km): <b>${fmtDuration(t)}</b>`;
 }
 
-/* Testløbene i datoorden med ugerne imellem og til det primære mål, ud fra kladden */
+/* The test races in date order with the weeks between them and to the primary goal, from the draft */
 function overviewHTML(){
   const g=draftGoal(), ps=GOALS.planStart;
   const items=GDRAFT.races.filter(r=>TEST_RACE_DISTANCES.includes(r.distance)&&r.date).map(r=>({label:'Test race: '+DIST[r.distance],date:r.date}));
@@ -826,8 +835,8 @@ function overviewHTML(){
   return h;
 }
 
-/* Kommandoernes bodies for de ændrede data. Et felt, der mangler eller ikke kan læses, stopper Save; reglerne for
-   datoerne vises ved felterne og håndhæves af serveren. */
+/* The commands' bodies for the changed data. A field that is missing or cannot be read stops Save; the rules for
+   the dates are shown at the fields and enforced by the server. */
 function goalBodies(){
   const c=goalChanges(), d=GDRAFT, body={};
   if(c.remove)body.remove=true;
@@ -846,8 +855,8 @@ function goalBodies(){
   }
   return body;
 }
-/* Rækkefølgen ved Save: CMD-03 først. CMD-01 før CMD-02, medmindre det nye mål ligger under 28 dage efter et gemt
-   testløb; så flytter eller fjerner CMD-02 testløbet først (reglen for CMD-01). */
+/* The order on Save: CMD-03 first. CMD-01 before CMD-02, unless the new goal is less than 28 days after a stored
+   test race; then CMD-02 moves or removes the test race first (the rule for CMD-01). */
 function goalSteps(body){
   const keys=[], last=lastRace(GOALS.testRaces);
   if(body.remove)keys.push('remove');
@@ -858,8 +867,8 @@ function goalSteps(body){
   return keys.map(k=>({key:k,...GOAL_COMMANDS[k],status:'pending'}));
 }
 
-/* Save: udfører de ændrede kommandoer én ad gangen, viser i en dialog, hvad der opdateres, og til sidst de gemte
-   Events og at training planen beregnes. En afvist kommando beholder atletens rettelser. */
+/* Save: performs the changed commands one at a time, shows in a dialog what is being updated, and finally the stored
+   Events and that the training plan is being calculated. A rejected command keeps the athlete's edits. */
 async function saveGoals(e){
   e.preventDefault();
   if(GOALS_SAVING)return false;
@@ -891,7 +900,7 @@ async function saveGoals(e){
   if(steps.some(s=>s.status==='ok'))reloadPlan();
   return false;
 }
-/* Beskeden efter Save: de gemte Events, og at training planen beregnes (VIEW-01) */
+/* The message after Save: the stored Events, and that the training plan is being calculated (VIEW-01) */
 function showGoalsSummary(steps,before,fresh){
   const g=GOALS, p=g.primaryGoal, lines=[];
   for(const s of steps){
@@ -963,8 +972,8 @@ function goalsHTML(){
   return h;
 }
 
-/* ============ Race result og LT proposal: VIEW-01 og VIEW-02 (Feature-007 "Approve LT after race") ============ */
-/* Kommandoerne med modellens navne */
+/* ============ Race result and LT proposal: VIEW-01 and VIEW-02 (Feature-007 "Approve LT after race") ============ */
+/* The commands with the names from the model */
 const LT_COMMANDS={
   record:{name:'Record race result',path:'/api/race-results/record-race-result'},
   approve:{name:'Approve LT',path:'/api/lt-proposal/approve-lt'},
@@ -972,20 +981,20 @@ const LT_COMMANDS={
 };
 const RACE_KIND={TEST_RACE:'Test race',PRIMARY_GOAL:'Primary goal'};
 
-let RACES=null;            // RaceResultsView fra GET /api/race-results
+let RACES=null;            // RaceResultsView from GET /api/race-results
 let RACES_ERROR=false, RACES_LOADING=false, RACE_SAVING=false;
-let RDRAFT=null;           // formularen i VIEW-01, som atleten har rettet den; det gemte er resultaterne i RACES – hver sin kopi
-let PROPOSAL=null;         // LtProposalView fra GET /api/lt-proposal
+let RDRAFT=null;           // the form in VIEW-01 as the athlete has edited it; what is stored is the results in RACES – separate copies
+let PROPOSAL=null;         // LtProposalView from GET /api/lt-proposal
 let PROPOSAL_ERROR=false, PROPOSAL_LOADING=false, LT_SAVING=false;
-let RECORDED=null;         // resultatet, atleten lige har registreret (EVT-01), til beskeden øverst i VIEW-02
+let RECORDED=null;         // the result the athlete has just recorded (EVT-01), for the message at the top of VIEW-02
 
 const raceKey=r=>r.distance+'|'+r.date;
 const raceLabel=r=>`${goalName(r.distance,r.distanceInKm)} on ${longDate(r.date)}`;
 const kindLabel=r=>r.kind?RACE_KIND[r.kind]+': ':'';
 const openRaces=()=>RACES?RACES.races.filter(r=>!r.recorded):[];
-/* Fra dagen efter løbet, til resultatet er registreret */
+/* From the day after the race until the result has been recorded */
 const dueRaces=()=>openRaces().filter(r=>r.date<RACES.today);
-/* Reglen for LT HR i CMD-02 for løbets distance */
+/* The rule for LT HR in CMD-02 for the race's distance */
 function ltHrText(distance){
   if(distance==='TEN_KM')return 'From a 10 km race LT HR = average HR. Without an average HR the proposal has LT pace only.';
   if(distance==='HALF_MARATHON')return 'From a half marathon LT HR = average HR / 0.96. Without an average HR the proposal has LT pace only.';
@@ -993,7 +1002,7 @@ function ltHrText(distance){
   return 'One mile and 5 km are run above LT, so they do not change LT HR. The proposal has LT pace only.';
 }
 
-/* Formularen i VIEW-01: det seneste løb uden resultat er valgt */
+/* The form in VIEW-01: the latest race without a result is selected */
 function raceFormOf(){const o=openRaces();return {race:o.length?raceKey(o[o.length-1]):'',finishingTime:'',averageHr:''}}
 function raceHasChanges(){return !!RDRAFT&&(RDRAFT.finishingTime.trim()!==''||RDRAFT.averageHr.trim()!=='')}
 
@@ -1003,7 +1012,7 @@ async function loadRaces(){
   const before=JSON.stringify(RACES), failedBefore=RACES_ERROR;
   try{
     RACES=await api('GET','/api/race-results?date='+iso(todayDate()));RACES_ERROR=false;
-    /* Atletens rettelser bevares; er det valgte løb ikke længere uden resultat, vælges det seneste */
+    /* The athlete's edits are kept; if the selected race no longer lacks a result, the latest one is selected */
     const fresh=raceFormOf();
     if(!RDRAFT)RDRAFT=fresh;
     else if(!openRaces().some(r=>raceKey(r)===RDRAFT.race))RDRAFT.race=fresh.race;
@@ -1012,19 +1021,19 @@ async function loadRaces(){
   if(JSON.stringify(RACES)!==before||RACES_ERROR!==failedBefore)updateRaceViews();
 }
 function retryRaces(){RACES_ERROR=false;render(true);loadRaces()}
-/* Tegner VIEW-01 igen eller kun beskederne på Today og afsnittet i Goals, så formularerne der bevares */
+/* Renders VIEW-01 again, or only the messages on Today and the section in Goals, so the forms there are kept */
 function updateRaceViews(){
   if(raceResultShown()){if(!RACE_SAVING)render(true);return}
   const p=$('race-prompt');if(p)p.innerHTML=racePromptHTML();
   const g=$('goals-races');if(g)g.innerHTML=goalsRacesHTML();
 }
 
-/* Beskeden om et LT-forslag (EVT-02), der venter på atleten */
+/* The message about an LT proposal (EVT-02) waiting for the athlete */
 function proposalNoticeHTML(){
   return `<div class="notice race"><h3>An LT proposal is waiting</h3><p>Approve or reject the new LT. Nothing changes before you approve.</p>
     <button class="donebtn" type="button" onclick="go('#/lt-proposal')">See LT proposal</button></div>`;
 }
-/* Today: løb uden resultat fra dagen efter løbet og et LT-forslag, der venter */
+/* Today: races without a result from the day after the race, and an LT proposal that is waiting */
 function racePromptHTML(){
   if(!RACES)return '';
   const due=dueRaces();let h='';
@@ -1036,7 +1045,7 @@ function racePromptHTML(){
   if(RACES.ltProposalPending)h+=proposalNoticeHTML();
   return h;
 }
-/* Goals: testløbene og det primære mål, der er løbet, med deres resultater */
+/* Goals: the test races and the primary goal that have been run, with their results */
 function goalsRacesHTML(){
   if(!RACES)return '';
   const run=RACES.races, open=openRaces();
@@ -1049,7 +1058,7 @@ function goalsRacesHTML(){
   return h+`</div>`;
 }
 
-/* VIEW-01: atletens rettelser gemmes i RDRAFT; skærmen tegnes ikke igen, så fokus og markør bliver, hvor de er */
+/* VIEW-01: the athlete's edits are kept in RDRAFT; the screen is not rendered again, so focus and cursor stay where they are */
 function onRaceInput(el){RDRAFT[el.name]=el.value;updateRaceForm()}
 function updateRaceForm(){
   if(!$('race')||!RDRAFT)return;
@@ -1058,8 +1067,8 @@ function updateRaceForm(){
   $('race-save').disabled=RACE_SAVING||!r||!RDRAFT.finishingTime.trim();
 }
 
-/* CMD-01 "Record race result": når EVT-01 og (via SVC-01 "LT estimator" og CMD-02) EVT-02 "LT proposed" er gemt, sendes
-   atleten automatisk til VIEW-02 "LT proposal". Et afvist resultat beholder atletens rettelser. */
+/* CMD-01 "Record race result": when EVT-01 and (via SVC-01 "LT estimator" and CMD-02) EVT-02 "LT proposed" have been stored,
+   the athlete is sent automatically to VIEW-02 "LT proposal". A rejected result keeps the athlete's edits. */
 async function saveRaceResult(e){
   e.preventDefault();
   if(RACE_SAVING)return false;
@@ -1140,16 +1149,16 @@ async function loadProposal(){
 }
 function retryProposal(){PROPOSAL_ERROR=false;render(true);loadProposal()}
 
-/* Ændringen fra den nuværende LT: slag og sekunder pr. km (negativ pace er hurtigere) */
+/* The change from the current LT: beats and seconds per km (negative pace is faster) */
 function hrChangeText(n){return n==null?'–':n===0?'No change':(n>0?'+':'−')+Math.abs(n)}
 function paceChangeText(n){return n==null?'–':n===0?'No change':(n>0?'+':'−')+fmtPace(Math.abs(n))+(n>0?' slower':' faster')}
-/* "nu → efter godkendelsen", eller kun én værdi, når zonen ikke ændres */
+/* "now → after approval", or only one value when the zone does not change */
 function changeText(now,next,fmt){
   const a=now?fmt(now):'–', b=next?fmt(next):'–';
   return a===b?esc(a):`${esc(a)} → <b>${esc(b)}</b>`;
 }
 
-/* CMD-03 "Approve LT" / CMD-04 "Reject LT". Efter EVT-03 beregner Feature-002 SVC-01 zonerne (EVT-05). */
+/* CMD-03 "Approve LT" / CMD-04 "Reject LT". After EVT-03, Feature-002 SVC-01 calculates the zones (EVT-05). */
 async function decideLt(kind){
   if(LT_SAVING||!PROPOSAL||!PROPOSAL.proposal)return;
   const p=PROPOSAL.proposal, c=PROPOSAL.current, steps=[{...LT_COMMANDS[kind],status:'active'}];
@@ -1162,7 +1171,7 @@ async function decideLt(kind){
     RECORDED=null;
     if(kind==='approve'){
       lines.push(['✓','LT approved',`LT HR ${p.ltHr} · LT pace ${fmtPace(p.ltPace)}/km`]);
-      /* Profilen og den forudsagte tid i Goals følger den nye LT */
+      /* The profile and the predicted time in Goals follow the new LT */
       await loadProfile();
       const z=k=>PROFILE&&PROFILE.zones.find(x=>x.zone===k);
       if(z('EASY_LONG')&&z('THRESHOLD'))lines.push(['✓','Athlete zones calculated',`Easy/long ${hrText(z('EASY_LONG').hr)} · Threshold ${hrText(z('THRESHOLD').hr)}`]);
@@ -1176,7 +1185,7 @@ async function decideLt(kind){
   LT_SAVING=false;
   render(true);
   showResult(steps,lines,'');
-  /* EVT-03 "LT approved" → Feature-002 EVT-05, som Feature-003 SVC-01 genberegner training planen efter */
+  /* EVT-03 "LT approved" → Feature-002 EVT-05, after which Feature-003 SVC-01 recalculates the training plan */
   if(kind==='approve'&&steps[0].status==='ok')reloadPlan();
 }
 
@@ -1242,7 +1251,7 @@ function ltProposalHTML(){
 }
 
 /* ============ Athlete Settings: VIEW-01 (Feature-008 "Manage Garmin Connect Account") ============ */
-let SETTINGS=null;         // AthleteSettingsView fra GET /api/athlete-settings
+let SETTINGS=null;         // AthleteSettingsView from GET /api/athlete-settings
 let SETTINGS_ERROR=false, SETTINGS_LOADING=false, KEY_SAVING=false;
 
 async function loadSettings(){
@@ -1259,8 +1268,8 @@ function keyHasInput(){const f=$('garmin-key');return !!f&&(f.elements.apiKey.va
 function onKeyInput(){const f=$('garmin-key');$('key-save').disabled=KEY_SAVING||!f.elements.apiKey.value.trim()||!f.elements.expiry.value}
 function instantText(s){const x=new Date(s);return isNaN(x)?'':`${dLong(x)} ${x.getFullYear()} ${hhmm(x)}`}
 
-/* CMD-02 "Set Garmin Connect API key": serveren tjekker nøglen hos Garmin (SVC-02 → CMD-01) og forbinder den (SVC-03 →
-   CMD-03), før den svarer. Beskeden bagefter viser de gemte Events. Nøglen vises aldrig igen, så feltet tømmes. */
+/* CMD-02 "Set Garmin Connect API key": the server checks the key with Garmin (SVC-02 → CMD-01) and connects it (SVC-03 →
+   CMD-03) before it answers. The message afterwards shows the stored Events. The key is never shown again, so the field is cleared. */
 async function saveKey(e){
   e.preventDefault();
   if(KEY_SAVING)return false;
@@ -1337,19 +1346,19 @@ function show(html,tab,keepScroll){
 
 function render(keepScroll){
   const h=location.hash||'#/';
-  /* Profile hentes for sig og afhænger ikke af training planen */
+  /* Profile is fetched on its own and does not depend on the training plan */
   if(h==='#/profile'){
     if(!PROFILE&&!PROFILE_ERROR)loadProfile();
     show(profileHTML(),'profile',keepScroll);
     return;
   }
-  /* Feature-008 VIEW-01 "Athlete Settings" hører til fanen Profile */
+  /* Feature-008 VIEW-01 "Athlete Settings" belongs to the Profile tab */
   if(h==='#/settings'){
     if(!SETTINGS&&!SETTINGS_ERROR)loadSettings();
     show(settingsHTML(),'profile',keepScroll);
     return;
   }
-  /* Goals hentes også for sig */
+  /* Goals is also fetched on its own */
   if(h==='#/goals'){
     if(!GOALS&&!GOALS_ERROR)loadGoals();
     if(!RACES&&!RACES_ERROR)loadRaces();
@@ -1357,7 +1366,7 @@ function render(keepScroll){
     updateGoalsForm();
     return;
   }
-  /* Feature-007: VIEW-01 "Race result" og VIEW-02 "LT proposal" hører til fanen Goals */
+  /* Feature-007: VIEW-01 "Race result" and VIEW-02 "LT proposal" belong to the Goals tab */
   if(h==='#/race-result'){
     if(!RACES&&!RACES_ERROR)loadRaces();
     show(raceResultHTML(),'goals',keepScroll);
@@ -1369,6 +1378,7 @@ function render(keepScroll){
     show(ltProposalHTML(),'goals',keepScroll);
     return;
   }
+  if(!PLAN&&MISSING){show(noPlanHTML(),'today',keepScroll);return}
   if(!PLAN){
     $('app').innerHTML=`<main class="view"><div class="wrap">${LOAD_ERROR
       ?`<div class="notice" role="alert"><h3>The training plan could not be loaded.</h3><button class="donebtn" onclick="start()">Try again</button></div>`
@@ -1388,13 +1398,13 @@ async function start(){
   try{await load()}catch(e){LOAD_ERROR=true}
   render();
 }
-/* Profilen hentes igen, når atleten vender tilbage til den, medmindre der er rettelser, der ikke er gemt */
+/* The profile is fetched again when the athlete returns to it, unless there are unsaved edits */
 const profileShown=()=>(location.hash||'#/')==='#/profile';
 function refreshProfile(){if(profileShown()&&PROFILE&&!SAVING&&!hasChanges())loadProfile()}
-/* Det samme gælder Goals; den forudsagte tid følger LT pace fra profilen */
+/* The same applies to Goals; the predicted time follows the LT pace from the profile */
 const goalsShown=()=>(location.hash||'#/')==='#/goals';
 function refreshGoals(){if(goalsShown()&&GOALS&&!GOALS_SAVING&&!goalHasChanges())loadGoals()}
-/* Løbene og LT-forslaget (Feature-007) hentes igen på Today, Goals og de to skærme, medmindre atleten er ved at taste et resultat */
+/* The races and the LT proposal (Feature-007) are fetched again on Today, Goals and the two screens, unless the athlete is entering a result */
 const raceResultShown=()=>(location.hash||'#/')==='#/race-result';
 const proposalShown=()=>(location.hash||'#/')==='#/lt-proposal';
 function refreshRaces(){
@@ -1402,21 +1412,21 @@ function refreshRaces(){
   if(RACES&&!RACE_SAVING&&['#/','#/goals','#/race-result'].includes(h)&&!(h==='#/race-result'&&raceHasChanges()))loadRaces();
 }
 function refreshProposal(){if(proposalShown()&&PROPOSAL&&!LT_SAVING)loadProposal()}
-/* Athlete Settings hentes igen, når atleten vender tilbage, medmindre der er tastet noget i formularen */
+/* Athlete Settings is fetched again when the athlete returns, unless something has been entered in the form */
 const settingsShown=()=>(location.hash||'#/')==='#/settings';
 function refreshSettings(){if(settingsShown()&&SETTINGS&&!KEY_SAVING&&!keyHasInput())loadSettings()}
 window.addEventListener('hashchange',()=>{if(PICK)closePick();render();refreshProfile();refreshGoals();refreshRaces();refreshProposal();refreshSettings()});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
-  if(PLAN)refresh(false);
+  if(PLAN||MISSING)refresh(false);
   refreshProfile();
   refreshGoals();
   refreshRaces();
   refreshProposal();
   refreshSettings();
 });
-/* Dialogen kan ikke lukkes, mens Save kører */
+/* The dialog cannot be closed while Save is running */
 $('dialog').addEventListener('cancel',e=>{if(SAVING||GOALS_SAVING||RACE_SAVING||LT_SAVING||KEY_SAVING||(PICK&&PICK.saving))e.preventDefault()});
-/* Lukkes valget af Garmin activity (Escape eller Cancel), glemmes det */
+/* If the Garmin activity choice is closed (Escape or Cancel), it is forgotten */
 $('dialog').addEventListener('close',()=>{PICK=null});
 start();

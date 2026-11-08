@@ -3,7 +3,7 @@ package dk.nextstep.runningcoach.trainingplan.completeworkout
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Feature-004, reglen om Garmin-intervallet for en pace, der er mål (VIEW-01). */
+/** Feature-004, the rule about the Garmin interval for a pace that is the target (VIEW-01). */
 class GarminPaceTest {
 
     @Test
@@ -20,7 +20,7 @@ class GarminPaceTest {
 
     @Test
     fun `A pace given as text has no Garmin interval`() {
-        assertEquals(null, GarminPace.interval("Gang/stå"))
-        assertEquals(null, GarminPace.interval("<4:14 – næsten maks"))
+        assertEquals(null, GarminPace.interval("Walk/stand"))
+        assertEquals(null, GarminPace.interval("<4:14 – near max"))
     }
 }

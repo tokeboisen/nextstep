@@ -5,17 +5,17 @@ import java.time.Period
 import org.springframework.stereotype.Component
 
 /**
- * Feature-001 AGG-01 "Athlete": de faste personlige data. Alder gemmes ikke; den beregnes altid fra Birthdate og
- * bruges bl.a. til default LT HR og default max HR i Feature-002 (CMD-01).
+ * Feature-001 AGG-01 "Athlete": the fixed personal data. Age is not stored; it is always calculated from Birthdate and
+ * is used, among other things, for the default LT HR and default max HR in Feature-002 (CMD-01).
  */
 data class Athlete(val username: String, val name: String, val gender: String, val birthdate: LocalDate) {
 
-    /** Alder i hele år på [date]. */
+    /** Age in whole years on [date]. */
     fun age(date: LocalDate): Int = Period.between(birthdate, date).years
 }
 
 /**
- * Atleterne. Create user er slået fra (Feature-001), så der findes kun den foruddefinerede atlet, der hører til
+ * The athletes. Create user is disabled (Feature-001), so there is only the predefined athlete that belongs to
  * static login.
  */
 @Component

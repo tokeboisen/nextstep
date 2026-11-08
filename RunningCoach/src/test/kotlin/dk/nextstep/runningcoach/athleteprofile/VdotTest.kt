@@ -7,13 +7,13 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * VDOT-formlen fra Feature-007 "Approve LT after race" (CMD-02), som både Feature-007 og Feature-006 bruger:
- * LT pace ud fra et løbsresultat (Feature-007) og den forudsagte tid ud fra LT pace (Feature-006, B12). LT pace er
- * sekunder pr. km.
+ * The VDOT formula from Feature-007 "Approve LT after race" (CMD-02), used by both Feature-007 and Feature-006:
+ * LT pace from a race result (Feature-007) and the predicted time from LT pace (Feature-006, B12). LT pace is
+ * seconds per km.
  */
 class VdotTest {
 
-    // Feature-006, regel B12: "The predicted time from the current LT pace is the time that gives that LT pace with the VDOT
+    // Feature-006, rule B12: "The predicted time from the current LT pace is the time that gives that LT pace with the VDOT
     // formula in Approve LT after race (Feature-007), rounded to whole seconds."
     @Test
     fun `The predicted time from LT pace 4-31 is 21-14 for 5 km, rounded to whole seconds - Feature-006 VIEW-01`() {
@@ -30,8 +30,8 @@ class VdotTest {
         assertEquals(1719, Vdot.predictedTime(360, 5.0))
     }
 
-    // Feature-007, Scenario "LT pace is estimated from the result": 5 km in 21:15 gives LT pace 4:31. Den forudsagte tid
-    // for 5 km med LT pace 4:31 går den anden vej og skal ligge inden for afrundingen af LT pace til hele sekunder.
+    // Feature-007, Scenario "LT pace is estimated from the result": 5 km in 21:15 gives LT pace 4:31. The predicted time
+    // for 5 km with LT pace 4:31 goes the other way and must lie within the rounding of LT pace to whole seconds.
     @Test
     fun `The predicted time is the inverse of the LT estimate in Feature-007 - 5 km in 21-15 gives LT pace 4-31`() {
         val ltPace = Vdot.ltPace(meters = 5000.0, minutes = 21.25)
@@ -40,7 +40,7 @@ class VdotTest {
         assertTrue(abs(Vdot.predictedTime(271, 5.0) - 1275) <= 1)
     }
 
-    // Feature-007, reglen for CMD-02: "LT pace is the pace whose VO2 is 88 % of VDOT (solve the VO2 equation for v)" og
+    // Feature-007, the rule for CMD-02: "LT pace is the pace whose VO2 is 88 % of VDOT (solve the VO2 equation for v)" and
     // "Proposed LT pace is rounded to whole seconds per km".
     @Test
     fun `LT pace is the pace whose VO2 is 88 percent of VDOT, rounded to whole seconds per km - Feature-007 CMD-02`() {

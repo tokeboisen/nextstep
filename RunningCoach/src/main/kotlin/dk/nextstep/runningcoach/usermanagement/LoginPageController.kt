@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.util.HtmlUtils
 
 /**
- * Login-siden til static login (Feature-001). Den har kun brugernavn og password: Create user (VIEW-01
- * "New user", CMD-02) er slået fra. Teksterne er på engelsk (Feature-004, B4).
+ * The login page for static login (Feature-001). It has only username and password: Create user (VIEW-01
+ * "New user", CMD-02) is disabled. The texts are in English (Feature-004, B4).
  */
 @Controller
 class LoginPageController {
@@ -23,7 +23,7 @@ class LoginPageController {
         template
             .replace("{{csrfParameter}}", HtmlUtils.htmlEscape(csrfToken.parameterName))
             .replace("{{csrfToken}}", HtmlUtils.htmlEscape(csrfToken.token))
-            // /login?error: login mislykkedes (failureUrl i StaticLoginConfig).
+            // /login?error: login failed (failureUrl in StaticLoginConfig).
             .replace("{{error}}", if (request.parameterMap.containsKey("error")) ERROR else "")
 
     private companion object {

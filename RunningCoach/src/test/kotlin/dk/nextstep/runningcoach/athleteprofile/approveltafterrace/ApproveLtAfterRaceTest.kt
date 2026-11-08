@@ -47,14 +47,14 @@ import tools.jackson.databind.json.JsonMapper
 
 /**
  * Feature-007 "Approve LT after race": US-01 (CMD-01 → AGG-01 → EVT-01), SVC-01 "LT estimator" → CMD-02 → AGG-02 →
- * EVT-02, US-02 (CMD-03 → AGG-03 → EVT-03), US-03 (CMD-04 → EVT-04), reglerne i sektion 7, VIEW-01 "Race result" og
- * VIEW-02 "LT proposal". EVT-03 er stimulussen EVT-07 i Feature-002, så Feature-002 SVC-01 "Athlete zones calculator"
- * beregner zonerne (Feature-002 EVT-05).
+ * EVT-02, US-02 (CMD-03 → AGG-03 → EVT-03), US-03 (CMD-04 → EVT-04), the rules in section 7, VIEW-01 "Race result" and
+ * VIEW-02 "LT proposal". EVT-03 is the stimulus EVT-07 in Feature-002, so Feature-002 SVC-01 "Athlete zones calculator"
+ * calculates the zones (Feature-002 EVT-05).
  *
- * Scenarierne har faste datoer og bruger derfor egne atleter med egne streams og dagens dato som parameter. Målet og
- * testløbene sættes med Feature-006's kommandoer på onsdag 28. oktober 2026 (Plan start mandag 2. november 2026), og LT
- * med Feature-002 CMD-01. Web-API'et hører til den foruddefinerede atlet; de test sætter selv deres udgangspunkt med
- * datoer ud fra atletens Plan start og ser kun på de events, de selv gemmer.
+ * The scenarios have fixed dates and therefore use their own athletes with their own streams and today's date as a
+ * parameter. The goal and the test races are set with Feature-006's commands on Wednesday 28 October 2026 (Plan start
+ * Monday 2 November 2026), and LT with Feature-002 CMD-01. The web API belongs to the predefined athlete; those tests set
+ * up their own starting point with dates from the athlete's Plan start and only look at the events they store themselves.
  */
 class ApproveLtAfterRaceTest : IntegrationTest() {
 
@@ -106,8 +106,8 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
     private val predefined = Athletes.PREDEFINED
 
     /**
-     * En atlet med sin egen stream, LT HR 169, LT pace 4:29 og max HR 189 (Feature-002 CMD-01), 10 km lørdag 6. marts
-     * 2027 som primært mål og [testRaces] som testløb (Feature-006 CMD-01 og CMD-02).
+     * An athlete with their own stream, LT HR 169, LT pace 4:29 and max HR 189 (Feature-002 CMD-01), 10 km on Saturday
+     * 6 March 2027 as the primary goal and [testRaces] as test races (Feature-006 CMD-01 and CMD-02).
      */
     private fun testAthlete(vararg testRaces: Pair<GoalDistance, LocalDate>, goal: GoalDistance = GoalDistance.TEN_KM): Athlete {
         val athlete = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
@@ -155,7 +155,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         )
     }
 
-    // US-02, Scenario: The athlete approves the new LT (og stimulussen EVT-07 i Feature-002)
+    // US-02, Scenario: The athlete approves the new LT (and the stimulus EVT-07 in Feature-002)
     @Test
     fun `The athlete approves the new LT - CMD-03 sets LT pace 4-31 and records EVT-03, and Feature-002 SVC-01 records EVT-05`() {
         val athlete = testAthlete(GoalDistance.FIVE_KM to JANUARY_23_2027)
@@ -166,12 +166,12 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         // When the athlete performs CMD-03 "Approve LT"
         service.approveLt(athlete)
 
-        // Then LT Pace is 4:31, and EVT-03 "LT approved" is recorded. Forslaget har kun LT pace, så LT HR 169 bevares.
+        // Then LT Pace is 4:31, and EVT-03 "LT approved" is recorded. The proposal only has LT pace, so LT HR 169 is kept.
         assertEquals(271, profiles.load(athlete).lt?.ltPace)
         val recorded = profileEvents(athlete, before)
         assertEquals(listOf(LtApproved.TYPE, AthleteZonesCalculated.TYPE), recorded.map { it.first })
         assertEquals(json("""{"ltHr":169,"ltPace":271,"race":{"distance":"FIVE_KM","distanceInKm":null,"date":"2027-01-23"}}"""), recorded[0].second)
-        // EVT-03 → Feature-002 EVT-07 → Feature-002 SVC-01 → CMD-04 → EVT-05 med zonerne fra den nye LT pace.
+        // EVT-03 → Feature-002 EVT-07 → Feature-002 SVC-01 → CMD-04 → EVT-05 with the zones from the new LT pace.
         val zones = jsonMapper.treeToValue(recorded[1].second, AthleteZonesCalculated::class.java)
         assertEquals(Triple(169, 271, 189), Triple(zones.ltHr, zones.ltPace, zones.maxHr))
         assertEquals(PaceRange(266, 276), zones.zones.single { it.zone == ZoneName.THRESHOLD }.pace)
@@ -201,7 +201,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertNull(profiles.load(athlete).ltProposal)
     }
 
-    // Regel: "LT is never set without the athlete's approval." EVT-02 ændrer hverken LT eller zonerne (ingen EVT-05).
+    // Rule: "LT is never set without the athlete's approval." EVT-02 changes neither LT nor the zones (no EVT-05).
     @Test
     fun `LT is never set without the athlete's approval - CMD-01 and CMD-02 record EVT-01 and EVT-02 but no EVT-05`() {
         val athlete = testAthlete(GoalDistance.FIVE_KM to JANUARY_23_2027)
@@ -215,8 +215,8 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(269, profileViews.view(athlete).ltPace)
     }
 
-    // Regel: "LT is always updated from races and test races, including the primary goal race: every recorded result
-    // gives an LT proposal (CMD-02)." og "LT HR is only proposed from a 10 km race (LT HR = average HR) …".
+    // Rule: "LT is always updated from races and test races, including the primary goal race: every recorded result
+    // gives an LT proposal (CMD-02)." and "LT HR is only proposed from a 10 km race (LT HR = average HR) …".
     @Test
     fun `Every recorded result gives an LT proposal, also the primary goal race - a 10 km goal with average HR proposes LT HR - CMD-01, CMD-02`() {
         val athlete = testAthlete(GoalDistance.FIVE_KM to JANUARY_23_2027)
@@ -233,15 +233,15 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
             profileEvents(athlete, before),
         )
 
-        // Et primært mål med en distance i km giver kun LT pace (reglen nævner kun 10 km og half marathon).
+        // A primary goal with a distance in km gives LT pace only (the rule only mentions 10 km and half marathon).
         val custom = testAthlete(goal = GoalDistance.DISTANCE_IN_KM)
         service.recordRaceResult(custom, RecordRaceResult("DISTANCE_IN_KM", "2027-03-06", BigDecimal(1980), BigDecimal(170)), today = MARCH_6_2027)
         assertEquals(LtProposed(null, 275, RaceReference(GoalDistance.DISTANCE_IN_KM, BigDecimal("7.5"), MARCH_6_2027)), profiles.load(custom).ltProposal)
     }
 
-    // Regel: "EVT-03 "LT approved" makes the Athlete zones calculator calculate the zones (Manage athlete running profile)".
-    // Feature-002 VIEW-01 viser derefter den godkendte LT som atletens nuværende LT, og max HR bevares. Feature-006's
-    // forudsagte tid følger den nye LT pace.
+    // Rule: "EVT-03 "LT approved" makes the Athlete zones calculator calculate the zones (Manage athlete running profile)".
+    // Feature-002 VIEW-01 then shows the approved LT as the athlete's current LT, and max HR is kept. Feature-006's
+    // predicted time follows the new LT pace.
     @Test
     fun `After EVT-03 Feature-002 VIEW-01 shows the approved LT with the zones and max HR, and Feature-006 predicts from the new LT pace`() {
         val athlete = testAthlete()
@@ -263,7 +263,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(1274, goalsView.predictedTimes[GoalDistance.FIVE_KM])
     }
 
-    // Afledt af reglerne: et nyt resultat giver et nyt forslag, som erstatter et forslag, der venter (se README).
+    // Derived from the rules: a new result gives a new proposal, which replaces a proposal that is waiting (see README).
     @Test
     fun `A new proposal replaces a waiting one, and CMD-03 approves the latest - EVT-02, EVT-02, EVT-03`() {
         val athlete = testAthlete(GoalDistance.ONE_MILE to NOVEMBER_3_2026, GoalDistance.FIVE_KM to DECEMBER_1_2026)
@@ -277,8 +277,8 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(json("""{"ltHr":169,"ltPace":271,"race":{"distance":"FIVE_KM","distanceInKm":null,"date":"2026-12-01"}}"""), profileEvents(athlete, before).first().second)
     }
 
-    // CMD-01: almindelig inputvalidering og VIEW-01's løb ("the test races and the primary goal that have been run", "until a
-    // result has been recorded"). Afvises med en begrundelse, og intet gemmes.
+    // CMD-01: ordinary input validation and VIEW-01's races ("the test races and the primary goal that have been run", "until a
+    // result has been recorded"). Rejected with a reason, and nothing is stored.
     @Test
     fun `CMD-01 is rejected with a reason when the race, the finishing time or the average HR cannot be used - no EVT-01`() {
         val athlete = testAthlete(GoalDistance.FIVE_KM to JANUARY_23_2027)
@@ -318,7 +318,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(1, raceEvents(athlete, 0).size)
     }
 
-    // "Run longer" (Feature-006) har ingen løbsdistance og er ikke et løb.
+    // "Run longer" (Feature-006) has no race distance and is not a race.
     @Test
     fun `Run longer is not a race - CMD-01 is rejected without EVT-01`() {
         val athlete = testAthlete()
@@ -331,8 +331,8 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(emptyList(), raceEvents(athlete, 0))
     }
 
-    // Regel: "LT is never set without the athlete's approval" – CMD-03 og CMD-04 kræver et forslag. CMD-03 afvises også,
-    // når zonerne ikke kan beregnes ud fra den nye LT, så EVT-03 altid følges af Feature-002 EVT-05.
+    // Rule: "LT is never set without the athlete's approval" – CMD-03 and CMD-04 require a proposal. CMD-03 is also
+    // rejected when the zones cannot be calculated from the new LT, so EVT-03 is always followed by Feature-002 EVT-05.
     @Test
     fun `CMD-03 and CMD-04 are rejected without a proposal, and CMD-03 when the zones cannot be calculated - no EVT-03 or EVT-04`() {
         val athlete = testAthlete()
@@ -341,7 +341,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals("There is no LT proposal to reject.", assertFailsWith<InvalidLtProposalException> { service.rejectLt(athlete) }.message)
         assertEquals(emptyList(), profileEvents(athlete, before))
 
-        // Half marathon med average HR 182 giver LT HR 190, som ikke er under max HR 189.
+        // Half marathon with average HR 182 gives LT HR 190, which is not below max HR 189.
         val proposal = LtProposed(190, 265, RaceReference(GoalDistance.HALF_MARATHON, null, MARCH_6_2027))
         profiles.append(athlete, profileVersion(athlete), LtProposed.TYPE, proposal)
         val reason = "The zones cannot be calculated from the proposed LT. Max HR must be higher than LT HR, because Garmin zone Z5 goes from LT HR up to max HR."
@@ -349,7 +349,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(reason, ltProposalViews.view(athlete, MARCH_7_2027).proposal?.problem)
         assertEquals(proposal, profiles.load(athlete).ltProposal)
 
-        // Uden en LT HR at bevare kan et forslag med kun LT pace ikke godkendes.
+        // Without an LT HR to keep, a proposal with LT pace only cannot be approved.
         val noProfile = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
         profiles.append(noProfile, 0, LtProposed.TYPE, LtProposed(null, 271, RaceReference(GoalDistance.FIVE_KM, null, JANUARY_23_2027)))
         assertEquals(
@@ -386,18 +386,18 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         )
         assertEquals(true, after.ltProposalPending)
 
-        // "Run longer" er ikke et løb.
+        // "Run longer" is not a race.
         goalService.removePrimaryGoal(athlete)
         assertEquals(listOf(NOVEMBER_3_2026, DECEMBER_1_2026), raceResultViews.view(athlete, MARCH_7_2027).races.map { it.date })
     }
 
     // VIEW-02: "Shows the current and the proposed LT HR and LT pace, the change, the race it comes from and how the zones
-    // will change." og reglen "The proposal is shown next to the threshold activities of the last weeks".
+    // will change." and the rule "The proposal is shown next to the threshold activities of the last weeks".
     @Test
     fun `VIEW-02 shows the current and proposed LT, the change, the race, the zones and the threshold activities of the last 4 weeks`() {
         val athlete = testAthlete()
         service.recordRaceResult(athlete, RecordRaceResult("TEN_KM", "2027-03-06", BigDecimal(2640), BigDecimal(172)), today = MARCH_7_2027)
-        // Training planen fra mandag 1. februar 2027: threshold-workouts før, i og efter de seneste 4 uger (8. februar – 7. marts).
+        // The training plan from Monday 1 February 2027: threshold workouts before, in and after the last 4 weeks (8 February – 7 March).
         val plan = TestTrainingPlans.plan(
             TestTrainingPlans.uniqueId("lt-proposal"),
             LocalDate.of(2027, 2, 1),
@@ -412,10 +412,11 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
                 TestTrainingPlans.workout(week = 6, day = 0, type = WorkoutType.THRESHOLD),
             ),
         )
-        trainingPlans.record(plan)
+        // The athlete's training plan (Feature-003): VIEW-02 reads threshold workouts in the athlete's own plan.
+        trainingPlans.record(plan, athlete)
         val (beforeWindow, first, _, easy, second) = plan.workouts
         val (onToday, future) = plan.workouts.drop(5)
-        // Alle undtagen threshold-workouten torsdag 18. februar er gennemført.
+        // All except the threshold workout on Thursday 18 February are completed.
         for (workout in listOf(beforeWindow, first, easy, second, onToday, future)) completeWorkoutService.markWorkoutCompleted(plan.id, workout.id)
         completeWorkoutService.setCompletedActivityDetails(plan.id, first.id, CompletedActivity(2700, BigDecimal("9.5")))
 
@@ -442,13 +443,13 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
             view.thresholdActivities,
         )
 
-        // Uden et forslag viser VIEW-02 kun den nuværende LT.
+        // Without a proposal, VIEW-02 only shows the current LT.
         service.rejectLt(athlete)
         assertNull(ltProposalViews.view(athlete, MARCH_7_2027).proposal)
     }
 
-    // Web-API'et: CMD-01 og CMD-03 svarer 204 for den foruddefinerede atlet, og VIEW-01, VIEW-02 og Feature-002 VIEW-01
-    // følger med. Atleten sendes til VIEW-02 af web-appen, når EVT-02 er gemt.
+    // The web API: CMD-01 and CMD-03 respond 204 for the predefined athlete, and VIEW-01, VIEW-02 and Feature-002 VIEW-01
+    // follow along. The web app sends the athlete to VIEW-02 when EVT-02 has been stored.
     @Test
     fun `The athlete records a result, sees the proposal and approves it through the API - EVT-01, EVT-02, EVT-03 and Feature-002 EVT-05`() {
         val planStart = predefinedWith(GoalDistance.ONE_MILE, daysAfterPlanStart = 1)
@@ -523,7 +524,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         mockMvc.get("/api/athlete-running-profile") { with(athlete()) }.andExpect { jsonPath("$.ltPace") { value(269) } }
     }
 
-    // Afviste kommandoer svarer 400 med begrundelsen i `detail`, så VIEW-01 og VIEW-02 kan vise den.
+    // Rejected commands respond 400 with the reason in `detail`, so VIEW-01 and VIEW-02 can show it.
     @Test
     fun `Rejected commands answer 400 with the reason in detail`() {
         command("/api/race-results/record-race-result", """{"distance":"MARATHON","date":"2026-11-03","finishingTime":375}""").andExpect {
@@ -554,7 +555,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         }.andExpect { status { isForbidden() } }
     }
 
-    // VIEW-01 og VIEW-02 er skærme i web-appen; UI'et er på engelsk.
+    // VIEW-01 and VIEW-02 are screens in the web app; the UI is in English.
     @Test
     fun `The web app has the views Race result and LT proposal - VIEW-01 and VIEW-02`() {
         mockMvc.get("/app.js") { with(athlete()) }.andExpect {
@@ -568,8 +569,8 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
     }
 
     /**
-     * Den foruddefinerede atlet med Half marathon som primært mål 140 dage efter Plan start og ét testløb på [distance]
-     * [daysAfterPlanStart] dage efter Plan start. Returnerer Plan start, som er sat af det første mål under testkørslen.
+     * The predefined athlete with Half marathon as the primary goal 140 days after Plan start and one test race over
+     * [distance] [daysAfterPlanStart] days after Plan start. Returns Plan start, which is set by the first goal during the test run.
      */
     private fun predefinedWith(distance: GoalDistance, daysAfterPlanStart: Long): LocalDate {
         if (goals.load(predefined).primaryGoal != null) goalService.planTestRaces(predefined, PlanTestRaces(emptyList()))

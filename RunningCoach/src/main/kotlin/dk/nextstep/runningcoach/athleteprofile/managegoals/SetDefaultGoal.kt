@@ -7,8 +7,8 @@ import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
 /**
- * SVC-01 "Set default goal": reagerer på EVT-04 "Primary goal removed" og udfører CMD-04 "Set primary goal" →
- * EVT-05 "Primary goal set" med standardmålet "Run longer".
+ * SVC-01 "Set default goal": reacts to EVT-04 "Primary goal removed" and performs CMD-04 "Set primary goal" →
+ * EVT-05 "Primary goal set" with the default goal "Run longer".
  */
 @Service
 class SetDefaultGoal(private val goals: Goals) {
@@ -20,12 +20,12 @@ class SetDefaultGoal(private val goals: Goals) {
     }
 
     /**
-     * CMD-04 "Set primary goal" → EVT-05 "Primary goal set": "Run longer" er et generisk mål uden løbsdistance og
-     * uden target time. Det beholder datoen fra det fjernede mål, så tidsrammen er den samme, og Plan start og
-     * testløbene bliver, som de er.
+     * CMD-04 "Set primary goal" → EVT-05 "Primary goal set": "Run longer" is a generic goal without a race distance and
+     * without a target time. It keeps the date from the removed goal, so the time frame is the same, and Plan start and
+     * the test races stay as they are.
      *
-     * Skriver en anden til streamen samtidig, læses Goal igen. Har atleten i mellemtiden selv sat et nyt primært mål
-     * (CMD-01), er der intet at erstatte, og CMD-04 gemmer intet.
+     * If someone else writes to the stream at the same time, Goal is read again. If the athlete has meanwhile set a new
+     * primary goal (CMD-01), there is nothing to replace, and CMD-04 stores nothing.
      */
     fun setPrimaryGoal(athlete: Athlete, date: LocalDate) {
         repeat(ATTEMPTS) { attempt ->

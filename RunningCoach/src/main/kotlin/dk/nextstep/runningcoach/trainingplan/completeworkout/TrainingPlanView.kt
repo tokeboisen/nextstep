@@ -16,12 +16,13 @@ import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WorkoutType
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import dk.nextstep.runningcoach.usermanagement.Athlete
 import org.springframework.stereotype.Service
 
 /**
- * Det, VIEW-01/VIEW-03 "Training plan" viser: training planen med uger, dage og workouts, hver workouts
- * gemte completion (og Completed activity til VIEW-05/VIEW-06) og filteret Today for en given dato.
- * Teksterne laves i web-appen; her er kun data og de beregninger, Feature-004 beskriver.
+ * What VIEW-01/VIEW-03 "Training plan" shows: the training plan with weeks, days and workouts, each workout's
+ * recorded completion (and Completed activity for VIEW-05/VIEW-06) and the filter Today for a given date.
+ * The texts are made in the web app; here are only the data and the calculations Feature-004 describes.
  */
 data class TrainingPlanView(
     val id: String,
@@ -32,14 +33,14 @@ data class TrainingPlanView(
     val closingMessage: ClosingMessage?,
     val weeks: List<WeekView>,
     val today: TodayView,
-    /** Kvalitetsrapporten fra Feature-003 (Plan-regler.md, R-110); null, før motoren har beregnet planen. */
+    /** The quality report from Feature-003 (Plan-rules.md, R-110); null before the engine has calculated the plan. */
     val qualityReport: QualityReport? = null,
 )
 
 /**
- * En uge i filteret Week. [runningTime] (minutter) lægger total time sammen for ugens workouts uden
- * morning runs og uden workouts uden total time. [completed]/[workouts] tæller alle ugens workouts, også
- * morning runs. [previousWeek] og [nextWeek] er null i første og sidste uge, hvor ‹ og › er slået fra.
+ * A week in the filter Week. [runningTime] (minutes) adds up the total time of the week's workouts without
+ * morning runs and without workouts without a total time. [completed]/[workouts] count all the week's workouts, also
+ * morning runs. [previousWeek] and [nextWeek] are null in the first and last week, where ‹ and › are disabled.
  */
 data class WeekView(
     val number: Int,
@@ -49,7 +50,7 @@ data class WeekView(
     val deload: Boolean,
     val race: Boolean,
     val label: String?,
-    /** Fase og rolle (Plan-regler.md); null i den importerede 5k-2026. */
+    /** Phase and role (Plan-rules.md). */
     val phase: Phase?,
     val role: WeekRole?,
     val monday: LocalDate,
@@ -63,12 +64,13 @@ data class WeekView(
     val days: List<DayView>,
 )
 
-/** En dag i ugen, mandag (0) til søndag (6). En dag uden workout vises som "Rest". */
+/** A day of the week, Monday (0) to Sunday (6). A day without a workout is shown as "Rest". */
 data class DayView(val day: Int, val date: LocalDate, val workout: WorkoutView?)
 
 /**
- * AGG-02 Workout med sin gemte completion (AGG-01's felt Completed) og evt. Completed activity: [completedActivity] er
- * AGG-04, som atleten har tastet (VIEW-06), og [garminActivity] er AGG-03 fra Garmin Connect (VIEW-04).
+ * AGG-02 Workout with its recorded completion (AGG-01's field Completed) and its Completed activity, if any:
+ * [completedActivity] is AGG-04, which the athlete has entered (VIEW-06), and [garminActivity] is AGG-03 from Garmin
+ * Connect (VIEW-04).
  */
 data class WorkoutView(
     val id: String,
@@ -95,7 +97,7 @@ data class WorkoutView(
     val garminActivity: GarminCompletedActivity?,
 )
 
-/** Et Garmin-trin. [garminPace] er Garmin-intervallet, når pace er målet og er et tal eller et interval. */
+/** A Garmin step. [garminPace] is the Garmin interval when pace is the target and is a number or a range. */
 data class StepView(
     val number: Int?,
     val kind: StepKind?,
@@ -110,24 +112,24 @@ data class StepView(
     val steps: List<StepView>?,
 )
 
-/** Hvad filteret Today viser på en dato (VIEW-01). */
+/** What the filter Today shows on a date (VIEW-01). */
 enum class TodayFilter {
-    /** Dagen har en workout, også hvis det kun er en morning run: den vises med kickeren "Today". */
+    /** The day has a workout, also if it is only a morning run: it is shown with the kicker "Today". */
     WORKOUT,
 
-    /** Hviledag: "<day date>: rest" og næste workout, der ikke er en morning run ("Next workout"). */
+    /** Rest day: "<day date>: rest" and the next workout that is not a morning run ("Next workout"). */
     REST,
 
-    /** Før training planen starter: "<day date>: before start" og første workout ("Next workout"). */
+    /** Before the training plan starts: "<day date>: before start" and the first workout ("Next workout"). */
     BEFORE_START,
 
-    /** Ingen workout ud over morning runs er tilbage: "Training plan completed" og Closing message. */
+    /** No workout other than morning runs is left: "Training plan completed" and Closing message. */
     COMPLETED,
 }
 
 /**
- * Filteret Today for [date]. [week]/[day] er den workout, der vises (dagens eller den næste); null, når
- * training planen er gennemført. [currentWeek] er ugen med datoen, begrænset til første og sidste uge.
+ * The filter Today for [date]. [week]/[day] is the workout that is shown (today's or the next); null when
+ * the training plan is completed. [currentWeek] is the week with the date, limited to the first and last week.
  */
 data class TodayView(val date: LocalDate, val filter: TodayFilter, val week: Int?, val day: Int?, val currentWeek: Int)
 
@@ -137,8 +139,8 @@ class TrainingPlanViews(
     private val completeWorkoutService: CompleteWorkoutService,
 ) {
 
-    /** Atletens aktuelle training plan (Feature-001: den importerede 5k-2026, indtil motoren bygger en ny). */
-    fun current(date: LocalDate): TrainingPlanView? = trainingPlans.current()?.let { view(it, date) }
+    /** [athlete]'s training plan as SVC-01 "Training plan engine" last calculated it; null before it exists. */
+    fun current(athlete: Athlete, date: LocalDate): TrainingPlanView? = trainingPlans.ofAthlete(athlete)?.let { view(it.trainingPlan, date) }
 
     fun find(trainingPlan: String, date: LocalDate): TrainingPlanView? = trainingPlans.find(trainingPlan)?.let { view(it, date) }
 
@@ -225,9 +227,9 @@ class TrainingPlanViews(
 
     companion object {
         /**
-         * Filteret Today (VIEW-01): med en workout i dag, også en morning run, vises den. På en hviledag og før
-         * start vises næste workout, der ikke er en morning run. Er der kun morning runs tilbage, eller er
-         * datoen efter sidste dag, er training planen gennemført – også før dens sidste dag.
+         * The filter Today (VIEW-01): with a workout today, also a morning run, it is shown. On a rest day and before
+         * the start, the next workout that is not a morning run is shown. If only morning runs are left, or the
+         * date is after the last day, the training plan is completed – also before its last day.
          */
         fun today(plan: TrainingPlan, date: LocalDate): TodayView {
             val index = ChronoUnit.DAYS.between(plan.start, date)
@@ -254,9 +256,9 @@ class TrainingPlanViews(
 }
 
 /**
- * Garmin-intervallet for en pace, der er mål (Feature-004, VIEW-01): en enkelt pace ±5″ (4:30 giver
- * 4:25–4:35), et interval −2″ i starten og +2″ i slutningen (4:40–4:45 giver 4:38–4:47). Er pacen tekst,
- * er der intet interval.
+ * The Garmin interval for a pace that is the target (Feature-004, VIEW-01): a single pace ±5″ (4:30 gives
+ * 4:25–4:35), a range −2″ at the start and +2″ at the end (4:40–4:45 gives 4:38–4:47). If the pace is text,
+ * there is no interval.
  */
 object GarminPace {
     private val PACE = Regex("""^(\d+):(\d\d)(?:–(\d+):(\d\d))?$""")

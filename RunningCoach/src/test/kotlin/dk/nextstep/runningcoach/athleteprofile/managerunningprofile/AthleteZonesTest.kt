@@ -17,9 +17,9 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Feature-002, reglerne for CMD-04 "Calculate athlete zones" (AGG-04) og default-værdierne i CMD-01: zoner i
- * procent af LT HR, hele slag uden huller eller overlap (B7), paces relativt til LT pace (B8), Garmin-zoner og
- * default max HR (B9). Paces er sekunder pr. km.
+ * Feature-002, the rules for CMD-04 "Calculate athlete zones" (AGG-04) and the default values in CMD-01: zones as
+ * percentages of LT HR, whole beats without gaps or overlaps (B7), paces relative to LT pace (B8), Garmin zones and
+ * default max HR (B9). Paces are seconds per km.
  */
 class AthleteZonesTest {
 
@@ -36,7 +36,7 @@ class AthleteZonesTest {
         assertEquals(HrRange(162, 169), hr(zones, THRESHOLD))
     }
 
-    // Athlete-zones.md for LT HR 169, LT pace 4:29 og max HR 189. Forskellene til filen står i README.
+    // Athlete-zones.md for LT HR 169, LT pace 4:29 and max HR 189. The differences from the file are in the README.
     @Test
     fun `The zones for LT HR 169, LT pace 4-29 and max HR 189 - CMD-04`() {
         val zones = AthleteZones.calculate(ltHr = 169, ltPace = 269, maxHr = 189)
@@ -57,7 +57,7 @@ class AthleteZonesTest {
         )
     }
 
-    // Regel: "The Garmin HR zones are set from the zones ... Z5 Over LT2 up to max HR" (CMD-04)
+    // Rule: "The Garmin HR zones are set from the zones ... Z5 Over LT2 up to max HR" (CMD-04)
     @Test
     fun `The Garmin zones are set from the zones, and Z5 goes up to max HR - CMD-04`() {
         val zones = AthleteZones.calculate(ltHr = 169, ltPace = 269, maxHr = 189)
@@ -74,8 +74,8 @@ class AthleteZonesTest {
         )
     }
 
-    // Regel B7: "HR is always a whole number greater than 0. Zone limits are rounded to the nearest whole beat, and the
-    // zones follow each other without gaps or overlaps." Sub-threshold og Threshold overlapper efter reglens procenter.
+    // Rule B7: "HR is always a whole number greater than 0. Zone limits are rounded to the nearest whole beat, and the
+    // zones follow each other without gaps or overlaps." Sub-threshold and Threshold overlap by the rule's percentages.
     @Test
     fun `HR zones are whole beats above 0 and follow each other without gaps or overlaps - CMD-04, AGG-04`() {
         for (ltHr in 94..230) {
@@ -107,7 +107,7 @@ class AthleteZonesTest {
         assertEquals(HrRange(144, 150), hr(zones, THRESHOLD))
     }
 
-    // Regel B8 og resolved question 2: paces relativt til LT pace.
+    // Rule B8 and resolved question 2: paces relative to LT pace.
     @Test
     fun `Paces are set relative to LT pace - CMD-04, AGG-04`() {
         val ltPace = 300 // 5:00/km
@@ -124,13 +124,13 @@ class AthleteZonesTest {
         assertEquals(null, pace(zones, GREY_ZONE_STEADY))
     }
 
-    // Regel B9 og resolved question 1: default max HR = 208 − 0.7 × age; estimeret LT HR = 89 % af max HR.
+    // Rule B9 and resolved question 1: default max HR = 208 − 0.7 × age; estimated LT HR = 89 % of max HR.
     @Test
     fun `The default max HR is 208 − 0,7 × age, and the estimated LT HR is 89 percent of max HR - CMD-01`() {
-        assertEquals(174, AthleteZones.defaultMaxHr(48)) // 174,4
-        assertEquals(177, AthleteZones.defaultMaxHr(45)) // 176,5 → nærmeste hele slag
-        assertEquals(155, AthleteZones.estimatedLtHr(174)) // 154,86
-        assertEquals(168, AthleteZones.estimatedLtHr(189)) // 168,21
+        assertEquals(174, AthleteZones.defaultMaxHr(48)) // 174.4
+        assertEquals(177, AthleteZones.defaultMaxHr(45)) // 176.5 → nearest whole beat
+        assertEquals(155, AthleteZones.estimatedLtHr(174)) // 154.86
+        assertEquals(168, AthleteZones.estimatedLtHr(189)) // 168.21
         assertEquals(360, AthleteZones.ESTIMATED_LT_PACE) // 6:00/km
     }
 

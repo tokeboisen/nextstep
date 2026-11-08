@@ -19,12 +19,12 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 /**
- * VIEW-01 "Race result" og VIEW-02 "LT proposal" og deres kommandoer for den atlet, der er logget ind. Hver kommando
- * svarer 204 No Content eller 400 med begrundelsen i `detail`.
+ * VIEW-01 "Race result" and VIEW-02 "LT proposal" and their commands for the logged-in athlete. Each command
+ * responds 204 No Content or 400 with the reason in `detail`.
  *
- * `date` er dagens dato hos atleten, som i training planen (web-appen sender den, også når ?date=YYYY-MM-DD erstatter
- * den); uden `date` bruges serverens dato. Den afgør, hvilke løb der er løbet (VIEW-01, CMD-01), og hvilke
- * threshold-workouts der er fra de seneste uger (VIEW-02).
+ * `date` is today's date for the athlete, as in the training plan (the web app sends it, also when ?date=YYYY-MM-DD
+ * replaces it); without `date` the server's date is used. It decides which races have been run (VIEW-01, CMD-01) and
+ * which threshold workouts are from the last weeks (VIEW-02).
  */
 @RestController
 class ApproveLtAfterRaceController(
@@ -51,7 +51,7 @@ class ApproveLtAfterRaceController(
         service.recordRaceResult(athlete(principal), command, date ?: LocalDate.now(clock))
     }
 
-    /** VIEW-02 "LT proposal", som EVT-02 "LT proposed" fører til. */
+    /** VIEW-02 "LT proposal", which EVT-02 "LT proposed" leads to. */
     @GetMapping("/api/lt-proposal")
     fun ltProposal(principal: Principal, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?): LtProposalView =
         ltProposalViews.view(athlete(principal), date ?: LocalDate.now(clock))
@@ -73,7 +73,7 @@ class ApproveLtAfterRaceController(
     private fun athlete(principal: Principal): Athlete = athletes.find(principal.name) ?: throw AthleteNotFoundException(principal.name)
 }
 
-/** Afviste kommandoer fra Feature-007 som Problem Details (400 med begrundelsen på engelsk i `detail`). */
+/** Rejected commands from Feature-007 as Problem Details (400 with the reason in English in `detail`). */
 @RestControllerAdvice
 class ApproveLtAfterRaceExceptionHandler {
 

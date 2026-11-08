@@ -8,8 +8,8 @@ plugins {
 group = "dk.nextstep"
 version = "0.0.1-SNAPSHOT"
 
-// OneDrive låser filer i build/, så Gradle ikke altid kan rydde op. RUNNINGCOACH_BUILD_DIR flytter
-// build-mappen uden for OneDrive; uden variablen bruges build/ som normalt.
+// OneDrive locks files in build/, so Gradle cannot always clean up. RUNNINGCOACH_BUILD_DIR moves
+// the build directory outside OneDrive; without the variable, build/ is used as normal.
 System.getenv("RUNNINGCOACH_BUILD_DIR")?.let { layout.buildDirectory.set(file(it)) }
 
 java {

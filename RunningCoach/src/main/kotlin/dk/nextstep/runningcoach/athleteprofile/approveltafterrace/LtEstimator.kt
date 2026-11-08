@@ -7,9 +7,9 @@ import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
 /**
- * SVC-01 "LT estimator": reagerer på EVT-01 "Race result recorded" og udfører CMD-02 "Estimate LT" → EVT-02 "LT
- * proposed". Hvert registreret resultat giver et LT-forslag, også fra det primære mål; LT ændres først, når atleten
- * godkender det (CMD-03).
+ * SVC-01 "LT estimator": reacts to EVT-01 "Race result recorded" and performs CMD-02 "Estimate LT" → EVT-02 "LT
+ * proposed". Every recorded result gives an LT proposal, also from the primary goal; LT only changes when the athlete
+ * approves it (CMD-03).
  */
 @Service
 class LtEstimator(private val profiles: AthleteRunningProfiles) {
@@ -21,13 +21,13 @@ class LtEstimator(private val profiles: AthleteRunningProfiles) {
     }
 
     /**
-     * CMD-02 "Estimate LT": AGG-02 Athlete → EVT-02 "LT proposed" med LT pace fra VDOT-formlen og LT HR fra 10 km eller
-     * half marathon (reglerne i sektion 7, [LtEstimation]). EVT-02 gemmes i atletens stream, `athlete-profile:<username>`.
-     * Skriver en anden til streamen samtidig, læses den igen, så forslaget ikke går tabt efter et gemt EVT-01.
+     * CMD-02 "Estimate LT": AGG-02 Athlete → EVT-02 "LT proposed" with LT pace from the VDOT formula and LT HR from 10 km or
+     * half marathon (the rules in section 7, [LtEstimation]). EVT-02 is stored in the athlete's stream, `athlete-profile:<username>`.
+     * If someone else writes to the stream at the same time, it is read again, so the proposal is not lost after a stored EVT-01.
      */
     fun estimateLt(athlete: Athlete, result: RaceResultRecorded) {
         val estimate = checkNotNull(LtEstimation.estimate(result.race(), result.finishingTime, result.averageHr)) {
-            "CMD-01 gemmer kun resultater, der giver en LT pace"
+            "CMD-01 only stores results that give an LT pace"
         }
         val event = LtProposed(estimate.ltHr, estimate.ltPace, result.race())
         repeat(ATTEMPTS) { attempt ->

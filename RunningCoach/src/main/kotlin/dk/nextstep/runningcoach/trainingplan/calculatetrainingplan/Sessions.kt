@@ -12,14 +12,14 @@ import kotlin.math.roundToInt
 // Bounded context Training Plan, use case "Calculate training plan": ProducktOwner/features/Feature-003-calculate-training-plan.md
 
 /**
- * Et niveau: zone, pace og puls, som et trin løbes i. [paceMid] er midten af pacen i sekunder pr. km og bruges til at
- * regne trinets tid og distance ud.
+ * A level: the zone, pace and heart rate a step is run at. [paceMid] is the middle of the pace in seconds per km and is
+ * used to calculate the step's time and distance.
  */
 data class Level(val zone: ZoneName?, val pace: String, val paceMid: Double, val hr: String)
 
 /**
- * Niveauerne fra atletens aktuelle zoner (Feature-002; Athlete-zones.md). Definitionsfilerne angiver alle niveauer
- * relativt til LT pace og LT HR, så pace og puls altid kommer fra aktuel form, aldrig fra målpace (K-10).
+ * The levels from the athlete's current zones (Feature-002; Athlete-zones.md). The definition files give every level
+ * relative to LT pace and LT HR, so pace and heart rate always come from current form, never from goal pace (K-10).
  */
 class Levels(private val zones: ZoneValues) {
 
@@ -34,51 +34,51 @@ class Levels(private val zones: ZoneValues) {
         else -> "${range.from}–${range.to}"
     }
 
-    /** En pace fra LT pace + [from] til LT pace + [to] sekunder. */
+    /** A pace from LT pace + [from] to LT pace + [to] seconds. */
     private fun pace(from: Int, to: Int) = "${time(ltPace + from)}–${time(ltPace + to)}"
 
     private fun mid(from: Int, to: Int) = ltPace + (from + to) / 2.0
 
-    /** Easy/long: opvarmning, rolige løb og long run (LT pace + 1:00 til + 1:30). */
+    /** Easy/long: warm-up, easy runs and long run (LT pace + 1:00 to + 1:30). */
     val easy get() = Level(ZoneName.EASY_LONG, pace(60, 90), mid(60, 90), hrText(hr(ZoneName.EASY_LONG)))
 
-    /** Restitutionszonen: nedløb og morgenløb. */
+    /** The recovery zone: cool-down and morning runs. */
     val recovery get() = Level(ZoneName.RECOVERY, pace(105, 135), mid(105, 135), hrText(hr(ZoneName.RECOVERY)))
 
-    /** Jog-pauser i restitutionszonen. */
+    /** Jog recoveries in the recovery zone. */
     val jog get() = Level(ZoneName.RECOVERY, pace(120, 150), mid(120, 150), hrText(hr(ZoneName.RECOVERY)))
 
-    /** Gang eller stående hvile mellem blokke. */
-    val walk get() = Level(ZoneName.RECOVERY, "Gang/stå", ltPace + 300.0, hrText(hr(ZoneName.RECOVERY)))
+    /** Walking or standing rest between blocks. */
+    val walk get() = Level(ZoneName.RECOVERY, "Walk/stand", ltPace + 300.0, hrText(hr(ZoneName.RECOVERY)))
 
-    /** Gang eller let jog efter en stride. */
-    val walkOrJog get() = Level(ZoneName.RECOVERY, "Gang/let jog", ltPace + 200.0, hrText(hr(ZoneName.RECOVERY)))
+    /** Walking or an easy jog after a stride. */
+    val walkOrJog get() = Level(ZoneName.RECOVERY, "Walk/easy jog", ltPace + 200.0, hrText(hr(ZoneName.RECOVERY)))
 
     val subThreshold get() = Level(ZoneName.SUB_THRESHOLD, pace(5, 10), mid(5, 10), hrText(hr(ZoneName.SUB_THRESHOLD)))
 
     val threshold get() = Level(ZoneName.THRESHOLD, pace(-5, 5), mid(-5, 5), hrText(hr(ZoneName.THRESHOLD)))
 
-    /** Korte threshold-stykker (2′): LT pace − 10–15″. Pulsen når ikke LT-puls på 2′. */
-    val shortPieces get() = Level(ZoneName.SHORT_THRESHOLD_PIECES, pace(-15, -10), mid(-15, -10), "Når ikke LT-puls på 2′")
+    /** Short threshold reps (2′): LT pace − 10–15″. The heart rate does not reach LT HR in 2′. */
+    val shortPieces get() = Level(ZoneName.SHORT_THRESHOLD_PIECES, pace(-15, -10), mid(-15, -10), "Does not reach LT HR in 2′")
 
-    /** Tempo: sub-threshold-pace og puls fra sub-threshold op til lige under LT-puls (Training-Tempo.md). */
-    val tempo get() = subThreshold.copy(hr = "${hr(ZoneName.SUB_THRESHOLD).from}–${ltHr - 1} (Z4, under $ltHr)")
+    /** Tempo: sub-threshold pace and heart rate from sub-threshold up to just below LT HR (Training-Tempo.md). */
+    val tempo get() = subThreshold.copy(hr = "${hr(ZoneName.SUB_THRESHOLD).from}–${ltHr - 1} (Z4, below $ltHr)")
 
-    /** 400 m i sub-threshold: én pace (LT pace + 10″), som alle stykker løbes i. */
-    val subThreshold400 get() = Level(ZoneName.SUB_THRESHOLD, time(ltPace + 10), ltPace + 10.0, "${hrText(hr(ZoneName.SUB_THRESHOLD))} (Z4, under $ltHr)")
+    /** 400 m at sub-threshold: one pace (LT pace + 10″) that every rep is run at. */
+    val subThreshold400 get() = Level(ZoneName.SUB_THRESHOLD, time(ltPace + 10), ltPace + 10.0, "${hrText(hr(ZoneName.SUB_THRESHOLD))} (Z4, below $ltHr)")
 
-    /** 400 m i threshold: LT pace. */
-    val threshold400 get() = Level(ZoneName.THRESHOLD, time(ltPace), ltPace.toDouble(), "${hrText(hr(ZoneName.THRESHOLD))} (Z4, op mod $ltHr)")
+    /** 400 m at threshold: LT pace. */
+    val threshold400 get() = Level(ZoneName.THRESHOLD, time(ltPace), ltPace.toDouble(), "${hrText(hr(ZoneName.THRESHOLD))} (Z4, up to $ltHr)")
 
-    /** Stride: hurtigt og afslappet, ikke sprint (LT pace − 30–45″). */
-    val stride get() = Level(null, "Hurtigt og afslappet (~${pace(-44, -29)})", mid(-44, -29), "Styres ikke – stiger kort")
+    /** Stride: fast and relaxed, not a sprint (LT pace − 30–45″). */
+    val stride get() = Level(null, "Fast and relaxed (~${pace(-44, -29)})", mid(-44, -29), "Not controlled – rises briefly")
 
-    /** 10-20-30: 30″ let jog, 20″ moderat (typisk LT pace + 20–45″) og 10″ næsten maksimal sprint. */
-    val jog30 get() = jog.copy(zone = null, hr = "Styres ikke på 30″")
-    val moderate20 get() = Level(null, pace(21, 46), mid(21, 46), "Styres ikke på 20″")
-    val sprint10 get() = Level(ZoneName.OVER_LT2, "<${time(ltPace - 15)} – næsten maks", ltPace - 40.0, "Over LT-puls (>$ltHr)")
+    /** 10-20-30: 30″ easy jog, 20″ moderate (typically LT pace + 20–45″) and 10″ near-maximal sprint. */
+    val jog30 get() = jog.copy(zone = null, hr = "Not controlled in 30″")
+    val moderate20 get() = Level(null, pace(21, 46), mid(21, 46), "Not controlled in 20″")
+    val sprint10 get() = Level(ZoneName.OVER_LT2, "<${time(ltPace - 15)} – near max", ltPace - 40.0, "Above LT HR (>$ltHr)")
 
-    /** Racepace: den forudsagte tid for [km] ud fra LT pace (VDOT, Feature-006) fordelt jævnt. */
+    /** Race pace: the predicted time for [km] from LT pace (VDOT, Feature-006) spread evenly. */
     fun race(km: Double, hr: String): Level {
         val pace = Vdot.predictedTime(ltPace, km) / km
         return Level(null, "~${time(pace.roundToInt())}", pace, hr)
@@ -98,7 +98,7 @@ class Levels(private val zones: ZoneValues) {
     }
 }
 
-/** Et trin i et pas, før det bliver et Garmin-trin: varighed som tid ([seconds]) eller distance ([meters]). */
+/** A step in a workout before it becomes a Garmin step: duration as time ([seconds]) or distance ([meters]). */
 private data class Part(
     val kind: StepKind,
     val level: Level,
@@ -112,30 +112,30 @@ private data class Part(
     fun duration(): String = seconds?.let(Levels::time) ?: distance(checkNotNull(meters))
 
     private fun distance(meters: Int): String =
-        if (meters >= 1000 && meters % 100 == 0) "${BigDecimal(meters).movePointLeft(3).stripTrailingZeros().toPlainString().replace('.', ',')} km" else "$meters m"
+        if (meters >= 1000 && meters % 100 == 0) "${BigDecimal(meters).movePointLeft(3).stripTrailingZeros().toPlainString()} km" else "$meters m"
 }
 
-/** En gentagelse af [parts] [times] gange. */
+/** A repeat of [parts] [times] times. */
 private data class Repeat(val times: Int, val parts: List<Part>, val note: String)
 
 /**
- * Pas-kataloget: hver workout bygges efter sin definitionsfil (Training-*.md) og variant (Plan-regler.md, afsnit 6 og 7)
- * med pace og puls fra atletens zoner ([levels]). [planId] bruges til workoutens faste ID.
+ * The workout catalogue: each workout is built from its definition file (Training-*.md) and variant (Plan-rules.md,
+ * sections 6 and 7) with pace and heart rate from the athlete's zones ([levels]). [planId] is used for the workout's fixed ID.
  */
 class Sessions(private val planId: String, private val levels: Levels) {
 
     private val ltHr get() = levels.ltHr
 
-    /** Indpakningen i R-60: 15 min opvarmning i easy/long-zonen. */
-    private fun warmUp(minutes: Int = 15) = Part(StepKind.WARM_UP, levels.easy, "Rolig start", GarminTarget.HR, seconds = minutes * 60)
+    /** The wrapping in R-60: 15 min warm-up in the easy/long zone. */
+    private fun warmUp(minutes: Int = 15) = Part(StepKind.WARM_UP, levels.easy, "Easy start", GarminTarget.HR, seconds = minutes * 60)
 
-    /** Indpakningen i R-60: nedløb i restitutionszonen (10 min efter kvalitetspas, 15 min efter test og løb). */
-    private fun coolDown(minutes: Int) = Part(StepKind.COOL_DOWN, levels.recovery, "Rolig – restitutionszonen", GarminTarget.HR, seconds = minutes * 60)
+    /** The wrapping in R-60: cool-down in the recovery zone (10 min after quality workouts, 15 min after tests and races). */
+    private fun coolDown(minutes: Int) = Part(StepKind.COOL_DOWN, levels.recovery, "Easy – recovery zone", GarminTarget.HR, seconds = minutes * 60)
 
     private fun strides(count: Int) = Repeat(
         count,
         listOf(
-            Part(StepKind.RUN, levels.stride, "Stride – hurtigt og afslappet, ikke sprint", GarminTarget.NONE, seconds = 20),
+            Part(StepKind.RUN, levels.stride, "Stride – fast and relaxed, not a sprint", GarminTarget.NONE, seconds = 20),
             Part(StepKind.RECOVERY, levels.walkOrJog, "", GarminTarget.NONE, seconds = 60),
         ),
         "Strides",
@@ -147,41 +147,41 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val items = buildList<Any> {
             add(warmUp())
             for (block in 1..blocks) {
-                if (block > 1) add(Part(StepKind.REST, levels.walk, "Gang eller stående hvile", GarminTarget.NONE, seconds = 120))
+                if (block > 1) add(Part(StepKind.REST, levels.walk, "Walk or standing rest", GarminTarget.NONE, seconds = 120))
                 add(
                     Repeat(
                         5,
                         listOf(
-                            Part(StepKind.RECOVERY, levels.jog30, "Let jog (≈30 %)", GarminTarget.PACE, seconds = 30),
-                            Part(StepKind.RUN, levels.moderate20, "Moderat (≈60 %)", GarminTarget.PACE, seconds = 20),
-                            Part(StepKind.RUN, levels.sprint10, "Næsten maksimal sprint", GarminTarget.NONE, seconds = 10),
+                            Part(StepKind.RECOVERY, levels.jog30, "Easy jog (≈30 %)", GarminTarget.PACE, seconds = 30),
+                            Part(StepKind.RUN, levels.moderate20, "Moderate (≈60 %)", GarminTarget.PACE, seconds = 20),
+                            Part(StepKind.RUN, levels.sprint10, "Near-maximal sprint", GarminTarget.NONE, seconds = 10),
                         ),
-                        "Blok $block",
+                        "Block $block",
                     ),
                 )
             }
             add(coolDown(10))
         }
         return workout(
-            week, day, WorkoutType.SPEED, "Training-10-20-30.md", "$blocks blokke",
+            week, day, WorkoutType.SPEED, "Training-10-20-30.md", "$blocks blocks",
             title = "$blocks × 10-20-30",
             level = null,
-            purpose = "Hæve VO2max og løbsøkonomi med kort, hård intensitet over LT2 – fart og neuromuskulær rekruttering uden belastningen fra lange intervaller.",
-            summary = "OP + $blocks×10-20-30 (20″ @${levels.moderate20.pace}), puls op mod $ltHr, 2′ gang + NL",
+            purpose = "Raise VO2max and running economy with short, hard intensity above LT2 – speed and neuromuscular recruitment without the load of long intervals.",
+            summary = "WU + $blocks×10-20-30 (20″ @${levels.moderate20.pace}), HR up to $ltHr, 2′ walk + CD",
             pace = levels.moderate20.pace,
-            hr = "Op mod $ltHr",
+            hr = "Up to $ltHr",
             rules = listOf(
-                "Rækkefølgen er 30 → 20 → 10, så sprinten kommer fra fart.",
-                "10″ styres på følelse – GPS-pace er upålidelig på 10″.",
-                "Pulsen må nærme sig LT-puls ($ltHr) i sidste blok.",
+                "The order is 30 → 20 → 10, so the sprint starts from speed.",
+                "The 10″ is run by feel – GPS pace is unreliable over 10″.",
+                "HR may approach LT HR ($ltHr) in the last block.",
             ),
             items = items,
         )
     }
 
-    // --- Threshold: Training-Pyramid.md og Training-20x400.md; Tempo: Training-Tempo.md ------------------------------
+    // --- Threshold: Training-Pyramid.md and Training-20x400.md; Tempo: Training-Tempo.md -----------------------------
 
-    /** Pyramidens varianter: stykkerne i minutter og jog-pausen i sekunder. */
+    /** The pyramid's variants: the reps in minutes and the jog recovery in seconds. */
     enum class Pyramid(val label: String, val pieces: List<Int>, val jogSeconds: Int) {
         P24642("2-4-6-4-2", listOf(2, 4, 6, 4, 2), 90),
         P25852("2-5-8-5-2", listOf(2, 5, 8, 5, 2), 60),
@@ -190,9 +190,9 @@ class Sessions(private val planId: String, private val levels: Levels) {
     }
 
     /**
-     * En pyramide. [threshold] er true: de lange stykker løbes i threshold; ellers i sub-threshold (Training-Pyramid.md,
-     * Dosering: over ~10 % løbes 5′ og 8′ som sub-threshold). 2′-stykkerne er korte threshold-stykker; i race-ugens
-     * variant (3 × 3′) er alle stykker threshold.
+     * A pyramid. [threshold] is true: the long reps are run at threshold; otherwise at sub-threshold (Training-Pyramid.md,
+     * Dosing: above ~10 % the 5′ and 8′ reps are run as sub-threshold). The 2′ reps are short threshold reps; in the race
+     * week's variant (3 × 3′) every rep is threshold.
      */
     fun pyramid(week: Int, day: Int, variant: Pyramid, threshold: Boolean): Workout {
         val main = if (threshold || variant == Pyramid.P333) levels.threshold else levels.subThreshold
@@ -200,13 +200,13 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val items = buildList<Any> {
             add(warmUp())
             variant.pieces.forEachIndexed { i, minutes ->
-                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Rolig jog uden stop", GarminTarget.NONE, seconds = variant.jogSeconds))
+                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", GarminTarget.NONE, seconds = variant.jogSeconds))
                 val short = minutes == 2 && !raceWeek
                 add(
                     Part(
                         StepKind.RUN,
                         if (short) levels.shortPieces else main,
-                        if (short) "Kort stykke – hurtigere end de lange" else "Jævnt tempo",
+                        if (short) "Short rep – faster than the long ones" else "Even pace",
                         GarminTarget.PACE,
                         seconds = minutes * 60,
                     ),
@@ -217,30 +217,30 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val jog = if (variant.jogSeconds < 120) "${variant.jogSeconds}″ jog" else "${variant.jogSeconds / 60}′ jog"
         return workout(
             week, day, WorkoutType.THRESHOLD, "Training-Pyramid.md", variant.label,
-            title = if (raceWeek) "Threshold 3 × 3′" else "Pyramide ${variant.label}",
+            title = if (raceWeek) "Threshold 3 × 3′" else "Pyramid ${variant.label}",
             level = if (main == levels.threshold) "Threshold" else "Sub-threshold",
             purpose = if (raceWeek) {
-                "Vedligehold af threshold i race-ugen – ikke stimulus."
+                "Maintaining threshold in the race week – not a stimulus."
             } else {
-                "Hæve LT2 og fartudholdenhed. Kontrolleret hårdt: kunne tale i korte sætninger, aldrig løb til udmattelse."
+                "Raise LT2 and speed endurance. Controlled hard: able to talk in short sentences, never run to exhaustion."
             },
             summary = if (raceWeek) {
-                "OP + 3×3′ @${main.pace}, puls ${main.hr}, $jog + NL"
+                "WU + 3×3′ @${main.pace}, HR ${main.hr}, $jog + CD"
             } else {
-                "OP + ${variant.label} min @${main.pace} (2′ @${levels.shortPieces.pace}), puls ${main.hr}, $jog + NL"
+                "WU + ${variant.label} min @${main.pace} (2′ @${levels.shortPieces.pace}), HR ${main.hr}, $jog + CD"
             },
             pace = main.pace,
             hr = main.hr,
             rules = listOf(
-                "Pace styrer, puls kontrollerer.",
-                "Pulsen må højst nå $ltHr i slutningen af det længste stykke – når den $ltHr tidligt, sænkes tempoet 5″/km resten af passet.",
-                "Varme, stærk vind eller kuperet rute: løb på puls, ikke pace.",
+                "Pace controls, HR checks.",
+                "HR may reach $ltHr at most at the end of the longest rep – if it reaches $ltHr early, slow down by 5″/km for the rest of the workout.",
+                "Heat, strong wind or a hilly route: run by HR, not pace.",
             ),
             items = items,
         )
     }
 
-    /** Tempoets varianter: arbejdet i minutter. */
+    /** The tempo's variants: the work in minutes. */
     enum class Tempo(val label: String, val pieces: List<Int>) {
         T15("15 min", listOf(15)),
         T20("20 min", listOf(20)),
@@ -253,8 +253,8 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val items = buildList<Any> {
             add(warmUp())
             variant.pieces.forEachIndexed { i, minutes ->
-                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Rolig jog uden stop", GarminTarget.NONE, seconds = 120))
-                add(Part(StepKind.RUN, level, "Jævnt tempo – første km ikke hurtigere end planlagt", GarminTarget.PACE, seconds = minutes * 60))
+                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", GarminTarget.NONE, seconds = 120))
+                add(Part(StepKind.RUN, level, "Even pace – first km no faster than planned", GarminTarget.PACE, seconds = minutes * 60))
             }
             add(coolDown(10))
         }
@@ -263,21 +263,21 @@ class Sessions(private val planId: String, private val levels: Levels) {
             week, day, WorkoutType.TEMPO, "Training-Tempo.md", variant.label,
             title = "Tempo ${variant.label.substringBefore(",")}",
             level = "Tempo",
-            purpose = "Hæve LT2 og evnen til at holde et højt, kontrolleret tempo sammenhængende uden pauser.",
-            summary = "OP + $work @${level.pace}, puls ${level.hr.substringBefore(" (")} + NL",
+            purpose = "Raise LT2 and the ability to hold a high, controlled pace continuously without breaks.",
+            summary = "WU + $work @${level.pace}, HR ${level.hr.substringBefore(" (")} + CD",
             pace = level.pace,
             hr = level.hr.substringBefore(" ("),
             rules = listOf(
-                "Pace styrer, puls kontrollerer.",
-                "Pulsen skal blive i Z4 under $ltHr; når den $ltHr, sænkes tempoet 5″/km resten af passet.",
-                "Kan planlagt pace ikke holdes de sidste minutter → afslut tempo-delen og løb nedløb.",
-                "Varme, stærk vind eller kuperet rute: løb på puls, ikke pace.",
+                "Pace controls, HR checks.",
+                "HR must stay in Z4 below $ltHr; if it reaches $ltHr, slow down by 5″/km for the rest of the workout.",
+                "If the planned pace cannot be held in the last minutes → end the tempo part and run the cool-down.",
+                "Heat, strong wind or a hilly route: run by HR, not pace.",
             ),
             items = items,
         )
     }
 
-    /** 20 × 400 m i varianten med [count] stykker. [threshold] er true: stykkerne løbes i LT pace; ellers sub-threshold. */
+    /** 20 × 400 m in the variant with [count] reps. [threshold] is true: the reps are run at LT pace; otherwise sub-threshold. */
     fun fourHundreds(week: Int, day: Int, count: Int, threshold: Boolean): Workout {
         val level = if (threshold) levels.threshold400 else levels.subThreshold400
         val items = listOf(
@@ -285,8 +285,8 @@ class Sessions(private val planId: String, private val levels: Levels) {
             Repeat(
                 count,
                 listOf(
-                    Part(StepKind.RUN, level, "Samme pace på alle stykker", GarminTarget.PACE, meters = 400),
-                    Part(StepKind.RECOVERY, levels.jog, "Rolig jog uden stop", GarminTarget.NONE, meters = 200),
+                    Part(StepKind.RUN, level, "Same pace on every rep", GarminTarget.PACE, meters = 400),
+                    Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", GarminTarget.NONE, meters = 200),
                 ),
                 "$count × 400 m",
             ),
@@ -296,39 +296,39 @@ class Sessions(private val planId: String, private val levels: Levels) {
             week, day, WorkoutType.THRESHOLD, "Training-20x400.md", "$count × (400 m + 200 m jog)",
             title = "$count × 400 m",
             level = if (threshold) "Threshold" else "Sub-threshold",
-            purpose = "Hæve LT2 og fartudholdenhed via mange korte stykker lige under LT – meget threshold-arbejde med lav mekanisk belastning pr. stykke.",
-            summary = "OP + $count×(400 m @${level.pace} + 200 m jog), puls ${level.hr.substringBefore(" (")} + NL",
+            purpose = "Raise LT2 and speed endurance through many short reps just below LT – a lot of threshold work with low mechanical load per rep.",
+            summary = "WU + $count×(400 m @${level.pace} + 200 m jog), HR ${level.hr.substringBefore(" (")} + CD",
             pace = level.pace,
             hr = level.hr.substringBefore(" ("),
             rules = listOf(
-                "Pace styrer, puls kontrollerer.",
-                "Pulsen skal blive i Z4 under $ltHr; når den $ltHr, sænkes tempoet 5″/km resten af passet.",
-                "Kan planlagt pace ikke holdes på de sidste stykker → stop passet og notér antal gennemførte.",
+                "Pace controls, HR checks.",
+                "HR must stay in Z4 below $ltHr; if it reaches $ltHr, slow down by 5″/km for the rest of the workout.",
+                "If the planned pace cannot be held on the last reps → stop the workout and note how many were completed.",
             ),
             items = items,
         )
     }
 
-    // --- Long run, Easy og Recovery: Training-LongRun.md, Training-EasyRun.md og Training-Recovery.md ---------------
+    // --- Long run, Easy and Recovery: Training-LongRun.md, Training-EasyRun.md and Training-Recovery.md --------------
 
     fun longRun(week: Int, day: Int, km: Int, short: Boolean): Workout {
         val easy = levels.easy
         val upper = easy.hr.substringAfter("–")
         return workout(
-            week, day, WorkoutType.LONG_RUN, "Training-LongRun.md", if (short) "Kort" else "Standard",
+            week, day, WorkoutType.LONG_RUN, "Training-LongRun.md", if (short) "Short" else "Standard",
             title = "Long run $km km",
             level = null,
-            purpose = "Aerob basis under LT1 – kapillarisering, fedtforbrænding og gradvis opbygning af tid på benene.",
-            summary = "$km km @${easy.pace}, puls ${easy.hr} + 4×20″ strides",
+            purpose = "Aerobic base below LT1 – capillarisation, fat burning and gradually building time on feet.",
+            summary = "$km km @${easy.pace}, HR ${easy.hr} + 4×20″ strides",
             pace = easy.pace,
             hr = easy.hr,
             rules = listOf(
-                "Pulsen styrer, ikke pacen. Over $upper i længere perioder er gråzone – sæt farten ned.",
-                "Varme, stærk vind eller kuperet rute: løb på puls, ikke pace.",
-                "Strides skal føles lette og hurtige – ikke udmattende.",
+                "HR controls, not pace. Above $upper for longer periods is the grey zone – slow down.",
+                "Heat, strong wind or a hilly route: run by HR, not pace.",
+                "Strides should feel light and fast – not exhausting.",
             ),
             items = listOf(
-                Part(StepKind.RUN, easy, "Pulsen styrer – over $upper i længere tid: sæt farten ned", GarminTarget.HR, meters = km * 1000),
+                Part(StepKind.RUN, easy, "HR controls – above $upper for a longer time: slow down", GarminTarget.HR, meters = km * 1000),
                 strides(4),
             ),
         )
@@ -338,63 +338,63 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val easy = levels.easy
         val strides = if (short) 4 else 6
         return workout(
-            week, day, WorkoutType.EASY, "Training-EasyRun.md", if (short) "Kort" else "Standard",
-            title = "Rolig $km km",
+            week, day, WorkoutType.EASY, "Training-EasyRun.md", if (short) "Short" else "Standard",
+            title = "Easy $km km",
             level = null,
-            purpose = "Rolig aerob volumen under LT1 – restitution og basis mellem kvalitetspassene.",
-            summary = "$km km @${easy.pace}, puls ${easy.hr} + $strides×20″ strides",
+            purpose = "Easy aerobic volume below LT1 – recovery and base between the quality workouts.",
+            summary = "$km km @${easy.pace}, HR ${easy.hr} + $strides×20″ strides",
             pace = easy.pace,
             hr = easy.hr,
             rules = listOf(
-                "Pulsen styrer, ikke pacen; føles det let, løbes der ikke hurtigere.",
-                "Varme, stærk vind eller kuperet rute: løb på puls, ikke pace.",
+                "HR controls, not pace; if it feels easy, do not run faster.",
+                "Heat, strong wind or a hilly route: run by HR, not pace.",
             ),
-            items = listOf(Part(StepKind.RUN, easy, "Pulsen styrer", GarminTarget.HR, meters = km * 1000), strides(strides)),
+            items = listOf(Part(StepKind.RUN, easy, "HR controls", GarminTarget.HR, meters = km * 1000), strides(strides)),
         )
     }
 
     /**
-     * Et valgfrit morgenløb: Training-Recovery.md (variant "Morgenløb kort") på en recovery-dag, eller
-     * Training-EasyRun.md (variant "Sekundært pas") som andet pas på en dag med et hovedpas.
+     * An optional morning run: Training-Recovery.md (variant "Short morning run") on a recovery day, or
+     * Training-EasyRun.md (variant "Secondary workout") as the second workout on a day with a main workout.
      */
     fun morningRun(week: Int, day: Int, secondary: Boolean): Workout {
         val level = levels.recovery
         return workout(
             week, day, WorkoutType.MORNING_RUN,
             if (secondary) "Training-EasyRun.md" else "Training-Recovery.md",
-            if (secondary) "Sekundært pas" else "Morgenløb kort",
-            title = "Morgenløb (valgfrit)",
+            if (secondary) "Secondary workout" else "Short morning run",
+            title = "Morning run (optional)",
             level = null,
-            purpose = "Valgfri ekstra aerob volumen i restitutionszonen.",
-            summary = "15 min @${level.pace}, puls ${level.hr}",
+            purpose = "Optional extra aerobic volume in the recovery zone.",
+            summary = "15 min @${level.pace}, HR ${level.hr}",
             pace = level.pace,
             hr = level.hr,
-            rules = listOf("Det første, der skæres ved træthed."),
-            items = listOf(Part(StepKind.RUN, level, "Pulsen styrer", GarminTarget.HR, seconds = 15 * 60)),
+            rules = listOf("The first thing to cut when fatigued."),
+            items = listOf(Part(StepKind.RUN, level, "HR controls", GarminTarget.HR, seconds = 15 * 60)),
         )
     }
 
-    // --- Testløb og målløb: Training-MileTest.md, Training-5KTest.md og Training-Race.md ----------------------------
+    // --- Test races and goal races: Training-MileTest.md, Training-5KTest.md and Training-Race.md --------------------
 
     fun mileTest(week: Int, day: Int, goal: Boolean): Workout {
         val km = 1.609344
-        val race = levels.race(km, "Styres ikke – mod max")
+        val race = levels.race(km, "Not controlled – towards max")
         return workout(
             week, day, if (goal) WorkoutType.RACE else WorkoutType.TEST_RACE, "Training-MileTest.md", "Standard",
-            title = TrainingPlanImport.MILE_TEST,
+            title = MILE_TEST,
             level = "Test",
-            purpose = "Måle aktuel form med et maksimalt løb over 1 mile og give grundlag for at opdatere LT-pace.",
-            summary = "OP + 4×20″ strides + 1609 m maksimalt (~${Levels.time(levels.predictedTime(km))}, @${race.pace}), puls styres ikke + NL",
+            purpose = "Measure current form with a maximal run over 1 mile and provide the basis for updating LT pace.",
+            summary = "WU + 4×20″ strides + 1609 m maximal (~${Levels.time(levels.predictedTime(km))}, @${race.pace}), HR not controlled + CD",
             pace = race.pace,
             hr = race.hr,
             rules = listOf(
-                "Pace styrer i starten (splits pr. 400 m), derefter følelse; pulsen bruges ikke til styring.",
-                "Afbryd ved smerte i sener eller led – en test er ikke værd at blive skadet for.",
+                "Pace controls at the start (splits per 400 m), then feel; HR is not used for control.",
+                "Stop if tendons or joints hurt – a test is not worth an injury.",
             ),
             items = listOf(
                 warmUp(),
                 strides(4),
-                Part(StepKind.RUN, race, "Maksimalt og jævnt – første 400 m ikke hurtigere end planlagt", GarminTarget.NONE, meters = 1609),
+                Part(StepKind.RUN, race, "Maximal and even – first 400 m no faster than planned", GarminTarget.NONE, meters = 1609),
                 coolDown(15),
             ),
             targetTime = "~${Levels.time(levels.predictedTime(km))}",
@@ -402,49 +402,49 @@ class Sessions(private val planId: String, private val levels: Levels) {
     }
 
     /**
-     * Et løb over [km] (testløb eller målløb). Målløbet på 5 km følger Training-5KTest.md; andre løb Training-Race.md
-     * med varianten for distancen.
+     * A race over [km] (test race or goal race). The 5 km goal race follows Training-5KTest.md; other races follow
+     * Training-Race.md with the variant for the distance.
      */
     fun race(week: Int, day: Int, km: Double, name: String, goal: Boolean): Workout {
         val halfMarathon = km > 15
         val hr = when {
-            km <= 5.0 -> "Styres ikke"
-            halfMarathon -> "Lidt under LT-puls ($ltHr) – kontrol"
-            else -> "Omkring LT-puls ($ltHr) – kontrol"
+            km <= 5.0 -> "Not controlled"
+            halfMarathon -> "Slightly below LT HR ($ltHr) – check"
+            else -> "Around LT HR ($ltHr) – check"
         }
         val race = levels.race(km, hr)
         val fiveKmTest = goal && km == 5.0
         val definition = if (fiveKmTest) "Training-5KTest.md" else "Training-Race.md"
         val variant = when {
             fiveKmTest -> "Standard"
-            halfMarathon -> "Halvmaraton"
+            halfMarathon -> "Half marathon"
             km == 5.0 -> "5 km"
             km == 10.0 -> "10 km"
-            else -> "Manuel distance"
+            else -> "Manual distance"
         }
         val predicted = Levels.time(levels.predictedTime(km))
         val strides = if (halfMarathon) 2 else 4
         return workout(
             week, day, if (goal) WorkoutType.RACE else WorkoutType.TEST_RACE, definition, variant,
-            title = if (fiveKmTest) TrainingPlanImport.FIVE_KM_TEST else if (goal) "Målløb: $name" else "Testløb: $name",
+            title = if (fiveKmTest) FIVE_KM_TEST else if (goal) "Goal race: $name" else "Test race: $name",
             level = "Race",
             purpose = if (goal) {
-                "Løbe så hurtigt som muligt over distancen og måle effekten af planen."
+                "Run as fast as possible over the distance and measure the effect of the plan."
             } else {
-                "Måle aktuel form og fungere som racespecifik træning undervejs i planen."
+                "Measure current form and serve as race-specific training during the plan."
             },
-            summary = "OP + $strides×20″ strides + $name @${race.pace} (~$predicted), puls ${hr.lowercase()} + NL",
+            summary = "WU + $strides×20″ strides + $name @${race.pace} (~$predicted), HR ${hr.replaceFirstChar { it.lowercaseChar() }} + CD",
             pace = race.pace,
             hr = hr,
             rules = listOf(
-                "Første km må ikke løbes hurtigere end forventet racepace.",
-                "Varme, stærk vind eller kuperet rute: justér forventet tid i stedet for at presse pacen.",
-                "Afbryd ved smerte i sener eller led – et løb er ikke værd at blive skadet for.",
+                "Do not run the first km faster than the expected race pace.",
+                "Heat, strong wind or a hilly route: adjust the expected time instead of forcing the pace.",
+                "Stop if tendons or joints hurt – a race is not worth an injury.",
             ),
             items = listOf(
                 warmUp(if (halfMarathon) 10 else 15),
                 strides(strides),
-                Part(StepKind.RUN, race, "Jævnt fordelt – første km ikke hurtigere end planlagt", GarminTarget.NONE, meters = (km * 1000).roundToInt()),
+                Part(StepKind.RUN, race, "Evenly paced – first km no faster than planned", GarminTarget.NONE, meters = (km * 1000).roundToInt()),
                 coolDown(15),
             ),
             targetTime = "~$predicted",
@@ -473,7 +473,7 @@ class Sessions(private val planId: String, private val levels: Levels) {
             when (item) {
                 is Part -> listOf(item)
                 is Repeat -> List(item.times) { item.parts }.flatten()
-                else -> error("Ukendt trin: $item")
+                else -> error("Unknown step: $item")
             }
         }
         val km = parts.sumOf { it.km() }
@@ -483,7 +483,7 @@ class Sessions(private val planId: String, private val levels: Levels) {
             when (item) {
                 is Part -> step(item).copy(number = ++number)
                 is Repeat -> Step(number = ++number, repeat = item.times, note = item.note, steps = item.parts.map(::step))
-                else -> error("Ukendt trin: $item")
+                else -> error("Unknown step: $item")
             }
         }
         val id = UUID.nameUUIDFromBytes("$planId/$week/$day/$type/$title".toByteArray(StandardCharsets.UTF_8)).toString()
@@ -507,6 +507,14 @@ class Sessions(private val planId: String, private val levels: Levels) {
             definition = definition,
             variant = variant,
         )
+    }
+
+    companion object {
+        /** The title of the mile test (Training-MileTest.md). */
+        const val MILE_TEST = "Mile test"
+
+        /** The title of the 5 km test as the goal race (Training-5KTest.md). */
+        const val FIVE_KM_TEST = "5 km test"
     }
 
     private fun step(part: Part) = Step(

@@ -5,7 +5,7 @@ bounded_context: Training Plan
 product: Running Coach
 source: models/Feature-004-complete-workout.drawio
 semantics: event-modeling-semantik.md
-version: 22
+version: 23
 status: draft
 created: 2026-10-28
 ```
@@ -300,7 +300,7 @@ Scenario: A Garmin step with pace as target
   Given a workout has a step with pace "4:30", HR "159–168" and pace as Garmin target
   When the athlete opens the workout in VIEW-01 "Training plan"
   Then the step shows "Pace 4:30 (Garmin 4:25–4:35)" marked "Garmin target"
-  And the step shows "Puls 159–168" without a mark
+  And the step shows "HR 159–168" without a mark
 
 Scenario: Plan shows the week the athlete looked at last
   Given the athlete looked at week 5 last on the device
@@ -338,7 +338,7 @@ Scenario: A deload week
 
 ## 10. Validation and open questions
 
-### Resolved in version 22
+### Resolved in version 23
 
 | # | Question | Resolution |
 |---|---|---|

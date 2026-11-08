@@ -10,9 +10,9 @@ import tools.jackson.databind.json.JsonMapper
 // Bounded context Training Plan, use case "Complete workout": ProducktOwner/features/Feature-004-complete-workout.md
 
 /**
- * EVT-02 "Workout completed". Felterne er AGG-01's Training plan, Week og Day plus workoutens ID, som
- * completion hører til (Feature-004 B2, Feature-003 "Each workout has its own ID"). Week og Day er
- * workoutens placering, da den blev completed.
+ * EVT-02 "Workout completed". The fields are AGG-01's Training plan, Week and Day plus the workout's ID, which
+ * completion belongs to (Feature-004 B2, Feature-003 "Each workout has its own ID"). Week and Day are
+ * the workout's position when it was completed.
  */
 data class WorkoutCompleted(val trainingPlan: String, val workout: String, val week: Int, val day: Int) {
     companion object {
@@ -20,7 +20,7 @@ data class WorkoutCompleted(val trainingPlan: String, val workout: String, val w
     }
 }
 
-/** EVT-03 "Workout completion undone". Felterne er AGG-02's Training plan, Week og Day plus workoutens ID. */
+/** EVT-03 "Workout completion undone". The fields are AGG-02's Training plan, Week and Day plus the workout's ID. */
 data class WorkoutCompletionUndone(val trainingPlan: String, val workout: String, val week: Int, val day: Int) {
     companion object {
         const val TYPE = "WorkoutCompletionUndone"
@@ -28,8 +28,8 @@ data class WorkoutCompletionUndone(val trainingPlan: String, val workout: String
 }
 
 /**
- * EVT-05 "Workout completed manually": AGG-04 "Completed activity" med Duration (sekunder) og Distance (km),
- * som atleten har tastet ind efter CMD-01.
+ * EVT-05 "Workout completed manually": AGG-04 "Completed activity" with Duration (seconds) and Distance (km),
+ * which the athlete has entered after CMD-01.
  */
 data class WorkoutCompletedManually(
     val trainingPlan: String,
@@ -42,13 +42,13 @@ data class WorkoutCompletedManually(
     }
 }
 
-/** AGG-04 "Completed activity": Duration i sekunder og Distance i km. */
+/** AGG-04 "Completed activity": Duration in seconds and Distance in km. */
 data class CompletedActivity(val duration: Long, val distance: BigDecimal)
 
 /**
- * EVT-04 "Workout completed with Garmin activity": workouten er completed med den Garmin activity, atleten valgte (CMD-03),
- * og [completedActivity] er AGG-03 "Completed activity" med felterne fra Garmin Connect (EXT-01). AGG-03's felt Workout er
- * [workout].
+ * EVT-04 "Workout completed with Garmin activity": the workout is completed with the Garmin activity the athlete chose
+ * (CMD-03), and [completedActivity] is AGG-03 "Completed activity" with the fields from Garmin Connect (EXT-01). AGG-03's
+ * field Workout is [workout].
  */
 data class WorkoutCompletedWithGarminActivity(
     val trainingPlan: String,
@@ -61,13 +61,13 @@ data class WorkoutCompletedWithGarminActivity(
 }
 
 /**
- * AGG-03 "Completed activity": en løbetur fra Garmin Connect, som atleten har valgt til en workout (B15). [garminActivityId]
- * markerer aktiviteten som valgt. Felterne læses fra aktivitetens opsummering og intervaller; et felt, Garmin ikke har, er
- * null ("Fields that Garmin does not provide are left empty").
+ * AGG-03 "Completed activity": a run from Garmin Connect that the athlete has chosen for a workout (B15).
+ * [garminActivityId] marks the activity as chosen. The fields are read from the activity's summary and intervals; a field
+ * Garmin does not have is null ("Fields that Garmin does not provide are left empty").
  *
- * [start] er lokal tid. [distance] er km, [duration] og [movingTime] sekunder, [averagePace] og [ltPace] sekunder pr. km og
- * [cadence] skridt pr. minut. [effort] (1–10) og [feel] (0 = very weak til 100 = very strong) er atletens egen vurdering i
- * Garmin, og [compliance] er Garmins vurdering i procent af, hvor godt workouten blev fulgt.
+ * [start] is local time. [distance] is km, [duration] and [movingTime] seconds, [averagePace] and [ltPace] seconds per km
+ * and [cadence] steps per minute. [effort] (1–10) and [feel] (0 = very weak to 100 = very strong) are the athlete's own
+ * rating in Garmin, and [compliance] is Garmin's rating in percent of how well the workout was followed.
  */
 data class GarminCompletedActivity(
     val garminActivityId: Long,
@@ -93,7 +93,7 @@ data class GarminCompletedActivity(
     val intervals: List<CompletedInterval>,
 ) {
     companion object {
-        /** AGG-03 ud fra aktiviteten, som anti-corruption layer'et har læst den fra Garmin Connect. */
+        /** AGG-03 from the activity as the anti-corruption layer has read it from Garmin Connect. */
         fun from(activity: GarminActivity) = GarminCompletedActivity(
             garminActivityId = activity.id,
             name = activity.name,
@@ -123,8 +123,8 @@ data class GarminCompletedActivity(
 }
 
 /**
- * AGG-03's Intervals: Kind (samme typer som Garmin-trinene: Warm-up, Run, Recovery, Rest og Cool-down), Count, Distance (km),
- * Duration (sekunder), Average pace (sekunder pr. km), Average HR og Max HR.
+ * AGG-03's Intervals: Kind (the same kinds as the Garmin steps: Warm-up, Run, Recovery, Rest and Cool-down), Count,
+ * Distance (km), Duration (seconds), Average pace (seconds per km), Average HR and Max HR.
  */
 data class CompletedInterval(
     val kind: StepKind,
@@ -137,19 +137,20 @@ data class CompletedInterval(
 )
 
 /**
- * Feltet Completed i AGG-01 "Workout" og Completed activity (AGG-03 fra Garmin eller AGG-04 tastet af atleten),
- * genopbygget fra workoutens stream, `workout:<workout-ID>`.
+ * The field Completed in AGG-01 "Workout" and Completed activity (AGG-03 from Garmin or AGG-04 entered by the athlete),
+ * rebuilt from the workout's stream, `workout:<workout-ID>`.
  *
- * EVT-04 og EVT-05 gemmes i samme stream som EVT-02 og EVT-03, så CMD-02 fjerner Completed activity sammen med
- * completion (reglen "Undoing a completion also removes its Completed activity"), og Garmin-aktiviteten kan vælges igen.
+ * EVT-04 and EVT-05 are recorded in the same stream as EVT-02 and EVT-03, so CMD-02 removes the Completed activity together
+ * with the completion (the rule "Undoing a completion also removes its Completed activity"), and the Garmin activity can
+ * be chosen again.
  */
 data class WorkoutCompletion(
     val workout: String,
     val version: Long,
     val completed: Boolean,
-    /** AGG-04, som atleten har tastet i VIEW-05 (EVT-05). */
+    /** AGG-04, which the athlete has entered in VIEW-05 (EVT-05). */
     val completedActivity: CompletedActivity?,
-    /** AGG-03 fra Garmin Connect (EVT-04). */
+    /** AGG-03 from Garmin Connect (EVT-04). */
     val garminActivity: GarminCompletedActivity? = null,
 ) {
     companion object {

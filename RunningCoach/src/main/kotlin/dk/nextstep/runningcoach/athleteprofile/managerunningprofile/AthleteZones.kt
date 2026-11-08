@@ -6,56 +6,56 @@ import java.math.RoundingMode
 // Bounded context Athlete Profile, use case "Manage athlete running profile":
 // ProducktOwner/features/Feature-002-manage-athlete-running-profile.md
 
-/** Zonerne i AGG-04 i den rækkefølge, VIEW-01 viser dem. */
+/** The zones in AGG-04 in the order VIEW-01 shows them. */
 enum class ZoneName {
     RECOVERY,
     EASY_LONG,
 
-    /** Ikke en målzone. */
+    /** Not a target zone. */
     GREY_ZONE,
     LT1_CEILING,
 
-    /** Ikke en målzone. */
+    /** Not a target zone. */
     GREY_ZONE_STEADY,
     SUB_THRESHOLD,
     THRESHOLD,
 
-    /** Kun pace (resolved question 2: "short pieces −10–15″/km"); pulsen når ikke LT HR. */
+    /** Pace only (resolved question 2: "short pieces −10–15″/km"); the heart rate does not reach LT HR. */
     SHORT_THRESHOLD_PIECES,
     OVER_LT2,
 }
 
 enum class GarminZoneName { Z1, Z2, Z3, Z4, Z5 }
 
-/** Pulsinterval i hele slag, begge grænser med. [from] = null: "under"; [to] = null: "over". */
+/** Heart rate range in whole beats, both limits included. [from] = null: "under"; [to] = null: "over". */
 data class HrRange(val from: Int?, val to: Int?)
 
 /**
- * Paceinterval i sekunder pr. km. [fastest] = null: "<slowest> eller hurtigere"; [slowest] = null:
- * "<fastest> eller langsommere".
+ * Pace range in seconds per km. [fastest] = null: "<slowest> or faster"; [slowest] = null:
+ * "<fastest> or slower".
  */
 data class PaceRange(val fastest: Int?, val slowest: Int?)
 
-/** AGG-04 "Zones": Zone, HR og Pace. En zone uden puls eller pace har null. */
+/** AGG-04 "Zones": Zone, HR and Pace. A zone without heart rate or pace has null. */
 data class Zone(val zone: ZoneName, val hr: HrRange?, val pace: PaceRange?)
 
-/** En Garmin-pulszone og de zoner, den dækker. Z5 går op til max HR. */
+/** A Garmin heart rate zone and the zones it covers. Z5 goes up to max HR. */
 data class GarminZone(val zone: GarminZoneName, val zones: List<ZoneName>, val hr: HrRange)
 
 data class CalculatedZones(val zones: List<Zone>, val garminZones: List<GarminZone>)
 
-/** Procentgrænserne af LT HR fra reglen. [from] = null: "under [to] %"; [to] = null: "over [from] %". */
+/** The percentage limits of LT HR from the rule. [from] = null: "under [to] %"; [to] = null: "over [from] %". */
 data class LtHrPercent(val from: Int?, val to: Int?)
 
-/** LT HR og LT pace kan ikke give zoner, der følger reglerne. [message] vises for atleten. */
+/** LT HR and LT pace cannot give zones that follow the rules. [message] is shown to the athlete. */
 class InvalidZonesException(message: String) : RuntimeException(message)
 
 /**
- * Beregningerne bag CMD-04 "Calculate athlete zones" og default-værdierne i CMD-01. Ren beregning uden tilstand.
+ * The calculations behind CMD-04 "Calculate athlete zones" and the default values in CMD-01. Pure calculation without state.
  */
 object AthleteZones {
 
-    /** Reglen "The HR zones are calculated as percentages of LT HR" (SVC-01, CMD-04). */
+    /** The rule "The HR zones are calculated as percentages of LT HR" (SVC-01, CMD-04). */
     val LT_HR_PERCENT: Map<ZoneName, LtHrPercent> = mapOf(
         ZoneName.RECOVERY to LtHrPercent(null, 77),
         ZoneName.EASY_LONG to LtHrPercent(77, 86),
@@ -68,9 +68,9 @@ object AthleteZones {
     )
 
     /**
-     * Zonerne, der følger hinanden uden huller eller overlap (reglen om hele slag, B7). Sub-threshold (94–97 %)
-     * og Threshold (96–100 %) overlapper efter reglens egne procenter og scenariet "Threshold 162–169"; derfor
-     * står Threshold uden for kæden og følges af Over LT2.
+     * The zones that follow each other without gaps or overlaps (the rule about whole beats, B7). Sub-threshold (94–97 %)
+     * and Threshold (96–100 %) overlap by the rule's own percentages and the scenario "Threshold 162–169"; therefore
+     * Threshold stands outside the chain and is followed by Over LT2.
      */
     private val HR_CHAIN = listOf(
         ZoneName.RECOVERY to ZoneName.EASY_LONG,
@@ -81,31 +81,31 @@ object AthleteZones {
         ZoneName.THRESHOLD to ZoneName.OVER_LT2,
     )
 
-    /** LT pace, når atleten ikke kender sin LT (CMD-01): 6:00/km. */
+    /** LT pace when the athlete does not know their LT (CMD-01): 6:00/km. */
     const val ESTIMATED_LT_PACE = 360
 
-    /** Default max HR = 208 − 0.7 × alder (Tanaka), rundet til nærmeste hele slag (B9, resolved question 1). */
+    /** Default max HR = 208 − 0.7 × age (Tanaka), rounded to the nearest whole beat (B9, resolved question 1). */
     fun defaultMaxHr(age: Int): Int = BigDecimal(208).subtract(BigDecimal("0.7").multiply(BigDecimal(age))).wholeBeats()
 
-    /** Estimeret LT HR = 89 % af max HR, rundet til nærmeste hele slag (resolved question 1). */
+    /** Estimated LT HR = 89 % of max HR, rounded to the nearest whole beat (resolved question 1). */
     fun estimatedLtHr(maxHr: Int): Int = percentOf(maxHr, 89)
 
     /**
      * CMD-04 "Calculate athlete zones" (AGG-04):
      *
-     * - Puls: hver grænse er procenten af LT HR rundet til nærmeste hele slag. "Under 77 %" slutter slaget før
-     *   77 %, og "over 100 %" begynder slaget efter LT HR. Zonerne følger hinanden uden huller eller overlap:
-     *   deler to nabozoner en grænse (86 % og 92 %), hører slaget til den laveste zone, og den næste begynder
-     *   slaget efter; er der et hul mellem to zoner (88→89 % og 93→94 %), går den laveste zone op til slaget før
-     *   den næste. Sub-threshold og Threshold overlapper efter reglens procenter.
-     * - Pace: Recovery LT pace + 1:45 eller langsommere, Easy/long + 1:00 til + 1:30, Sub-threshold + 5–10″,
-     *   Threshold ± 5″, korte threshold-stykker − 10–15″ og Over LT2 − 0:15 eller hurtigere (B8, resolved
-     *   question 2). Grå zoner og LT1 ceiling har ingen pace.
-     * - Garmin: Z1 Recovery, Z2 Easy/long, Z3 begge grå zoner og LT1 ceiling, Z4 Sub-threshold og Threshold,
-     *   Z5 Over LT2 op til max HR.
+     * - Heart rate: each limit is the percentage of LT HR rounded to the nearest whole beat. "Under 77 %" ends the beat
+     *   before 77 %, and "over 100 %" begins the beat after LT HR. The zones follow each other without gaps or overlaps:
+     *   if two neighbouring zones share a limit (86 % and 92 %), the beat belongs to the lower zone, and the next begins
+     *   the beat after; if there is a gap between two zones (88→89 % and 93→94 %), the lower zone goes up to the beat
+     *   before the next. Sub-threshold and Threshold overlap by the rule's percentages.
+     * - Pace: Recovery LT pace + 1:45 or slower, Easy/long + 1:00 to + 1:30, Sub-threshold + 5–10″,
+     *   Threshold ± 5″, short threshold pieces − 10–15″ and Over LT2 − 0:15 or faster (B8, resolved
+     *   question 2). Grey zones and LT1 ceiling have no pace.
+     * - Garmin: Z1 Recovery, Z2 Easy/long, Z3 both grey zones and LT1 ceiling, Z4 Sub-threshold and Threshold,
+     *   Z5 Over LT2 up to max HR.
      *
-     * Kaster [InvalidZonesException], hvis værdierne ikke kan give zoner af hele slag over 0 uden huller og
-     * overlap, en Z5 med mindst ét slag eller paces over 0.
+     * Throws [InvalidZonesException] if the values cannot give zones of whole beats above 0 without gaps and
+     * overlaps, a Z5 with at least one beat, or paces above 0.
      */
     fun calculate(ltHr: Int, ltPace: Int, maxHr: Int): CalculatedZones {
         require(ltHr > 0 && ltPace > 0 && maxHr > 0)

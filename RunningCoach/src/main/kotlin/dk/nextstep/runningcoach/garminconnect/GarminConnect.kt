@@ -4,38 +4,44 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-// EXT-01 "Garmin Connect" i Feature-004 "Complete workout" og Feature-008 "Manage Garmin Connect Account": Garmin Connect
-// Personal API, som kun kan læse (atletens aktiviteter, de workouts, der er udført i dem, og pulszonerne).
+// EXT-01 "Garmin Connect" in Feature-004 "Complete workout" and Feature-008 "Manage Garmin Connect Account": the Garmin
+// Connect Personal API, which can only read (the athlete's activities, the workouts performed in them, and the heart
+// rate zones).
 //
-// Pakken er anti-corruption layer'et, som Feature-008 SVC-02/SVC-03 "Garmin Connect Service" beskriver: interfacet
-// GarminConnect og typerne her er det, resten af appen ser. Garmins JSON, stier og fejlkoder bliver i HttpGarminConnect.
+// The package is the anti-corruption layer that Feature-008 SVC-02/SVC-03 "Garmin Connect Service" describes: the
+// interface GarminConnect and the types here are what the rest of the app sees. Garmin's JSON, paths and error codes
+// stay in HttpGarminConnect.
 
 /**
- * En Garmin Connect Personal API key i klartekst. Den må aldrig logges eller vises, så [toString] skjuler den, og
- * klassen er ikke en data class.
+ * A Garmin Connect Personal API key in plain text. It must never be logged or shown, so [toString] hides it, and
+ * the class is not a data class.
  */
 class GarminApiKey(val value: String) {
     override fun toString(): String = "GarminApiKey(***)"
 }
 
-/** Garmin afviste nøglen, f.eks. fordi den er forkert, udløbet eller slettet på Garmin Connect Web. */
-class GarminKeyRejectedException : RuntimeException("Garmin Connect afviste nøglen")
+/** Garmin rejected the key, e.g. because it is wrong, expired or deleted on Garmin Connect Web. */
+class GarminKeyRejectedException : RuntimeException("Garmin Connect rejected the key")
 
-/** Garmin Connect kunne ikke nås eller svarede med en fejl, der ikke handler om nøglen. Beskeden indeholder aldrig nøglen. */
+/**
+ * Garmin Connect could not be reached or answered with an error that is not about the key. The message never contains
+ * the key.
+ */
 class GarminUnavailableException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
-/** Et interval i en aktivitet, som Garmin opsummerer det (f.eks. alle "Run"-intervaller i en intervaltræning samlet). */
+/** An interval in an activity as Garmin summarises it (e.g. all "Run" intervals in an interval workout together). */
 enum class IntervalKind { WARM_UP, RUN, RECOVERY, REST, COOL_DOWN }
 
 /**
- * En aktivitet fra Garmin Connect med de data, appen bruger. Alle felter undtagen [id] og [running] er null, når Garmin ikke
- * har dem. [distance] er km, [duration] og [movingTime] sekunder, [averagePace] og [ltPace] sekunder pr. km, [cadence]
- * skridt pr. minut. [running] er true for løb og Garmins undertyper af løb (f.eks. treadmill, track og trail).
+ * An activity from Garmin Connect with the data the app uses. All fields except [id] and [running] are null when Garmin
+ * does not have them. [distance] is km, [duration] and [movingTime] seconds, [averagePace] and [ltPace] seconds per km,
+ * [cadence] steps per minute. [running] is true for runs and Garmin's subtypes of running (e.g. treadmill, track and
+ * trail).
  *
- * [effort] er atletens egen vurdering af anstrengelsen fra 1 til 10, [feel] atletens vurdering af, hvordan det gik, fra
- * 0 (very weak) til 100 (very strong), og [compliance] Garmins vurdering i procent af, hvor godt workouten blev fulgt.
- * [workoutName] er navnet på den workout, der blev udført i aktiviteten. Listen over aktiviteter har ikke
- * [workoutName], [intervals] og de vurderinger, Garmin kun giver for en enkelt aktivitet.
+ * [effort] is the athlete's own rating of the effort from 1 to 10, [feel] the athlete's rating of how it went, from
+ * 0 (very weak) to 100 (very strong), and [compliance] Garmin's rating in percent of how well the workout was followed.
+ * [workoutName] is the name of the workout performed in the activity. The list of activities does not have
+ * [workoutName], [intervals] and the ratings Garmin only gives for a single activity.
  */
 data class GarminActivity(
     val id: Long,
@@ -62,7 +68,7 @@ data class GarminActivity(
     val intervals: List<GarminInterval> = emptyList(),
 )
 
-/** Et interval: [count] gentagelser af [kind] med samlet [distance] (km) og [duration] (sekunder). */
+/** An interval: [count] repetitions of [kind] with total [distance] (km) and [duration] (seconds). */
 data class GarminInterval(
     val kind: IntervalKind,
     val count: Int?,
@@ -74,18 +80,18 @@ data class GarminInterval(
 )
 
 /**
- * Porten til Garmin Connect Personal API. Hver metode tager atletens nøgle; adgangstokenet, som nøglen byttes til, er
- * implementeringens sag. Alle metoder kaster [GarminKeyRejectedException], når Garmin afviser nøglen, og
- * [GarminUnavailableException], når Garmin ikke kan nås.
+ * The port to the Garmin Connect Personal API. Each method takes the athlete's key; the access token the key is exchanged
+ * for is the implementation's business. All methods throw [GarminKeyRejectedException] when Garmin rejects the key, and
+ * [GarminUnavailableException] when Garmin cannot be reached.
  */
 interface GarminConnect {
 
-    /** Feature-008 CMD-01 "Get userprofile/settings": henter atletens profilindstillinger for at se, at forbindelsen virker. */
+    /** Feature-008 CMD-01 "Get userprofile/settings": fetches the athlete's profile settings to check the connection. */
     fun getUserProfileSettings(key: GarminApiKey)
 
-    /** Atletens aktiviteter, der starter fra og med [from] til og med [to] (lokal dato), nyeste først. */
+    /** The athlete's activities starting from [from] up to and including [to] (local date), newest first. */
     fun activities(key: GarminApiKey, from: LocalDate, to: LocalDate): List<GarminActivity>
 
-    /** Én aktivitet med intervaller og den workout, der er udført i den, eller null, hvis Garmin ikke kender den. */
+    /** One activity with intervals and the workout performed in it, or null if Garmin does not know it. */
     fun activity(key: GarminApiKey, id: Long): GarminActivity?
 }

@@ -19,13 +19,13 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-/** Body til CMD-04: Duration i sekunder og Distance i km (AGG-04 "Completed activity"). */
+/** Body for CMD-04: Duration in seconds and Distance in km (AGG-04 "Completed activity"). */
 data class CompletedActivityDetails(val duration: Long? = null, val distance: BigDecimal? = null)
 
-/** Body til CMD-03: den Garmin activity, atleten har valgt i Garmin-listen. */
+/** Body for CMD-03: the Garmin activity the athlete has chosen in the Garmin list. */
 data class CompleteWithGarminActivity(val garminActivityId: Long? = null)
 
-/** Kommandoerne i Feature-004 adresserer workoutens ID (B1, B2). Alle svarer 204 No Content. */
+/** The commands in Feature-004 address the workout's ID (B1, B2). All answer 204 No Content. */
 @RestController
 @RequestMapping("/api/training-plans/{trainingPlan}/workouts/{workout}")
 class CompleteWorkoutController(
@@ -43,8 +43,8 @@ class CompleteWorkoutController(
 
     /**
      * CMD-03 "Complete with Garmin activity" → EXT-01 "Garmin Connect" → AGG-03 → EVT-04 "Workout completed with Garmin
-     * activity". `date` er dagens dato hos atleten (web-appen sender den, også med ?date=YYYY-MM-DD); uden `date` bruges
-     * serverens dato.
+     * activity". `date` is today's date for the athlete (the web app sends it, also with ?date=YYYY-MM-DD); without `date`
+     * the server's date is used.
      */
     @PostMapping("/complete-with-garmin-activity")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -75,15 +75,15 @@ class CompleteWorkoutController(
         @PathVariable workout: String,
         @RequestBody details: CompletedActivityDetails,
     ) {
-        val duration = details.duration ?: throw InvalidCompletedActivityException("Duration mangler")
-        val distance = details.distance ?: throw InvalidCompletedActivityException("Distance mangler")
+        val duration = details.duration ?: throw InvalidCompletedActivityException("Duration is missing")
+        val distance = details.distance ?: throw InvalidCompletedActivityException("Distance is missing")
         service.setCompletedActivityDetails(trainingPlan, workout, CompletedActivity(duration, distance))
     }
 }
 
 /**
- * Fejl fra Feature-004's kommandoer og visninger som Problem Details. CMD-03's afvisninger har begrundelsen på engelsk i
- * `detail`; "Connect Garmin again" har desuden `code` = `CONNECT_GARMIN_AGAIN`, så web-appen kan vise vejen til Athlete
+ * Errors from Feature-004's commands and views as Problem Details. CMD-03's rejections have the reason in English in
+ * `detail`; "Connect Garmin again" also has `code` = `CONNECT_GARMIN_AGAIN`, so the web app can show the way to Athlete
  * Settings (Feature-008).
  */
 @RestControllerAdvice

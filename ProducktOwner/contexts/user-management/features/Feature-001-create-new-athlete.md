@@ -5,7 +5,7 @@ bounded_context: User Management
 product: Running Coach
 source: models/Feature-001-create-new-athlete.drawio
 semantics: event-modeling-semantik.md
-version: 24
+version: 25
 status: draft
 created: 2026-10-26
 ```
@@ -113,7 +113,7 @@ Scenario: A user is created
 - SVC-01 creates the athlete as soon as the user has been created and relates the User to the new Athlete. (SVC-01)
 - Create user is disabled for now, so VIEW-01 "New user" and CMD-02 "Create user" are not available. Until it is enabled, the app has one predefined user with a static login: the username toke@loenbro.dk and the athlete Toke Boisen, Male, born 23 March 1978. The password is kept outside the model. (VIEW-01, CMD-02, AGG-01)
 - The athlete stays logged in with a cookie. The password exists only as a hash outside the model and the code. (CMD-02, AGG-02)
-- The predefined athlete starts with LT HR 169, LT pace 4:29/km, max HR 189 and a weekly distance of 25 km (Athlete.md and Athlete-zones.md). The current training plan 5k-2026 is imported as the first training plan until the Training plan engine (Feature-003) can build one. (AGG-01)
+- The predefined athlete starts with LT HR 169, LT pace 4:29/km, max HR 189 and a weekly distance of 25 km (Athlete.md and Athlete-zones.md). No training plan is imported; the Training plan engine (Feature-003) builds the first training plan. (AGG-01)
 
 ```gherkin
 Scenario: The athlete is created for the new user
@@ -139,7 +139,7 @@ Scenario: The athlete is created for the new user
 
 ## 10. Validation and open questions
 
-### Resolved in version 24
+### Resolved in version 25
 
 | # | Question | Resolution |
 |---|---|---|
@@ -148,7 +148,7 @@ Scenario: The athlete is created for the new user
 | 3 | **Spelling in descriptions:** The descriptions "Ahtlete is the main user." and "A user is created when a new athlete is cread" have spelling errors. Should they be "Athlete" and "created"? Athlete has the same description in Feature-002, so a change applies there too. | Corrected to "Athlete" and "created" in Feature-001 and Feature-002. |
 | 4 | **Users in the current app:** The current app has one athlete, no users and no login; completion is stored on the device (Feature-004). When should users and login be introduced? | Users and login are introduced only when there is more than one athlete or data must be synchronised between devices. Until then the app has one athlete and no login, and Feature-001 is on hold. Changed in version 23: the app has a static login (Static login). |
 | 5 | **Static login:** How does the user log in while Create user is disabled? | Version 23: with a static login for one predefined user, toke@loenbro.dk, whose athlete is Toke Boisen, Male, born 23 March 1978. Create user is disabled until users can be created. Login with Google can come later. |
-| 6 | **Decisions for the first app:** What does the first version of the app need that the model did not say? | Version 24: login with a cookie and the password only as a hash outside the code (B3); the predefined athlete's start values and the imported training plan 5k-2026 (B5). |
+| 6 | **Decisions for the first app:** What does the first version of the app need that the model did not say? | Version 24: login with a cookie and the password only as a hash outside the code (B3); the predefined athlete's start values (B5). Version 25: the imported training plan 5k-2026 has been removed; the Training plan engine (Feature-003) builds the first training plan. |
 
 ### Still open
 

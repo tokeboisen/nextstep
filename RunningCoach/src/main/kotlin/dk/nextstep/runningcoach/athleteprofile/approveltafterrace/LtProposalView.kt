@@ -15,10 +15,10 @@ import java.time.LocalDate
 import org.springframework.stereotype.Service
 
 /**
- * Det, VIEW-02 "LT proposal" viser: [proposal] er det LT-forslag (EVT-02), der venter på atleten, eller null, når der
- * ikke er noget. [current] er atletens nuværende LT fra Feature-002. [thresholdActivities] er de gennemførte
- * threshold-workouts fra [thresholdActivitiesFrom] til og med [today] (de seneste 4 uger), som forslaget vises ved siden
- * af (reglen for VIEW-02 og CMD-03).
+ * What VIEW-02 "LT proposal" shows: [proposal] is the LT proposal (EVT-02) waiting for the athlete, or null when there
+ * is none. [current] is the athlete's current LT from Feature-002. [thresholdActivities] are the completed
+ * threshold workouts from [thresholdActivitiesFrom] up to and including [today] (the last 4 weeks), which the proposal is
+ * shown next to (the rule for VIEW-02 and CMD-03).
  */
 data class LtProposalView(
     val today: LocalDate,
@@ -28,15 +28,15 @@ data class LtProposalView(
     val thresholdActivities: List<ThresholdActivity>,
 )
 
-/** Den nuværende LT (Feature-002): LT HR, LT pace (sekunder pr. km) og den max HR, zonerne bruger. */
+/** The current LT (Feature-002): LT HR, LT pace (seconds per km) and the max HR the zones use. */
 data class CurrentLt(val ltHr: Int, val ltPace: Int, val estimated: Boolean, val maxHr: Int, val maxHrDefault: Boolean)
 
 /**
- * Forslaget (AGG-02: Proposed LT HR og Proposed LT Pace) og det, der sker, hvis atleten godkender det. [proposedLtHr] er
- * null, når løbet ikke giver LT HR; så bevares den nuværende, og [ltHr] er LT HR efter godkendelsen. [ltHrChange] og
- * [ltPaceChange] er ændringen fra den nuværende LT (slag og sekunder pr. km; negativ pace er hurtigere); null uden en
- * nuværende LT. [zones] viser hver zone nu og efter godkendelsen. [problem] er begrundelsen, når zonerne ikke kan
- * beregnes, så CMD-03 afvises.
+ * The proposal (AGG-02: Proposed LT HR and Proposed LT Pace) and what happens if the athlete approves it. [proposedLtHr]
+ * is null when the race gives no LT HR; then the current one is kept, and [ltHr] is LT HR after approval. [ltHrChange] and
+ * [ltPaceChange] are the change from the current LT (beats and seconds per km; negative pace is faster); null without a
+ * current LT. [zones] shows each zone now and after approval. [problem] is the reason when the zones cannot be
+ * calculated, so CMD-03 is rejected.
  */
 data class LtProposalDetails(
     val race: RaceSummary,
@@ -52,8 +52,8 @@ data class LtProposalDetails(
 )
 
 /**
- * Løbet, forslaget kommer fra: AGG-01 Race med resultatet (EVT-01). [kind] er null, hvis løbet ikke længere står i
- * atletens Goal (Feature-006).
+ * The race the proposal comes from: AGG-01 Race with the result (EVT-01). [kind] is null if the race is no longer in
+ * the athlete's Goal (Feature-006).
  */
 data class RaceSummary(
     val kind: RaceKind?,
@@ -64,7 +64,7 @@ data class RaceSummary(
     val averageHr: Int?,
 )
 
-/** En zone nu (seneste Feature-002 EVT-05) og efter godkendelsen. Null, hvor zonen ikke har puls eller pace. */
+/** A zone now (latest Feature-002 EVT-05) and after approval. Null where the zone has no heart rate or pace. */
 data class ZoneChange(
     val zone: ZoneName,
     val currentHr: HrRange?,
@@ -74,8 +74,8 @@ data class ZoneChange(
 )
 
 /**
- * En gennemført threshold-workout fra training planen (Feature-004): dato, titel og den planlagte pace og HR, og
- * Completed activity ([duration] i sekunder og [distance] i km), når atleten har tastet den.
+ * A completed threshold workout from the training plan (Feature-004): date, title and the planned pace and HR, and
+ * Completed activity ([duration] in seconds and [distance] in km) when the athlete has entered it.
  */
 data class ThresholdActivity(
     val date: LocalDate,
@@ -129,16 +129,17 @@ class LtProposalViews(
                 maxHr?.let { max -> CurrentLt(it.ltHr, it.ltPace, it.estimated, max, it.maxHr == null) }
             },
             thresholdActivitiesFrom = from,
-            thresholdActivities = thresholdActivities(from, today),
+            thresholdActivities = thresholdActivities(athlete, from, today),
         )
     }
 
     /**
-     * De gennemførte threshold-workouts i den aktuelle training plan fra [from] til og med [to]. Uden Garmin (Feature-008)
-     * kendes kun workoutens planlagte pace og HR og den Completed activity, atleten selv har tastet (Feature-004 VIEW-05).
+     * The completed threshold workouts in the current training plan from [from] up to and including [to]. Without Garmin
+     * (Feature-008) only the workout's planned pace and HR and the Completed activity the athlete has entered are known
+     * (Feature-004 VIEW-05).
      */
-    private fun thresholdActivities(from: LocalDate, to: LocalDate): List<ThresholdActivity> {
-        val plan = trainingPlans.current() ?: return emptyList()
+    private fun thresholdActivities(athlete: Athlete, from: LocalDate, to: LocalDate): List<ThresholdActivity> {
+        val plan = trainingPlans.ofAthlete(athlete)?.trainingPlan ?: return emptyList()
         val workouts = plan.workouts.filter { it.type == WorkoutType.THRESHOLD && plan.dateOf(it.week, it.day) in from..to }
         val completions = completeWorkoutService.completions(workouts.map { it.id })
         return workouts.filter { completions[it.id]?.completed == true }.map {
@@ -148,7 +149,7 @@ class LtProposalViews(
     }
 
     companion object {
-        /** "The threshold activities of the last weeks": de seneste 4 uger, i dag medregnet. */
+        /** "The threshold activities of the last weeks": the last 4 weeks, including today. */
         const val THRESHOLD_DAYS = 28L
     }
 }

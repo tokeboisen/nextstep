@@ -13,15 +13,15 @@ import org.junit.jupiter.api.Test
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Anti-corruption layer'et mod EXT-01 "Garmin Connect" (Feature-008 SVC-02/SVC-03's beskrivelse) mod den falske Garmin:
- * nøglen byttes til et token, Garmins JSON bliver til [GarminActivity], og fejl bliver til [GarminKeyRejectedException] og
- * [GarminUnavailableException] uden nøglen.
+ * The anti-corruption layer for EXT-01 "Garmin Connect" (as described by Feature-008 SVC-02/SVC-03) against the fake
+ * Garmin: the key is exchanged for a token, Garmin's JSON becomes [GarminActivity], and errors become
+ * [GarminKeyRejectedException] and [GarminUnavailableException] without the key.
  */
 class HttpGarminConnectTest {
 
     private val garmin = HttpGarminConnect(FakeGarminConnect.baseUrl, JsonMapper.builder().build(), Clock.systemDefaultZone())
 
-    // Feature-008 CMD-01 "Get userprofile/settings": nøglen byttes til et token, og Garmin kaldes med tokenet.
+    // Feature-008 CMD-01 "Get userprofile/settings": the key is exchanged for a token, and Garmin is called with the token.
     @Test
     fun `Feature-008 CMD-01 exchanges the key for an access token and calls Garmin with the token - EXT-01`() {
         val key = FakeGarminConnect.newKey()
@@ -83,7 +83,7 @@ class HttpGarminConnectTest {
         assertFailsWith<GarminUnavailableException> { unreachable.getUserProfileSettings(GarminApiKey(FakeGarminConnect.newKey())) }
     }
 
-    // Feature-004 Garmin-listen: Garmins aktivitetsliste for datoerne, med løb og Garmins undertyper af løb markeret.
+    // Feature-004 the Garmin list: Garmin's activity list for the dates, with runs and Garmin's subtypes of running marked.
     @Test
     fun `The activity list has the activities of the dates with km, seconds and pace, and marks runs - EXT-01`() {
         val key = FakeGarminConnect.newKey()
@@ -99,7 +99,7 @@ class HttpGarminConnectTest {
         assertEquals(listOf(ride.id, run.id, treadmill.id), activities.map { it.id })
         assertEquals(listOf(false, true, true), activities.map { it.running })
         val first = activities[1]
-        assertEquals("Aarhus Løb", first.name)
+        assertEquals("Aarhus Run", first.name)
         assertEquals("Running", first.activityType)
         assertEquals("Treadmill running", activities[2].activityType)
         assertEquals(LocalDateTime.of(2026, 11, 9, 17, 30), first.start)
@@ -108,7 +108,7 @@ class HttpGarminConnectTest {
         assertEquals(339, first.averagePace)
     }
 
-    // Feature-004 AGG-03: felterne læses fra aktivitetens opsummering og intervaller, og workouten fra /workouts.
+    // Feature-004 AGG-03: the fields are read from the activity's summary and intervals, and the workout from /workouts.
     @Test
     fun `An activity has the summary, the intervals and the workout performed - AGG-03 fields`() {
         val key = FakeGarminConnect.newKey()
@@ -131,7 +131,7 @@ class HttpGarminConnectTest {
             GarminActivity(
                 id = activity.id,
                 running = true,
-                name = "Aarhus Løb",
+                name = "Aarhus Run",
                 activityType = "Running",
                 start = LocalDateTime.of(2026, 11, 10, 17, 30),
                 workoutName = "Threshold 4 × 8′",

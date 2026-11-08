@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-class AthleteNotFoundException(username: String) : RuntimeException("Atleten '$username' findes ikke")
+class AthleteNotFoundException(username: String) : RuntimeException("The athlete '$username' does not exist")
 
 /**
- * VIEW-01 "Athlete running profile" og dens kommandoer for den atlet, der er logget ind. VIEW-01 udfører kun de
- * kommandoer, hvis data er ændret; hver kommando svarer 204 No Content eller 400 med begrundelsen i `detail`.
+ * VIEW-01 "Athlete running profile" and its commands for the logged-in athlete. VIEW-01 only performs the commands
+ * whose data has changed; each command responds 204 No Content or 400 with the reason in `detail`.
  */
 @RestController
 @RequestMapping("/api/athlete-running-profile")
@@ -55,7 +55,7 @@ class AthleteRunningProfileController(
     private fun athlete(principal: Principal): Athlete = athletes.find(principal.name) ?: throw AthleteNotFoundException(principal.name)
 }
 
-/** Fejl fra Feature-002's kommandoer og visning som Problem Details. */
+/** Errors from Feature-002's commands and view as Problem Details. */
 @RestControllerAdvice
 class AthleteRunningProfileExceptionHandler {
 

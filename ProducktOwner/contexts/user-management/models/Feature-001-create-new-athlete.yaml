@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 24
+version: 25
 status: draft
 created: '2026-10-26'
 use_case:
@@ -127,8 +127,8 @@ rules:
       - AGG-01
     text: >-
       The predefined athlete starts with LT HR 169, LT pace 4:29/km, max HR 189 and a weekly distance
-      of 25 km (Athlete.md and Athlete-zones.md). The current training plan 5k-2026 is imported as the
-      first training plan until the Training plan engine (Feature-003) can build one.
+      of 25 km (Athlete.md and Athlete-zones.md). No training plan is imported; the Training plan engine
+      (Feature-003) builds the first training plan.
 scenarios:
   - title: A user is created
     applies_to:
@@ -213,4 +213,5 @@ open_questions:
       - AGG-01
     resolution: >-
       Version 24: login with a cookie and the password only as a hash outside the code (B3); the predefined
-      athlete's start values and the imported training plan 5k-2026 (B5).
+      athlete's start values (B5). Version 25: the imported training plan 5k-2026 has been removed; the
+      Training plan engine (Feature-003) builds the first training plan.

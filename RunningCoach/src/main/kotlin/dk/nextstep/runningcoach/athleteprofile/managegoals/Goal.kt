@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Distancen for det primære mål (CMD-01) og for testløb (CMD-02). [km] er løbsdistancen; den er null for
- * [DISTANCE_IN_KM], hvor atleten selv taster distancen, og for [RUN_LONGER], som ikke har nogen løbsdistance.
- * [label] er navnet, som VIEW-01 og begrundelserne bruger.
+ * The distance for the primary goal (CMD-01) and for test races (CMD-02). [km] is the race distance; it is null for
+ * [DISTANCE_IN_KM], where the athlete enters the distance, and for [RUN_LONGER], which has no race distance.
+ * [label] is the name VIEW-01 and the reasons use.
  */
 enum class GoalDistance(val km: BigDecimal?, val label: String) {
     ONE_MILE(BigDecimal("1.609344"), "One mile"),
@@ -19,27 +19,27 @@ enum class GoalDistance(val km: BigDecimal?, val label: String) {
     TEN_KM(BigDecimal(10), "10 km"),
     HALF_MARATHON(BigDecimal("21.0975"), "Half marathon"),
 
-    /** "A distance in km entered by the athlete" (CMD-01); distancen står i `distanceInKm`. */
+    /** "A distance in km entered by the athlete" (CMD-01); the distance is in `distanceInKm`. */
     DISTANCE_IN_KM(null, "Distance in km"),
 
-    /** Standardmålet "Run longer" uden løbsdistance, som SVC-01 sætter, når det primære mål fjernes (CMD-04). */
+    /** The default goal "Run longer" without a race distance, which SVC-01 sets when the primary goal is removed (CMD-04). */
     RUN_LONGER(null, "Run longer"),
     ;
 
-    /** Et testløb er One mile, 5 km, 10 km eller Half marathon (CMD-02). */
+    /** A test race is One mile, 5 km, 10 km or Half marathon (CMD-02). */
     val testRace: Boolean get() = km != null
 
     companion object {
-        /** Distancerne, atleten kan vælge til det primære mål med CMD-01. "Run longer" sættes kun af SVC-01. */
+        /** The distances the athlete can choose for the primary goal with CMD-01. "Run longer" is only set by SVC-01. */
         val PRIMARY_GOAL: List<GoalDistance> = listOf(ONE_MILE, FIVE_KM, TEN_KM, HALF_MARATHON, DISTANCE_IN_KM)
     }
 }
 
 /**
- * EVT-02 "Primary goal set" fra CMD-01 og EVT-05 "Primary goal set" fra CMD-04 (samme concept, AGG-01 Primary
- * goal: Distance, Date, Plan start, Target time). [distanceInKm] er kun udfyldt for [GoalDistance.DISTANCE_IN_KM].
- * [planStart] er mandagen efter, at det første mål blev sat, og følger med hvert nyt mål. [targetTime] er valgfri og
- * i sekunder.
+ * EVT-02 "Primary goal set" from CMD-01 and EVT-05 "Primary goal set" from CMD-04 (same concept, AGG-01 Primary
+ * goal: Distance, Date, Plan start, Target time). [distanceInKm] is only filled in for [GoalDistance.DISTANCE_IN_KM].
+ * [planStart] is the Monday after the first goal was set, and carries over to each new goal. [targetTime] is optional
+ * and in seconds.
  */
 data class PrimaryGoalSet(
     val distance: GoalDistance,
@@ -48,7 +48,7 @@ data class PrimaryGoalSet(
     val planStart: LocalDate,
     val targetTime: Int?,
 ) {
-    /** Målets løbsdistance i km; null for "Run longer". */
+    /** The goal's race distance in km; null for "Run longer". */
     fun km(): BigDecimal? = distance.km ?: distanceInKm
 
     companion object {
@@ -56,17 +56,17 @@ data class PrimaryGoalSet(
     }
 }
 
-/** EVT-03 "Test races planned" (AGG-02 Test races (many): Distance, Date): alle planlagte testløb sorteret efter dato. */
+/** EVT-03 "Test races planned" (AGG-02 Test races (many): Distance, Date): all planned test races sorted by date. */
 data class TestRacesPlanned(val testRaces: List<TestRace>) {
     companion object {
         const val TYPE = "TestRacesPlanned"
     }
 }
 
-/** Et testløb (AGG-02). */
+/** A test race (AGG-02). */
 data class TestRace(val distance: GoalDistance, val date: LocalDate)
 
-/** EVT-04 "Primary goal removed" (AGG-03 Primary goal): det primære mål, der blev fjernet. */
+/** EVT-04 "Primary goal removed" (AGG-03 Primary goal): the primary goal that was removed. */
 data class PrimaryGoalRemoved(val distance: GoalDistance, val distanceInKm: BigDecimal?, val date: LocalDate) {
     companion object {
         const val TYPE = "PrimaryGoalRemoved"
@@ -74,20 +74,20 @@ data class PrimaryGoalRemoved(val distance: GoalDistance, val distanceInKm: BigD
 }
 
 /**
- * Atletens Goal genopbygget fra streamen `goal:<username>`. AGG-01 til AGG-03 er samme concept, Goal i Athlete
- * Profile, og deler derfor stream. [primaryGoal] er null, før det første mål er sat, og mellem EVT-04 og EVT-05.
- * [planStart] bevares, også når det primære mål fjernes eller udskiftes.
+ * The athlete's Goal rebuilt from the stream `goal:<username>`. AGG-01 to AGG-03 are the same concept, Goal in Athlete
+ * Profile, and therefore share a stream. [primaryGoal] is null until the first goal is set, and between EVT-04 and EVT-05.
+ * [planStart] is kept, also when the primary goal is removed or replaced.
  */
 data class Goal(
     val version: Long,
-    /** AGG-01: det primære mål fra seneste EVT-02/EVT-05. */
+    /** AGG-01: the primary goal from the latest EVT-02/EVT-05. */
     val primaryGoal: PrimaryGoalSet?,
     val planStart: LocalDate?,
-    /** AGG-02: testløbene fra seneste EVT-03, sorteret efter dato. */
+    /** AGG-02: the test races from the latest EVT-03, sorted by date. */
     val testRaces: List<TestRace>,
 )
 
-/** Goals i event store, én stream pr. atlet. */
+/** Goals in the event store, one stream per athlete. */
 @Component
 class Goals(
     private val eventStore: EventStore,
@@ -106,7 +106,7 @@ class Goals(
             }.copy(version = event.version)
         }
 
-    /** Gemmer [event] med typen [type] oven på [expectedVersion]. */
+    /** Stores [event] with the type [type] on top of [expectedVersion]. */
     fun append(athlete: Athlete, expectedVersion: Long, type: String, event: Any) {
         eventStore.append(streamId(athlete), expectedVersion, listOf(NewEvent(type, event)))
     }

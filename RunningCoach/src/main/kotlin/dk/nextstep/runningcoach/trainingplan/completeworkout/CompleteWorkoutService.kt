@@ -14,37 +14,37 @@ import java.time.LocalDate
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 
-class TrainingPlanNotFoundException(trainingPlan: String) : RuntimeException("Training plan '$trainingPlan' findes ikke")
+class TrainingPlanNotFoundException(trainingPlan: String) : RuntimeException("Training plan '$trainingPlan' does not exist")
 
 class WorkoutNotFoundException(trainingPlan: String, workout: String) :
-    RuntimeException("Workout '$workout' findes ikke i training plan '$trainingPlan'")
+    RuntimeException("Workout '$workout' does not exist in training plan '$trainingPlan'")
 
-/** CMD-04 kræver, at workouten er completed med CMD-01 (VIEW-05 er fødet af EVT-02). */
-class WorkoutNotCompletedException(workout: String) : RuntimeException("Workout '$workout' er ikke completed")
+/** CMD-04 requires the workout to be completed with CMD-01 (VIEW-05 is fed by EVT-02). */
+class WorkoutNotCompletedException(workout: String) : RuntimeException("Workout '$workout' is not completed")
 
-/** Workouten har allerede en Completed activity (EVT-05); den fjernes kun med CMD-02. */
+/** The workout already has a Completed activity (EVT-05); it is only removed with CMD-02. */
 class CompletedActivityAlreadySetException(workout: String) :
-    RuntimeException("Workout '$workout' har allerede en Completed activity")
+    RuntimeException("Workout '$workout' already has a Completed activity")
 
 class InvalidCompletedActivityException(message: String) : RuntimeException(message)
 
-// Afvisninger af CMD-03 "Complete with Garmin activity". Beskederne vises atleten og er derfor på engelsk.
+// Rejections of CMD-03 "Complete with Garmin activity". The messages are shown to the athlete.
 
-/** Workouten er allerede completed; CMD-02 skal fortryde det, før en Garmin activity kan vælges. */
+/** The workout is already completed; CMD-02 must undo it before a Garmin activity can be chosen. */
 class WorkoutAlreadyCompletedException : RuntimeException("The workout is already completed.")
 
-/** "A Garmin activity completes at most one workout": aktiviteten er allerede valgt til en workout. */
+/** "A Garmin activity completes at most one workout": the activity has already been chosen for a workout. */
 class GarminActivityAlreadyChosenException : RuntimeException("The Garmin activity has already been chosen for a workout.")
 
-/** Garmin Connect er ikke forbundet, nøglen er udløbet, eller Garmin afviser den (Feature-008). */
+/** Garmin Connect is not connected, the key has expired, or Garmin rejects it (Feature-008). */
 class ConnectGarminAgainException :
     RuntimeException("Connect Garmin again. You can still complete the workout without a Garmin activity.")
 
-/** Garmin Connect kunne ikke nås. */
+/** Garmin Connect could not be reached. */
 class GarminConnectUnavailableException :
     RuntimeException("Garmin Connect could not be reached. Try again, or complete the workout without a Garmin activity.")
 
-/** Aktiviteten kan ikke vælges, f.eks. fordi den ikke er en løbetur fra de seneste 7 dage. */
+/** The activity cannot be chosen, e.g. because it is not a run from the last 7 days. */
 class InvalidGarminActivityException(message: String) : RuntimeException(message)
 
 @Service
@@ -59,7 +59,7 @@ class CompleteWorkoutService(
 
     /**
      * CMD-01 "Mark workout completed": AGG-01 Workout → EVT-02 "Workout completed" (US-01).
-     * Er workouten allerede completed, gemmes intet nyt Event.
+     * If the workout is already completed, no new Event is recorded.
      */
     fun markWorkoutCompleted(trainingPlan: String, workout: String) {
         val planned = plannedWorkout(trainingPlan, workout)
@@ -74,12 +74,14 @@ class CompleteWorkoutService(
 
     /**
      * CMD-03 "Complete with Garmin activity": EXT-01 "Garmin Connect" → AGG-03 "Completed activity" → EVT-04 "Workout
-     * completed with Garmin activity" (US-02). Atleten vælger aktiviteten i Garmin-listen; NextStep matcher ikke selv.
+     * completed with Garmin activity" (US-02). The athlete chooses the activity in the Garmin list; NextStep does not match
+     * by itself.
      *
-     * Aktiviteten hentes fra Garmin Connect med atletens forbundne nøgle (Feature-008) og gemmes som Completed activity for
-     * workouten, som dermed er completed. En aktivitet, der allerede er valgt, kan ikke vælges igen, og intet gemmes. Som i
-     * listen kan kun løb fra de seneste 7 dage til og med [today] vælges. Uden forbindelse, med en udløbet nøgle, eller når
-     * Garmin afviser nøglen, afvises CMD-03 med "Connect Garmin again"; atleten kan stadig bruge CMD-01.
+     * The activity is fetched from Garmin Connect with the athlete's connected key (Feature-008) and recorded as the
+     * workout's Completed activity, so the workout is completed. An activity that has already been chosen cannot be chosen
+     * again, and nothing is recorded. As in the list, only runs from the last 7 days up to and including [today] can be
+     * chosen. Without a connection, with an expired key, or when Garmin rejects the key, CMD-03 is rejected with "Connect
+     * Garmin again"; the athlete can still use CMD-01.
      */
     fun completeWithGarminActivity(athlete: Athlete, trainingPlan: String, workout: String, garminActivityId: Long, today: LocalDate) {
         plannedWorkout(trainingPlan, workout)
@@ -98,7 +100,7 @@ class CompleteWorkoutService(
             throw InvalidGarminActivityException("Choose a run from the last 7 days.")
         }
         val event = WorkoutCompletedWithGarminActivity(trainingPlan, workout, GarminCompletedActivity.from(activity))
-        // Valget og completion tjekkes igen under en lås på aktiviteten, så to samtidige CMD-03 ikke vælger den samme.
+        // The choice and the completion are checked again under a lock on the activity, so two concurrent CMD-03 do not choose the same one.
         chosenGarminActivities.whileLocked(garminActivityId) {
             if (chosenGarminActivities.chosen(listOf(garminActivityId)).isNotEmpty()) throw GarminActivityAlreadyChosenException()
             val completion = completion(workout)
@@ -113,8 +115,8 @@ class CompleteWorkoutService(
 
     /**
      * CMD-02 "Undo workout completion": AGG-02 Workout → EVT-03 "Workout completion undone" (US-03).
-     * Fjerner også workoutens Completed activity, så en Garmin activity kan vælges igen. Er workouten ikke completed,
-     * gemmes intet nyt Event.
+     * Also removes the workout's Completed activity, so a Garmin activity can be chosen again. If the workout is not
+     * completed, no new Event is recorded.
      */
     fun undoWorkoutCompletion(trainingPlan: String, workout: String) {
         val planned = plannedWorkout(trainingPlan, workout)
@@ -134,12 +136,12 @@ class CompleteWorkoutService(
 
     /**
      * CMD-04 "Set completed activity details": AGG-04 Completed activity → EVT-05 "Workout completed manually"
-     * (US-04). Atleten taster Duration og Distance i VIEW-05 efter CMD-01. En workout, der er completed med en Garmin
-     * activity (EVT-04), har allerede sin Completed activity (AGG-03).
+     * (US-04). The athlete enters Duration and Distance in VIEW-05 after CMD-01. A workout that is completed with a Garmin
+     * activity (EVT-04) already has its Completed activity (AGG-03).
      */
     fun setCompletedActivityDetails(trainingPlan: String, workout: String, details: CompletedActivity) {
-        if (details.duration <= 0) throw InvalidCompletedActivityException("Duration skal være større end 0")
-        if (details.distance <= BigDecimal.ZERO) throw InvalidCompletedActivityException("Distance skal være større end 0")
+        if (details.duration <= 0) throw InvalidCompletedActivityException("Duration must be greater than 0")
+        if (details.distance <= BigDecimal.ZERO) throw InvalidCompletedActivityException("Distance must be greater than 0")
         plannedWorkout(trainingPlan, workout)
         val completion = completion(workout)
         if (!completion.completed) throw WorkoutNotCompletedException(workout)
@@ -159,7 +161,7 @@ class CompleteWorkoutService(
     fun completion(workout: String): WorkoutCompletion =
         WorkoutCompletion.from(workout, eventStore.readStream(WorkoutCompletion.streamId(workout)), jsonMapper)
 
-    /** Completion for flere workouts på én gang, f.eks. alle i en training plan. */
+    /** Completion for several workouts at once, e.g. all in a training plan. */
     fun completions(workouts: Collection<String>): Map<String, WorkoutCompletion> {
         val streams = eventStore.readStreams(workouts.map(WorkoutCompletion::streamId))
         return workouts.associateWith { WorkoutCompletion.from(it, streams[WorkoutCompletion.streamId(it)].orEmpty(), jsonMapper) }

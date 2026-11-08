@@ -1,174 +1,174 @@
-# Forslag: plan-motor, regelfil og ændringer i modellen
+# Proposal: plan engine, rules file and changes to the model
 
-*Udkast 8. november 2026. Svarer på punkt 1–5 og 8 i gennemgangen af, hvad der mangler i NextStep. Intet i modellen, koden eller `TrainingParadigme/` er ændret endnu.*
+*Draft 8 November 2026. Answers points 1–5 and 8 in the review of what is missing in NextStep. Nothing in the model, the code or `TrainingParadigme/` has been changed yet.*
 
-Tal mærket *(5k-2026)* er udledt af det nuværende program og er forslag til startværdier, ikke besluttede regler.
+Numbers marked *(5k-2026)* are derived from the current program and are proposals for start values, not decided rules.
 
 ---
 
-## 1. Plan-motoren (Feature-003)
+## 1. The plan engine (Feature-003)
 
-### Ja til en regelfil ved siden af paradigmet
+### Yes to a rules file next to the paradigm
 
-Det er en god idé. I dag blandes tre slags viden, og de har brug for hver sin fil:
+It is a good idea. Today three kinds of knowledge are mixed, and each needs its own file:
 
-| Fil | Indhold | Læses af |
+| File | Content | Read by |
 |---|---|---|
-| `Training-Paradigme.md` | **Hvorfor:** principper, faser og filosofi. Som i dag. | Mennesker og Claude |
-| `Plan-regler.md` (ny) | **Hvad:** præcise, nummererede regler (`R-01`, `R-02` …) og parametertabeller, som algoritmen følger. Ingen prosa, der kan læses på to måder. | Plan-motoren, tests og Claude |
-| `Training-*.md` | **Hvordan:** udførelsen af den enkelte pastype, med en fast tabel over varianter, som motoren vælger fra. | Atleten, Claude og plan-motoren |
+| `Training-Paradigme.md` | **Why:** principles, phases and philosophy. As today. | People and Claude |
+| `Plan-rules.md` (new) | **What:** precise, numbered rules (`R-01`, `R-02` …) and parameter tables that the algorithm follows. No prose that can be read in two ways. | The plan engine, tests and Claude |
+| `Training-*.md` | **How:** how the individual workout type is performed, with a fixed table of variants that the engine chooses from. | The athlete, Claude and the plan engine |
 
-Regelfilen skal følge de samme konventioner som resten af `TrainingParadigme/`:
-- **Ingen konkrete atlet-tal.** Alt er relativt til LT-pace, LT-puls og ugevolumen. Atletens tal står kun i profilen.
-- **Hver regel har et ID**, som koden og testene henviser til, ligesom element-ID'erne i modellen (`CMD-01`).
-- **Når en regel ændres**, rettes regelfilen først og derefter koden. Det er samme princip som "modellen er kilden" i EventModelling.
-- **Feature-003 henviser til regelfilen** i stedet for at gentage reglerne. Featurens egne regler handler om, *hvornår* der beregnes. Regelfilen handler om, *hvad* der beregnes.
+The rules file must follow the same conventions as the rest of `TrainingParadigme/`:
+- **No concrete athlete numbers.** Everything is relative to LT pace, LT heart rate and weekly volume. The athlete's numbers appear only in the profile.
+- **Each rule has an ID** that the code and the tests refer to, like the element IDs in the model (`CMD-01`).
+- **When a rule changes**, the rules file is edited first and then the code. It is the same principle as "the model is the source" in EventModelling.
+- **Feature-003 refers to the rules file** instead of repeating the rules. The feature's own rules are about *when* calculation happens. The rules file is about *what* is calculated.
 
-Parametrene kunne også ligge i en YAML-fil, som motoren læser direkte. Det undgår, at regelfil og kode glider fra hinanden, men gør regelfilen sværere at læse. Jeg anbefaler Markdown med tabeller til at starte med og tests, der henviser til regel-ID'erne.
+The parameters could also live in a YAML file that the engine reads directly. That prevents the rules file and the code from drifting apart, but makes the rules file harder to read. I recommend Markdown with tables to start with, and tests that refer to the rule IDs.
 
-### Model for algoritmen
+### Model for the algorithm
 
-Motoren kører i otte trin. Trin 1–3 er CMD-02 "Plan blocks and weeks", og trin 4–8 er CMD-01 "Calculate workouts".
+The engine runs in eight steps. Steps 1–3 are CMD-02 "Plan blocks and weeks", and steps 4–8 are CMD-01 "Calculate workouts".
 
-**Input:** primært mål (distance og dato), testløb, Plan start, zoner (LT-pace og LT-puls), ugentlig distance, tilgængelige dage med fokus og skadestatus (ny, se punkt 4).
+**Input:** primary goal (distance and date), test races, Plan start, zones (LT pace and LT heart rate), weekly distance, available days with focus, and injury status (new, see point 4).
 
-#### Trin 1: Horisont
-- Antal uger = fra Plan start til og med målugen. Mindst 4 uger (findes allerede).
+#### Step 1: Horizon
+- Number of weeks = from Plan start up to and including the goal week. At least 4 weeks (already exists).
 
-#### Trin 2: Faser og blokke
-- Planen deles i **blokke på 4 uger: 3 belastningsuger og 1 deload-uge** *(5k-2026: uge 1–4, 5–8, 9–12)*.
-- Blokkene tælles **baglæns fra målugen**. Sidste blok er altid **skarpning** og slutter med **race-ugen**, som erstatter blokkens deload.
-- Blokkene før er **generel fase**. Overskydende uger (antal uger, der ikke går op i 4) lægges forrest som **indkøring** uden deload.
-- Skadestatus "Returning" eller en atlet over 45 år giver blokke på **3 uger (2 + 1)**. Paradigmet siger deload hver 3.–4. uge.
-- **"Run longer"** har ingen skarpning og ingen race-uge. Alle blokke er generelle.
+#### Step 2: Phases and blocks
+- The plan is divided into **blocks of 4 weeks: 3 load weeks and 1 deload week** *(5k-2026: weeks 1–4, 5–8, 9–12)*.
+- The blocks are counted **backwards from the goal week**. The last block is always **sharpening** and ends with the **race week**, which replaces the block's deload.
+- The blocks before are the **general phase**. Surplus weeks (the number of weeks not divisible by 4) are placed at the front as **run-in** without deload.
+- Injury status "Returning" or an athlete over 45 gives blocks of **3 weeks (2 + 1)**. The paradigm says deload every 3rd–4th week.
+- **"Run longer"** has no sharpening and no race week. All blocks are general.
 
-> **Beslutning:** Paradigmet siger, at den racespecifikke fase er 6–8 uger. 5k-2026 har kun 4 uger (blok 3). Skal skarpningen være 1 blok (som 5k-2026) eller 2 blokke (som paradigmet), når planen er 12 uger eller længere?
+> **Decision:** The paradigm says the race-specific phase is 6–8 weeks. 5k-2026 has only 4 weeks (block 3). Should sharpening be 1 block (as in 5k-2026) or 2 blocks (as in the paradigm) when the plan is 12 weeks or longer?
 
-#### Trin 3: Ugevolumen
-Volumen tæller ikke morgenløb (allerede besluttet).
+#### Step 3: Weekly volume
+Volume does not count morning runs (already decided).
 
-| Regel | Forslag | 5k-2026 |
+| Rule | Proposal | 5k-2026 |
 |---|---|---|
-| Startvolumen | Ugentlig distance fra profilen | 31 km |
-| Stigning pr. belastningsuge | højst +10 %; konservativ profil højst +7 % | +8 til +11 % |
-| Deload-uge | −20 % af ugen før | −14 til −24 % |
-| Efter deload | Samme volumen som sidste belastningsuge | 35 → 35, 42 → 39 |
-| Loft | Startvolumen × 1,4, og højst distancens loft (se tabel) | 31 → 43 (× 1,39) |
-| Race-uge | 75 % af højeste uge | 32 af 43 |
-| "Run longer" | Samme stigning, loft × 1,4, ingen race-uge | – |
+| Start volume | Weekly distance from the profile | 31 km |
+| Increase per load week | at most +10 %; conservative profile at most +7 % | +8 to +11 % |
+| Deload week | −20 % of the week before | −14 to −24 % |
+| After deload | Same volume as the last load week | 35 → 35, 42 → 39 |
+| Ceiling | Start volume × 1.4, and at most the distance's ceiling (see table) | 31 → 43 (× 1.39) |
+| Race week | 75 % of the highest week | 32 of 43 |
+| "Run longer" | Same increase, ceiling × 1.4, no race week | – |
 
-Distancens loft er en parametertabel i regelfilen (5 km, 10 km, halvmaraton) med tal, du skal sætte.
+The distance's ceiling is a parameter table in the rules file (5 km, 10 km, half marathon) with numbers you need to set.
 
-#### Trin 4: Ugens dage
-- Ugedagenes fokus kommer fra profilen (Feature-002 CMD-03): Speed, Threshold/Tempo, Long run, Easy eller Recovery. **Motoren vælger ikke dage.** Reglen om højst to kvalitetspas, aldrig på hinanden følgende dage, er allerede håndhævet i Feature-002.
-- Testløb og målløb tager pladsen for kvalitetspasset (findes allerede).
+#### Step 4: The days of the week
+- The focus of the weekdays comes from the profile (Feature-002 CMD-03): Speed, Threshold/Tempo, Long run, Easy or Recovery. **The engine does not choose days.** The rule of at most two quality workouts, never on consecutive days, is already enforced in Feature-002.
+- Test races and goal races take the place of the quality workout (already exists).
 
-#### Trin 5: Ugevolumen fordelt på dagene
-1. **Long run** = 25–30 % af ugevolumen *(5k-2026: 23 % → 28 %)*. Den stiger højst 1 km pr. belastningsuge og har et loft pr. distance (parameter). I deload-ugen er den kortere.
-2. **Kvalitetspas** får den distance, den valgte variant giver, inklusive opvarmning og nedløb (trin 7).
-3. **Easy-dage** deler resten ligeligt, med et minimum (f.eks. 3 km). Er resten for lille, skæres long run og easy-dagene ned, og kvalitetspasset bliver beskyttet (paradigmet).
-4. **Recovery-dage** er hvile eller et valgfrit morgenløb, som ikke tæller med.
+#### Step 5: Weekly volume distributed over the days
+1. **Long run** = 25–30 % of weekly volume *(5k-2026: 23 % → 28 %)*. It increases by at most 1 km per load week and has a ceiling per distance (parameter). In the deload week it is shorter.
+2. **Quality workouts** get the distance the chosen variant gives, including warm-up and cool-down (step 7).
+3. **Easy days** share the rest equally, with a minimum (e.g. 3 km). If the rest is too small, the long run and the easy days are cut, and the quality workout is protected (the paradigm).
+4. **Recovery days** are rest or an optional morning run, which does not count.
 
-#### Trin 6: Valg af pas
-- Hver dag får et pas af **den type, dagens fokus har**, valgt blandt definitionsfilerne (findes allerede som regel).
-- **Rotation:** Hvis der er flere definitioner af samme type, roteres de i fast rækkefølge. Threshold/Tempo-dagen har i dag tre definitioner: pyramide → tempo → 20 × 400 *(5k-2026)*.
-- **Variant ud fra ugens rolle:** Hver definitionsfil får en fast tabel, *Varianter*, med en kolonne, der siger, hvornår varianten bruges: `indkøring`, `trin 1`, `trin 2`, `trin 3`, `deload` og `race-uge`. Motoren slår op på ugens rolle. Training-Pyramid.md har allerede næsten den tabel (2-4-6-4-2 til første uge, 2-5-8-5-2 som standard, 2-5-5-2 til deload, 3 × 3′ i race-ugen). 10-20-30 progresserer fra 2 til 3 til 4 serier *(5k-2026)*.
-- **Dosering:** Er threshold-arbejdet over cirka 10 % af ugevolumen, vælges den kortere variant (Training-Pyramid.md, Dosering).
-- **Skarpning kræver flere definitioner.** Paradigmet beskriver 5 km-skarpning som "800–1200 m @5K-pace med korte jog-pauser", og 10 km som "1–2 km @10K-pace". Ingen af dem har en definitionsfil, så **motoren kan ikke bygge en racespecifik fase, før de er skrevet**. 5k-2026 klarer sig med 10-20-30 og threshold i blok 3.
+#### Step 6: Choice of workout
+- Each day gets a workout of **the type the day's focus has**, chosen among the definition files (already exists as a rule).
+- **Rotation:** If there are several definitions of the same type, they rotate in a fixed order. The Threshold/Tempo day currently has three definitions: pyramid → tempo → 20 × 400 *(5k-2026)*.
+- **Variant based on the week's role:** Each definition file gets a fixed table, *Variants*, with a column that says when the variant is used: `run-in`, `load 1`, `load 2`, `load 3`, `deload` and `race week`. The engine looks up the week's role. Training-Pyramid.md already has almost that table (2-4-6-4-2 for the first week, 2-5-8-5-2 as standard, 2-5-5-2 for deload, 3 × 3′ in the race week). 10-20-30 progresses from 2 to 3 to 4 series *(5k-2026)*.
+- **Dosage:** If the threshold work is above about 10 % of weekly volume, the shorter variant is chosen (Training-Pyramid.md, Dosage).
+- **Sharpening requires more definitions.** The paradigm describes 5 km sharpening as "800–1200 m @5K pace with short jog breaks", and 10 km as "1–2 km @10K pace". None of them has a definition file, so **the engine cannot build a race-specific phase until they are written**. 5k-2026 makes do with 10-20-30 and threshold in block 3.
 
-#### Trin 7: Opvarmning og nedløb
-Regelfilen får en fast tabel, *Indpakning*, pr. type. En definitionsfil kan sætte sin egen, som så har forrang.
+#### Step 7: Warm-up and cool-down
+The rules file gets a fixed table, *Wrapping*, per type. A definition file can set its own, which then takes precedence.
 
-| Type | Opvarmning | Strides | Nedløb |
+| Type | Warm-up | Strides | Cool-down |
 |---|---|---|---|
-| Speed | 15 min i easy-zonen | 4 × 20″ | 10 min i restitutionszonen |
-| Threshold og Tempo | 15 min i easy-zonen | – | 10 min i restitutionszonen |
-| Race og test | 15 min i easy-zonen | 4 × 20″ | 10 min i restitutionszonen |
-| Long run, Easy og Recovery | – | – | – |
+| Speed | 15 min in the easy zone | 4 × 20″ | 10 min in the recovery zone |
+| Threshold and Tempo | 15 min in the easy zone | – | 10 min in the recovery zone |
+| Race and test | 15 min in the easy zone | 4 × 20″ | 10 min in the recovery zone |
+| Long run, Easy and Recovery | – | – | – |
 
-Minutterne er forslag. 5k-2026 skriver "OP + 4×20″ strides + … + NL" uden tider.
+The minutes are proposals. 5k-2026 writes "WU + 4×20″ strides + … + CD" without times.
 
-#### Trin 8: Pace, puls og kontrol
-- Hvert trin får zone, pace og puls fra de aktuelle zoner (findes allerede).
-- **Validering til sidst:** højst +10 % pr. uge, højst to kvalitetspas, threshold ≤ 10 %, race-uge og mindst 4 uger. Bryder en uge en regel, skæres der efter prioriteten i paradigmet: morgenløb først, så søndagsvolumen, og kvalitetspas til sidst.
+#### Step 8: Pace, heart rate and check
+- Each step gets zone, pace and heart rate from the current zones (already exists).
+- **Validation at the end:** at most +10 % per week, at most two quality workouts, threshold ≤ 10 %, race week and at least 4 weeks. If a week breaks a rule, cuts are made in the priority order of the paradigm: morning runs first, then Sunday volume, and quality workouts last.
 
-### Ændringer i modellen (Feature-003)
-- **AGG-03 Training plan:** Weeks får `Phase` (generel/skarpning) og `Role` (indkøring, belastning, deload, test eller race).
-- **AGG-02 Workout:** får `Definition` (hvilken `Training-*.md`) og `Variant`, så hvert pas kan føres tilbage til sin definition.
-- **Regler:** De detaljerede regler flyttes til `Plan-regler.md`, og Feature-003 henviser dertil.
-- **De to tests, der er slået fra** ("The training plan is created when the first goal is set" og "Run longer uden racespecifik fase og taper"), slås til igen, når trin 1–8 er bygget.
+### Changes to the model (Feature-003)
+- **AGG-03 Training plan:** Weeks get `Phase` (general/sharpening) and `Role` (run-in, load, deload, test or race).
+- **AGG-02 Workout:** gets `Definition` (which `Training-*.md`) and `Variant`, so every workout can be traced back to its definition.
+- **Rules:** The detailed rules move to `Plan-rules.md`, and Feature-003 refers to it.
+- **The two tests that are switched off** ("The training plan is created when the first goal is set" and "Run longer without race-specific phase and taper") are switched on again when steps 1–8 have been built.
 
-### Rækkefølge
-1. Skriv `Plan-regler.md` og tilføj tabellen *Varianter* i definitionsfilerne.
-2. Skriv definitioner til skarpningen (5 km-racepace og 10 km-pace) og `Training-Race.md` (punkt 2).
-3. Opdatér Feature-003-modellen og generér featuren.
-4. Byg motoren. **Testen: Med 5k-2026's input skal motoren give en plan, der ligner 5k-2026.**
-
----
-
-## 2. Race-definition til testløb
-
-`Training-Race.md` med **Type: Race** dækker alle løb, hvor atleten løber så hurtigt som muligt over en valgt distance: 5 km, 10 km, halvmaraton og manuel distance.
-
-- **Standardformat:** opvarmning + 4 × 20″ strides + løbet + nedløb (som 5 km-testen).
-- **Pacing:** Forventet pace er den forudsagte tid fra Feature-006 (VDOT ud fra aktuel LT-pace). Jævn fordeling. Pace styrer første halvdel, derefter følelse.
-- **Placering:** Løbet tager pladsen for ugens kvalitetspas. Dagen før er rolig eller hvile (findes allerede som regel).
-- **Restitution:** følger tabellen i Training-Recovery.md, som allerede har 10 km og halvmaraton.
-- **Vurdering:** Resultatet giver et LT-forslag (Feature-007).
-
-`Training-5KTest.md` kan enten blive en variant i `Training-Race.md` eller blive liggende som den er. Mile-testen er type "Speed (test)" og ligger på speed-dagen, så den bør blive som den er.
+### Order
+1. Write `Plan-rules.md` and add the *Variants* table to the definition files.
+2. Write definitions for sharpening (5 km race pace and 10 km pace) and `Training-Race.md` (point 2).
+3. Update the Feature-003 model and generate the feature.
+4. Build the engine. **The test: With 5k-2026's input, the engine must give a plan that resembles 5k-2026.**
 
 ---
 
-## 3. Race result: Garmin eller manuelt (Feature-007)
+## 2. Race definition for test races
 
-**VIEW-01 "Race result" får to veje til samme Event:**
+`Training-Race.md` with **Type: Race** covers all races where the athlete runs as fast as possible over a chosen distance: 5 km, 10 km, half marathon and a manual distance.
 
-| Command | Felter | Fører til |
+- **Standard format:** warm-up + 4 × 20″ strides + the race + cool-down (as in the 5 km test).
+- **Pacing:** Expected pace is the predicted time from Feature-006 (VDOT based on the current LT pace). Even distribution. Pace controls the first half, then feel.
+- **Placement:** The race takes the place of the week's quality workout. The day before is easy or rest (already exists as a rule).
+- **Recovery:** follows the table in Training-Recovery.md, which already has 10 km and half marathon.
+- **Assessment:** The result gives an LT proposal (Feature-007).
+
+`Training-5KTest.md` can either become a variant in `Training-Race.md` or stay as it is. The mile test is of type "Speed (test)" and is on the speed day, so it should stay as it is.
+
+---
+
+## 3. Race result: Garmin or manual (Feature-007)
+
+**VIEW-01 "Race result" gets two paths to the same Event:**
+
+| Command | Fields | Leads to |
 |---|---|---|
-| CMD-01 "Record race result" (manuelt) | Distance og Finishing time | AGG-01 Race → EVT-01 "Race result recorded" |
-| CMD-05 "Record race result from Garmin activity" (ny) | Garmin activity | EXT-01 "Garmin Connect" → AGG-01 Race (distance, tid og gennemsnitspuls fra aktiviteten) → EVT-01 |
+| CMD-01 "Record race result" (manual) | Distance and Finishing time | AGG-01 Race → EVT-01 "Race result recorded" |
+| CMD-05 "Record race result from Garmin activity" (new) | Garmin activity | EXT-01 "Garmin Connect" → AGG-01 Race (distance, time and average heart rate from the activity) → EVT-01 |
 
-Garmin-listen er den samme som i Feature-004: løb fra de seneste 7 dage.
+The Garmin list is the same as in Feature-004: runs from the last 7 days.
 
-**Konsekvens, du skal være klar over:** Uden gennemsnitspuls kan der ikke foreslås en ny LT-puls. Et manuelt resultat giver derfor kun en ny LT-pace, og LT-pulsen bliver som den er. Det er sådan, det allerede virker for 5 km og mile. Kun et 10 km- eller halvmaratonresultat fra Garmin kan give en ny LT-puls.
+**Consequence you need to be aware of:** Without average heart rate, a new LT heart rate cannot be proposed. A manual result therefore gives only a new LT pace, and the LT heart rate stays as it is. That is how it already works for 5 km and the mile. Only a 10 km or half marathon result from Garmin can give a new LT heart rate.
 
-**VIEW-02 "LT proposal"** skal også vise threshold-pas, der er gennemført med en Garmin-aktivitet (Feature-004 AGG-03). I dag viser den kun dem, der er tastet manuelt.
+**VIEW-02 "LT proposal"** must also show threshold workouts completed with a Garmin activity (Feature-004 AGG-03). Today it shows only those entered manually.
 
 ---
 
-## 4. Ny feature: Feature-009 "Manage injury status"
+## 4. New feature: Feature-009 "Manage injury status"
 
 **Bounded context:** Athlete Profile
 
-**Purpose:** Atleten angiver sin skadestatus, så træningsplanen straks tilpasses, og en skade ikke forværres af en plan, der er bygget til fuld form.
+**Purpose:** The athlete states their injury status, so the training plan is adjusted immediately and an injury is not made worse by a plan built for full fitness.
 
-### Elementer og flow
+### Elements and flow
 
-| ID | Type | Name | Beskrivelse |
+| ID | Type | Name | Description |
 |---|---|---|---|
-| VIEW-01 | UI View | Athlete running profile | Viser skadestatus, siden hvornår og en note. Actor: Athlete |
-| CMD-01 | Command | Set injury status | Felter: Status, Note |
-| AGG-01 | Aggregate | Athlete | Felter: Injury status, Since, Note |
-| EVT-01 | Event | Injury status set | Stimulus til Feature-003 SVC-01 (ny EVT-12) |
+| VIEW-01 | UI View | Athlete running profile | Shows injury status, since when and a note. Actor: Athlete |
+| CMD-01 | Command | Set injury status | Fields: Status, Note |
+| AGG-01 | Aggregate | Athlete | Fields: Injury status, Since, Note |
+| EVT-01 | Event | Injury status set | Stimulus to Feature-003 SVC-01 (new EVT-12) |
 
-Flow: VIEW-01 → CMD-01 → AGG-01 → EVT-01. I Feature-003 bliver EVT-01 en ny stimulus (EVT-12 "Injury status set") til SVC-01 "Training plan engine".
+Flow: VIEW-01 → CMD-01 → AGG-01 → EVT-01. In Feature-003, EVT-01 becomes a new stimulus (EVT-12 "Injury status set") to SVC-01 "Training plan engine".
 
-### Regler
+### Rules
 
-| Status | Betydning for planen |
+| Status | Meaning for the plan |
 |---|---|
-| **Healthy** | Fuld plan. |
-| **Niggle** (føling) | Speed-pas (Z5) bliver til rolige løb. Threshold og tempo bruger den korteste variant. Long run og ugevolumen stiger ikke. |
-| **Returning** (genoptræning) | Første uge kun rolige løb og recovery. Volumen starter ved 60 % af ugen før skaden og stiger højst 10 % pr. uge. Threshold og tempo vender tilbage før speed. Blokke på 3 uger. |
-| **Injured** | Intet løb. Alle pas bliver hvile, indtil status ændres. |
+| **Healthy** | Full plan. |
+| **Niggle** | Speed workouts (Z5) become easy runs. Threshold and tempo use the shortest variant. Long run and weekly volume do not increase. |
+| **Returning** (rebuilding) | First week only easy runs and recovery. Volume starts at 60 % of the week before the injury and increases by at most 10 % per week. Threshold and tempo return before speed. Blocks of 3 weeks. |
+| **Injured** | No running. All workouts become rest until the status changes. |
 
-Desuden:
-- **Undtagelsen i Feature-003:** En ændring af skadestatus genberegner planen **fra i dag**, ikke fra næste mandag. Gennemførte pas ændres aldrig.
-- **Since** sættes, når status ændres, og bruges til at beregne genoptræningen.
-- Er atleten *Injured* eller *Returning*, så målet ikke længere er realistisk, viser Goals (Feature-006) en advarsel. Målet flyttes ikke automatisk.
+In addition:
+- **The exception in Feature-003:** A change of injury status recalculates the plan **from today**, not from next Monday. Completed workouts are never changed.
+- **Since** is set when the status changes and is used to calculate the rebuilding.
+- If the athlete is *Injured* or *Returning* so that the goal is no longer realistic, Goals (Feature-006) shows a warning. The goal is not moved automatically.
 
-### Gherkin-scenarier (udkast)
+### Gherkin scenarios (draft)
 ```gherkin
 Scenario: The athlete reports a niggle
   Given the athlete's injury status is "Healthy"
@@ -188,93 +188,93 @@ Scenario: Completed workouts are kept
   Then today's completed workout is not changed
 ```
 
-### Åbne spørgsmål
-1. Skal *Injured* udsætte eller fjerne målet, eller kun advare?
-2. Hvor længe varer genoptræningen, før status automatisk bliver *Healthy*, eller skal atleten altid selv ændre den?
-3. Skal skadestatus kunne foreslås ud fra Garmin-data (f.eks. stigende puls ved samme pace)? Det er "flag tidlige tegn på overbelastning" fra CLAUDE.md.
+### Open questions
+1. Should *Injured* postpone or remove the goal, or only warn?
+2. How long does rebuilding last before the status automatically becomes *Healthy*, or should the athlete always change it themselves?
+3. Should injury status be proposable from Garmin data (e.g. rising heart rate at the same pace)? That is "flag early signs of overload" from CLAUDE.md.
 
 ---
 
-## 5. Felter på atleten (Feature-001 og 002)
+## 5. Fields on the athlete (Feature-001 and 002)
 
-Besluttet svar på Feature-001's spørgsmål 2 skal rettes. Det bliver:
+The decided answer to Feature-001's question 2 must be corrected. It becomes:
 
-| Hvor | Beholdes | Fjernes |
+| Where | Kept | Removed |
 |---|---|---|
-| **Athlete** (Feature-001) | Name, Gender, Birthdate, Height, Weight | PR'er, træningsår, skader (afløses af skadestatus i Feature-009) |
-| **Running profile** (Feature-002) | LT HR, LT pace, LT1, Max HR, Weekly distance, Available days | Hvilepuls, VO₂max, tid pr. ugedag, udstyr, adgang til løbebane |
+| **Athlete** (Feature-001) | Name, Gender, Birthdate, Height, Weight | PRs, training years, injuries (replaced by injury status in Feature-009) |
+| **Running profile** (Feature-002) | LT HR, LT pace, LT1, Max HR, Weekly distance, Available days | Resting heart rate, VO₂max, time per weekday, equipment, access to a running track |
 
-> **Beslutning:** Højde og vægt bruges ikke af nogen regel. Skal de også fjernes?
+> **Decision:** Height and weight are not used by any rule. Should they also be removed?
 
 ---
 
-## 8. Valgene i Running Coach' README, der ikke er i modellen
+## 8. The choices in Running Coach's README that are not in the model
 
-README'en har 36 valg, som featurene ikke siger noget om. De falder i fire grupper:
-- **Regel:** Forretningsregler, som hører hjemme i modellen.
-- **Midlertidig:** Forsvinder, når plan-motoren er bygget.
-- **Teknisk:** Implementeringsdetaljer, som bliver i README'en.
-- **Beslut:** Kræver en beslutning fra dig.
+The README has 36 choices that the features say nothing about. They fall into four groups:
+- **Rule:** Business rules that belong in the model.
+- **Temporary:** Disappear when the plan engine has been built.
+- **Technical:** Implementation details that stay in the README.
+- **Decide:** Require a decision from you.
 
-### Feature-008 og Feature-004 (Garmin)
+### Feature-008 and Feature-004 (Garmin)
 
-| # | Valg | Gruppe |
+| # | Choice | Group |
 |---|---|---|
-| G1 | Kan Garmin ikke nås, når nøglen tjekkes, giver det EVT-03 "Garmin connection failed", og nøglen kasseres. | Regel |
-| G2 | En ny nøgle, Garmin afviser, kasseres, og den tidligere forbundne bruges stadig. En ny, Garmin accepterer, afløser den gamle. | Regel |
-| G3 | Efter udløbsdatoen viser Garmin-listen "Connect Garmin again" uden at kalde Garmin. Afviser Garmin nøglen senere, gemmes intet Event. | Regel |
-| G4 | Kan Garmin ikke nås fra listen eller CMD-03, siger listen det. Atleten kan stadig gennemføre passet uden Garmin. | Regel |
-| G5 | "De seneste 7 dage" er i dag og de 6 dage før, efter lokal starttid. Kun Garmins løbetyper tæller. | Regel |
-| G6 | CMD-03 til et pas, der allerede er gennemført, afvises. En Garmin-aktivitet kan kun vælges til ét pas. | Regel |
-| G7 | Felterne fra Garmin: Effort (RPE 1–10), Feel (5 niveauer), Compliance i %, LT fra aktiviteten og intervaltyperne. | Regel |
-| G8 | Nøglen er synlige ASCII-tegn uden mellemrum, højst 1024 tegn. Udløbsdatoen må ikke være passeret. | Regel |
-| G9 | LT-forslaget viser kun tastede threshold-pas, ikke dem fra Garmin. | Løses i punkt 3 |
+| G1 | If Garmin cannot be reached when the key is checked, this gives EVT-03 "Garmin connection failed", and the key is discarded. | Rule |
+| G2 | A new key that Garmin rejects is discarded, and the previously connected one is still used. A new one that Garmin accepts replaces the old one. | Rule |
+| G3 | After the expiry date, the Garmin list shows "Connect Garmin again" without calling Garmin. If Garmin rejects the key later, no Event is stored. | Rule |
+| G4 | If Garmin cannot be reached from the list or CMD-03, the list says so. The athlete can still complete the workout without Garmin. | Rule |
+| G5 | "The last 7 days" are today and the 6 days before, by local start time. Only Garmin's running types count. | Rule |
+| G6 | CMD-03 for a workout that is already completed is rejected. A Garmin activity can be chosen for only one workout. | Rule |
+| G7 | The fields from Garmin: Effort (RPE 1–10), Feel (5 levels), Compliance in %, LT from the activity and the interval types. | Rule |
+| G8 | The key is visible ASCII characters without spaces, at most 1024 characters. The expiry date must not have passed. | Rule |
+| G9 | The LT proposal shows only entered threshold workouts, not those from Garmin. | Solved in point 3 |
 
-### Feature-003 (træningsplan)
+### Feature-003 (training plan)
 
-| # | Valg | Gruppe |
+| # | Choice | Group |
 |---|---|---|
-| P1 | Motoren regner altid ud fra den importerede 5k-2026. | Midlertidig |
-| P2 | Stimuli læses i atletens streams. `GET /api/training-plan` lader motoren reagere, før planen vises. | Teknisk |
-| P3 | Fra næste mandag: dage før og dage med et gennemført pas beholder deres pas. Uger før beholder Volume og Label. | Regel |
-| P4 | Trinenes zone udledes af midten af pace eller puls, fordi de importerede trin ikke har en zone. | Midlertidig |
-| P5 | Ved nye zoner beholder et trin sin placering i zonen. Pulstal, der er zonegrænser, følger med. Andre pulstal beholder deres procent af LT-puls. | Regel |
-| P6 | Summary, Note, Splits, Target time og Garmin note følger de nye tal. Control rules ændres ikke. | Regel |
-| P7 | Testløb bygges efter deres definition. 10 km og halvmaraton placeres ikke. Et testløb tager kvalitetspassets plads, og dagen før er kun roligt løb eller morgenløb. | Regel, løses af punkt 2 |
-| P8 | Restitution efter testløb: et kvalitetspas før første tilladte dag bliver til ugens første rolige løb. | Regel |
-| P9 | Kun 5k-2026's eget løb kan reelt være det primære mål. | Midlertidig |
-| P10 | Blokke, deload og race-uge er den importerede plans. Label følger testløbet. | Midlertidig |
-| P11 | Pas, som motoren placerer, får et fast ID ud fra plan, dag, type og titel. | Teknisk |
-| P12 | Appen viser den plan, der senest blev opdateret (én atlet). | Teknisk |
+| P1 | The engine always calculates from the imported 5k-2026. | Temporary |
+| P2 | Stimuli are read in the athlete's streams. `GET /api/training-plan` lets the engine react before the plan is shown. | Technical |
+| P3 | From next Monday: days before and days with a completed workout keep their workout. Weeks before keep Volume and Label. | Rule |
+| P4 | The steps' zone is derived from the middle of the pace or heart rate, because the imported steps have no zone. | Temporary |
+| P5 | With new zones, a step keeps its position in the zone. Heart rate values that are zone boundaries follow along. Other heart rate values keep their percentage of LT heart rate. | Rule |
+| P6 | Summary, Note, Splits, Target time and Garmin note follow the new numbers. Control rules are not changed. | Rule |
+| P7 | Test races are built according to their definition. 10 km and half marathon are not placed. A test race takes the quality workout's place, and the day before is only an easy run or a morning run. | Rule, solved by point 2 |
+| P8 | Recovery after a test race: a quality workout before the first allowed day becomes the week's first easy run. | Rule |
+| P9 | Only 5k-2026's own race can really be the primary goal. | Temporary |
+| P10 | Blocks, deload and race week are the imported plan's. Label follows the test race. | Temporary |
+| P11 | Workouts that the engine places get a fixed ID based on plan, day, type and title. | Technical |
+| P12 | The app shows the plan that was most recently updated (one athlete). | Technical |
 
-### Feature-006 (mål)
+### Feature-006 (goals)
 
-| # | Valg | Gruppe |
+| # | Choice | Group |
 |---|---|---|
-| M1 | Plan start sættes af det første mål: mandagen efter dagens dato. Den bevares, når målet skiftes eller fjernes. | Regel |
-| M2 | Planens længde er uger fra Plan start til og med målugen. "Mindst 4 uger" regnes som mindst 28 dage. | Regel |
-| M3 | "Run longer" har ingen distance, ingen forudsagt tid og kan ikke vælges direkte. Et nyt mål erstatter den. | Regel |
-| M4 | CMD-01 afviser ikke et nyt mål, der flytter et længere testløb ind i de sidste 8 uger. Goals viser det kun med en begrundelse. | Beslut: afvis eller advar? |
-| M5 | Der er ingen regel om, at mål og testløb skal ligge efter i dag. | Beslut |
-| M6 | Den forudsagte tid bruger LT-pacen fra de seneste zoner. | Regel |
-| M7 | Rækkefølgen af kommandoer, når Goals gemmes. | Teknisk |
+| M1 | Plan start is set by the first goal: the Monday after today's date. It is kept when the goal is changed or removed. | Rule |
+| M2 | The plan's length is the weeks from Plan start up to and including the goal week. "At least 4 weeks" is counted as at least 28 days. | Rule |
+| M3 | "Run longer" has no distance, no predicted time and cannot be chosen directly. A new goal replaces it. | Rule |
+| M4 | CMD-01 does not reject a new goal that moves a longer test race into the last 8 weeks. Goals only shows it with a reason. | Decide: reject or warn? |
+| M5 | There is no rule that goals and test races must be after today. | Decide |
+| M6 | The predicted time uses the LT pace from the latest zones. | Rule |
+| M7 | The order of commands when Goals is saved. | Technical |
 
-### Feature-007 (LT efter løb)
+### Feature-007 (LT after race)
 
-| # | Valg | Gruppe |
+| # | Choice | Group |
 |---|---|---|
-| L1 | Et løb er et testløb eller det primære mål. "Run longer" er ikke et løb. Kun løb, der er løbet og ikke har et resultat, kan få et. Et resultat kan ikke rettes. | Regel |
-| L2 | Race result ligger under Goals. Today viser en påmindelse fra dagen efter løbet. | Regel |
-| L3 | LT-puls foreslås kun fra 10 km og halvmaraton. Uden ny puls bevares den nuværende. | Regel. Ændres af punkt 3: kræver Garmin |
-| L4 | Et nyt forslag erstatter et forslag, der venter. | Regel |
-| L5 | Godkendelse afvises, hvis zonerne ikke kan beregnes ud fra den nye LT. | Regel |
-| L6 | "Threshold-aktiviteterne fra de seneste uger" er de seneste 4 uger. | Regel |
-| L7 | Finishing time og gennemsnitspuls skal være hele tal over 0. | Regel |
-| L8 | Planen genberegnes fra næste mandag efter en godkendt LT. | Regel (står delvist i modellen via stimuli) |
+| L1 | A race is a test race or the primary goal. "Run longer" is not a race. Only races that have been run and have no result can get one. A result cannot be corrected. | Rule |
+| L2 | Race result is under Goals. Today shows a reminder from the day after the race. | Rule |
+| L3 | LT heart rate is proposed only from 10 km and half marathon. Without a new heart rate, the current one is kept. | Rule. Changed by point 3: requires Garmin |
+| L4 | A new proposal replaces a proposal that is waiting. | Rule |
+| L5 | Approval is rejected if the zones cannot be calculated from the new LT. | Rule |
+| L6 | "The threshold activities of the last weeks" are the last 4 weeks. | Rule |
+| L7 | Finishing time and average heart rate must be whole numbers above 0. | Rule |
+| L8 | The plan is recalculated from next Monday after an approved LT. | Rule (partly in the model via stimuli) |
 
-**Samlet:**
-- 26 regler skal ind i modellen.
-- 5 er midlertidige og forsvinder med plan-motoren.
-- 4 er tekniske og bliver i README'en.
-- 2 kræver en beslutning (M4 og M5).
-- G9 løses af punkt 3, og P7 og L3 ændres af punkt 2 og 3.
+**In total:**
+- 26 rules must go into the model.
+- 5 are temporary and disappear with the plan engine.
+- 4 are technical and stay in the README.
+- 2 require a decision (M4 and M5).
+- G9 is solved by point 3, and P7 and L3 are changed by points 2 and 3.

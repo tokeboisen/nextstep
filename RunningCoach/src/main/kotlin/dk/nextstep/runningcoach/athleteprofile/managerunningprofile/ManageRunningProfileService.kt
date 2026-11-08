@@ -11,16 +11,16 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 /**
- * En Command er afvist, fordi data bryder en regel i Feature-002. [message] er begrundelsen, som VIEW-01 viser
- * atleten, og er derfor på engelsk.
+ * A Command is rejected because the data breaks a rule in Feature-002. [message] is the reason that VIEW-01 shows
+ * the athlete, and is therefore in English.
  */
 class InvalidRunningProfileException(message: String) : RuntimeException(message)
 
 /**
- * Body til CMD-01 "Set LT HR and LT Pace". [ltPace] er sekunder pr. km. [maxHr] er valgfri (B9). Med
- * [ltUnknown] kender atleten ikke sin LT: systemet sætter LT HR til 89 % af max HR og LT pace til 6:00, og
- * [ltHr] og [ltPace] ignoreres. Tal tages som decimaltal, så et tal, der ikke er helt, kan afvises med en
- * begrundelse.
+ * Body for CMD-01 "Set LT HR and LT Pace". [ltPace] is seconds per km. [maxHr] is optional (B9). With
+ * [ltUnknown] the athlete does not know their LT: the system sets LT HR to 89 % of max HR and LT pace to 6:00, and
+ * [ltHr] and [ltPace] are ignored. Numbers are taken as decimals, so a number that is not whole can be rejected with
+ * a reason.
  */
 data class SetLtHrAndLtPace(
     val ltHr: BigDecimal? = null,
@@ -29,18 +29,18 @@ data class SetLtHrAndLtPace(
     val ltUnknown: Boolean = false,
 )
 
-/** Body til CMD-02 "Set current weekly distance" i km. */
+/** Body for CMD-02 "Set current weekly distance" in km. */
 data class SetCurrentWeeklyDistance(val weeklyDistance: BigDecimal? = null)
 
-/** Body til CMD-03 "Set available days": de tilgængelige dage; dage, der ikke er med, er ikke tilgængelige. */
+/** Body for CMD-03 "Set available days": the available days; days that are not included are not available. */
 data class SetAvailableDays(val days: List<AvailableDayInput?>? = null)
 
 data class AvailableDayInput(val day: DayOfWeek? = null, val focus: TrainingFocus? = null, val secondarySession: Boolean = false)
 
-/** Publiceres, når EVT-02 "LT updated" er gemt, så SVC-01 "Athlete zones calculator" kan reagere. */
+/** Published when EVT-02 "LT updated" has been stored, so SVC-01 "Athlete zones calculator" can react. */
 data class LtUpdatedRecorded(val athlete: Athlete, val event: LtUpdated)
 
-/** Kommandoerne, som atleten udfører fra VIEW-01 "Athlete running profile". */
+/** The commands the athlete performs from VIEW-01 "Athlete running profile". */
 @Service
 class ManageRunningProfileService(
     private val profiles: AthleteRunningProfiles,
@@ -49,11 +49,11 @@ class ManageRunningProfileService(
 ) {
 
     /**
-     * CMD-01 "Set LT HR and LT Pace": AGG-01 Athlete → EVT-02 "LT updated" (US-01). SVC-01 reagerer på EVT-02 og
-     * beregner zonerne (EVT-05).
+     * CMD-01 "Set LT HR and LT Pace": AGG-01 Athlete → EVT-02 "LT updated" (US-01). SVC-01 reacts to EVT-02 and
+     * calculates the zones (EVT-05).
      *
-     * Puls er altid et helt tal over 0 (B7), og max HR er valgfri; uden den bruges default max HR (B9). Værdier,
-     * der ikke kan give zoner efter reglerne, afvises, før noget gemmes, så EVT-02 altid følges af EVT-05.
+     * Heart rate is always a whole number above 0 (B7), and max HR is optional; without it the default max HR is used (B9).
+     * Values that cannot give zones by the rules are rejected before anything is stored, so EVT-02 is always followed by EVT-05.
      */
     fun setLtHrAndLtPace(athlete: Athlete, command: SetLtHrAndLtPace) {
         val maxHr = command.maxHr?.let { wholeNumberAboveZero(it) ?: throw invalid("Max HR must be a whole number greater than 0.") }
@@ -91,9 +91,9 @@ class ManageRunningProfileService(
     /**
      * CMD-03 "Set available days": AGG-03 Athlete → EVT-04 "Available days set" (US-03).
      *
-     * Hver tilgængelig dag har ét hovedpas med et training focus og højst ét sekundært pas (B11). Speed og
-     * Threshold/tempo afvises på dage i træk med en forklaring (resolved question 6); søndag og den følgende
-     * mandag tæller som dage i træk.
+     * Each available day has one primary workout with a training focus and at most one secondary workout (B11). Speed and
+     * Threshold/tempo are rejected on consecutive days with an explanation (resolved question 6); Sunday and the following
+     * Monday count as consecutive days.
      */
     fun setAvailableDays(athlete: Athlete, command: SetAvailableDays) {
         val input = command.days ?: throw invalid("Available days are missing.")
@@ -127,7 +127,7 @@ class ManageRunningProfileService(
     companion object {
         fun name(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
 
-        /** Navnene fra CMD-03's beskrivelse. */
+        /** The names from CMD-03's description. */
         fun name(focus: TrainingFocus): String = when (focus) {
             TrainingFocus.RECOVERY -> "Recovery"
             TrainingFocus.EASY_RUN -> "Easy run"

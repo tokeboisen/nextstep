@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.json.JsonMapper
 
-/** Event store i tabellen `events` (V1__events.sql). */
+/** Event store in the table `events` (V1__events.sql). */
 @Repository
 class JdbcEventStore(
     private val jdbcClient: JdbcClient,
@@ -39,7 +39,7 @@ class JdbcEventStore(
                     .update()
             }
         } catch (e: DuplicateKeyException) {
-            // En samtidig append nåede at skrive samme version først.
+            // A concurrent append managed to write the same version first.
             throw WrongExpectedVersionException(streamId, expectedVersion, null)
         }
         return version
@@ -111,7 +111,7 @@ class JdbcEventStore(
             .optional()
             .orElse(null)
 
-    /** Første (ASC) eller seneste (DESC) Event i streamen. [order] er en konstant her i klassen, aldrig input. */
+    /** The first (ASC) or latest (DESC) Event in the stream. [order] is a constant here in the class, never input. */
     private fun endOfStream(streamId: String, order: String): RecordedEvent? =
         jdbcClient.sql(
             """

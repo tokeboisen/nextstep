@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 37
+version: 38
 status: draft
 created: '2026-10-27'
 use_case:
@@ -280,7 +280,7 @@ open_questions:
       HR and can be overwritten when measured.
   - topic: Recovery days
     question: >-
-      No session type has the focus Recovery, and the current training plan has rest days ("Hvile") and
+      No session type has the focus Recovery, and the current training plan has rest days ("Rest") and
       optional morning runs in the recovery zone. What does a Recovery day contain?
     status: resolved
     applies_to:
@@ -290,14 +290,14 @@ open_questions:
       (Type: Recovery).
   - topic: The secondary session
     question: >-
-      Is the secondary easy run the optional morning run of the current training plan ("Morgenløb (valgfrit)"),
+      Is the secondary easy run the optional morning run of the current training plan ("Morning run (optional)"),
       which is left out of the week's running time and cut first when the athlete is tired?
     status: resolved
     applies_to:
       - CMD-03
     resolution: >-
       The secondary session is defined by a short distance in the easy zone (Training-EasyRun.md, variant
-      "Sekundært pas"). It can be a morning run.
+      "Secondary workout"). It can be a morning run.
   - topic: Quality days in a row
     question: >-
       A week has at most two quality workouts, never on consecutive days. Should CMD-03 reject or warn

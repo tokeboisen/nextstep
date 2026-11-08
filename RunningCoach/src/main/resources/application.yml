@@ -2,7 +2,7 @@ spring:
   application:
     name: running-coach
   datasource:
-    # Standardværdierne passer til docker-compose.yml og bruges kun lokalt.
+    # The default values match docker-compose.yml and are only used locally.
     url: ${RUNNINGCOACH_DB_URL:jdbc:postgresql://localhost:5432/runningcoach}
     username: ${RUNNINGCOACH_DB_USERNAME:runningcoach}
     password: ${RUNNINGCOACH_DB_PASSWORD:runningcoach}
@@ -17,13 +17,13 @@ server:
 
 runningcoach:
   login:
-    # Ingen standardværdier: appen starter ikke uden hashen og nøglen.
+    # No default values: the app does not start without the hash and the key.
     password-hash: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH}
-    # Nøglen, som remember-me-cookien signeres med (mindst 32 tegn).
+    # The key the remember-me cookie is signed with (at least 32 characters).
     remember-me-key: ${RUNNINGCOACH_REMEMBER_ME_KEY}
   garmin:
-    # Feature-008: atletens Garmin Connect API key krypteres med denne nøgle (32 tilfældige bytes i base64). Ingen
-    # standardværdi: appen starter ikke uden den.
+    # Feature-008: the athlete's Garmin Connect API key is encrypted with this key (32 random bytes in base64). No
+    # default value: the app does not start without it.
     encryption-key: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY}
-    # Garmin Connect Personal API (EXT-01). Kan peges på en falsk Garmin til afprøvning.
+    # Garmin Connect Personal API (EXT-01). Can be pointed at a fake Garmin for testing.
     base-url: ${RUNNINGCOACH_GARMIN_BASE_URL:https://personal.connectapi.garmin.com}

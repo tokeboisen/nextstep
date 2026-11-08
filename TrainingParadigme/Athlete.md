@@ -1,66 +1,66 @@
-# Athlete – personlige oplysninger
+# Athlete – personal details
 
-**Denne fil indeholder atletens faste personlige oplysninger, der er relevante for træning.** LT-værdier og zoner står i Athlete-zones.md. Tomme felter udfyldes, når oplysningen er kendt.
+**This file contains the athlete's fixed personal details that are relevant for training.** LT values and zones are in Athlete-zones.md. Empty fields are filled in when the information is known.
 
 ## Person
 
-| Felt | Værdi |
+| Field | Value |
 |---|---|
-| Fødselsdato | 1978-03-23 |
-| Køn | Mand |
-| Alder | Beregnes fra fødselsdato (48 år pr. 2026-10-16) |
-| Højde | 180 |
-| Vægt | 69 kg (programstart) |
+| Date of birth | 1978-03-23 |
+| Sex | Male |
+| Age | Calculated from date of birth (48 years as of 2026-10-16) |
+| Height | 180 |
+| Weight | 69 kg (program start) |
 
-## Fysiologi (faste/langsomt skiftende værdier)
+## Physiology (fixed/slowly changing values)
 
-| Felt | Værdi | Kilde / dato |
+| Field | Value | Source / date |
 |---|---|---|
-| Maxpuls | 189 | Athlete-zones.md |
-| Hvilepuls | 46 | Garmin |
-| VO2max (Garmin-estimat) | 54 | Garmin |
+| Max HR | 189 | Athlete-zones.md |
+| Resting HR | 46 | Garmin |
+| VO2max (Garmin estimate) | 54 | Garmin |
 
-## Løbebaggrund
+## Running background
 
-| Felt | Værdi |
+| Field | Value |
 |---|---|
-| PR halvmaraton | 1:28:31 |
-| PR maraton | 3:12:10 |
+| PR half marathon | 1:28:31 |
+| PR marathon | 3:12:10 |
 | PR 10 km | |
 | PR 5 km | |
 | PR mile | |
-| Historisk max ugevolumen | ~70 km/uge |
-| Startvolumen aktuel blok | ~25 km/uge |
-| Træningsår / erfaring | 30 |
+| Historical max weekly volume | ~70 km/week |
+| Start volume, current block | ~25 km/week |
+| Training years / experience | 30 |
 
-## Skader og forhold at tage hensyn til
+## Injuries and conditions to take into account
 
-| Dato | Område | Beskrivelse | Status / hensyn i træningen |
+| Date | Area | Description | Status / consideration in training |
 |---|---|---|---|
 | | | | |
 
-## Rammer for træning
+## Training framework
 
-| Felt | Værdi |
+| Field | Value |
 |---|---|
-| Tilgængelige træningsdage | Alle 7 dage – se Ugestruktur |
-| Typisk tid pr. hverdag | |
-| Adgang til bane | |
-| Udstyr | Garmin |
-| Styrke | 2 × 20 min/uge |
+| Available training days | All 7 days – see Weekly structure |
+| Typical time per weekday | |
+| Access to a track | |
+| Equipment | Garmin |
+| Strength | 2 × 20 min/week |
 
-### Ugestruktur
+### Weekly structure
 
-| Dag | Hovedpas | Morgenjog |
+| Day | Main workout | Morning jog |
 |---|---|---|
-| Mandag | – | Optionel |
-| Tirsdag | Speed (pas af typen Speed) | Optionel |
-| Onsdag | Easy (pas af typen Easy) | – |
-| Torsdag | Threshold/tempo (pas af typen Threshold eller Tempo) | Optionel |
-| Fredag | – | Optionel |
-| Lørdag | Long run (pas af typen Long run) | – |
-| Søndag | Easy (pas af typen Easy) | – |
+| Monday | – | Optional |
+| Tuesday | Speed (workout of type Speed) | Optional |
+| Wednesday | Easy (workout of type Easy) | – |
+| Thursday | Threshold/tempo (workout of type Threshold or Tempo) | Optional |
+| Friday | – | Optional |
+| Saturday | Long run (workout of type Long run) | – |
+| Sunday | Easy (workout of type Easy) | – |
 
-## Brug
-- Alder beregnes altid fra fødselsdatoen, så den ikke skal opdateres manuelt.
-- Alder og skadeshistorik bruges ved dosering og progression (se Training-paradigme.md, Restitution og tilpasning).
+## Usage
+- Age is always calculated from the date of birth, so it does not have to be updated manually.
+- Age and injury history are used for dosing and progression (see Training-Paradigme.md, Recovery and adaptation).

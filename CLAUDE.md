@@ -1,62 +1,53 @@
 # CLAUDE.md – NextStep
 
-NextStep er Tokes løbetræningsprojekt: træningsplaner og -definitioner, som Claude bruger til at bygge planer og analysere Garmin-aktiviteter. Al kommunikation og alle filer er på dansk.
+NextStep is Toke's running-training project: training plans and definitions that Claude uses to build plans and analyse Garmin activities. Everything in this project – documentation, requirements, code, comments and user-facing text – is written in English.
 
-## Mappestruktur
-- `TrainingParadigme/` – paradigme, definitioner og atletens zoner
-  - `Training-paradigme.md` – overordnet paradigme (RunnersConnect-baseret): faser, principper, procedure for nye planer. **Læses først, når en plan bygges.**
-  - `Training-Pyramid.md` – definition af threshold-pyramiden (threshold)
-  - `Training-10-20-30.md` – definition af 10-20-30
-  - `Training-20x400.md` – definition af 20 × 400 m (threshold)
-  - `Training-Tempo.md` – definition af tempoløb (tempo)
-  - `Training-LongRun.md` – definition af long run (long run)
-  - `Training-EasyRun.md` – definition af rolige løb (easy), inkl. sekundært pas
-  - `Training-Recovery.md` – definition af recovery-dage: hvile eller valgfrit morgenløb (recovery)
-  - `Training-MileTest.md` – definition af mile-test (speed-dag, opdaterer zoner)
-  - `Training-5KTest.md` – definition af 5 km-test (race-uge)
-  - `Training-Race.md` – definition af testløb og målløb over 5 km, 10 km, halvmaraton og manuel distance (race) – *udkast*
-  - `Plan-regler.md` – præcise, nummererede regler og parametre, som plan-motoren i Running Coach (Feature-003) bygger planer efter – *udkast*
-  - `Athlete.md` – personlige oplysninger: fødselsdato, køn, PR'er, skader, rammer for træning
-  - `Athlete-zones.md` – atletens konkrete LT-værdier, puls- og pacezoner, Garmin-zoner
-- `WebApp/` – træningsprogrammer som statiske web apps
-  - `DesignSystem.md` – designsystem: tokens, typografi, komponenter, kanonisk CSS og ikon
-  - `ApplicationStructure.md` – applikationsstruktur: skærme, navigation, UX, datamodel, HTML-skelet, manifest, service worker og kerne-JS
-  - `<Programnavn>/` – ét program pr. mappe: `index.html` (single-page HTML-app) + `manifest.webmanifest`, `sw.js` og `icons/`, så det kan installeres som app (PWA)
-  - **Begge filer læses altid, før et program laves eller opdateres.**
-  - Deployment: push til `main` på github.com/tokeboisen/nextstep udgiver alle `WebApp/<Programnavn>/`-mapper til https://tokeboisen.github.io/nextstep/ (`.github/workflows/pages.yml`). Kun programmerne udgives, ikke `.md`-filerne.
-- `ProducktOwner/` – Event Model-projektet Running Coach (EventModelling-værktøjet): `project.yaml` og én mappe pr. bounded context i `contexts/` med `context.yaml`, `models/` (DSL-modeller og diagrammer) og `features/` (features genereret fra modellerne)
+## Folder structure
+- `TrainingParadigme/` – paradigm, definitions and the athlete's zones
+  - `Training-Paradigme.md` – overall paradigm (based on RunnersConnect): phases, principles, procedure for new plans. **Read first when a plan is built.**
+  - `Training-Pyramid.md` – definition of the threshold pyramid (threshold)
+  - `Training-10-20-30.md` – definition of 10-20-30
+  - `Training-20x400.md` – definition of 20 × 400 m (threshold)
+  - `Training-Tempo.md` – definition of tempo runs (tempo)
+  - `Training-LongRun.md` – definition of the long run (long run)
+  - `Training-EasyRun.md` – definition of easy runs (easy), incl. the secondary workout
+  - `Training-Recovery.md` – definition of recovery days: rest or an optional morning run (recovery)
+  - `Training-MileTest.md` – definition of the mile test (speed day, updates zones)
+  - `Training-5KTest.md` – definition of the 5 km test (race week)
+  - `Training-Race.md` – definition of test races and goal races over 5 km, 10 km, half marathon and a manual distance (race) – *draft*
+  - `Plan-rules.md` – precise, numbered rules and parameters that the plan engine in Running Coach (Feature-003) builds plans from – *draft*
+  - `Athlete.md` – personal information: date of birth, sex, PRs, injuries, training constraints
+  - `Athlete-zones.md` – the athlete's concrete LT values, heart rate and pace zones, Garmin zones
+- `ProducktOwner/` – the Event Model project Running Coach (the EventModelling tool): `project.yaml` and one folder per bounded context in `contexts/` with `context.yaml`, `models/` (DSL models and diagrams) and `features/` (features generated from the models)
+- `RunningCoach/` – the app (Kotlin, Spring Boot and PostgreSQL), written from the features in `ProducktOwner/`; the plan engine builds training plans from `TrainingParadigme/Plan-rules.md`
 
-## Kilder og prioritet
-1. `Athlete-zones.md` – aktuelle LT-værdier og konkrete zoner. Gælder altid.
-   `Athlete.md` – faste personlige oplysninger (alder beregnes fra fødselsdato).
-2. `Training-paradigme.md` – hvordan planer struktureres.
-3. Definitionsfiler (`Training-*.md`) – hvordan pastyper udføres og vurderes.
-4. Aktuelt program – konkrete pas pr. uge.
+## Sources and priority
+1. `Athlete-zones.md` – current LT values and concrete zones. Always applies.
+   `Athlete.md` – fixed personal information (age is calculated from the date of birth).
+2. `Training-Paradigme.md` – how plans are structured.
+3. Definition files (`Training-*.md`) – how workout types are performed and assessed.
+4. Current program – concrete workouts per week.
 
-## Konventioner
-- Definitionsfiler og paradigmet indeholder **ingen konkrete tal**. Niveauer angives relativt til LT-pace/LT-puls. Konkrete tal står kun i `Athlete-zones.md`, `Athlete.md` og programmet.
-- Giver en test eller threshold-pas nye LT-værdier → opdatér `Athlete-zones.md`.
-- Ændres en definition → ret kun definitionsfilen og opdatér programmet, så det følger den.
-- Nye pastyper, der går igen på tværs af programmer → ny fil `TrainingParadigme/Training-<navn>.md`.
+## Conventions
+- Definition files and the paradigm contain **no concrete numbers**. Levels are given relative to LT pace/LT heart rate. Concrete numbers appear only in `Athlete-zones.md`, `Athlete.md` and the program.
+- If a test or threshold workout gives new LT values → update `Athlete-zones.md`.
+- If a definition changes → edit only the definition file and update the program so it follows it.
+- New workout types that recur across programs → new file `TrainingParadigme/Training-<name>.md`.
 
-## Når Claude bygger en plan
-Følg proceduren i `Training-paradigme.md`. Brug pastyper fra definitionsfilerne og værdier fra `Athlete-zones.md`. Lever planen som en komplet fil med konkrete pas, pace, puls og tid.
+## When Claude builds a plan
+Follow the procedure in `Training-Paradigme.md`. Use workout types from the definition files and values from `Athlete-zones.md`. Training plans are built by the plan engine in Running Coach from `Plan-rules.md`; if a plan needs to change, change the rules or the definitions, not the plan itself.
 
-- **Leveres som web app.** Et program bygges altid som en installérbar single-page HTML-app i `WebApp/<Programnavn>/` (`index.html` + app-filer), efter byggeproceduren i `WebApp/ApplicationStructure.md` og med CSS og ikon fra `WebApp/DesignSystem.md`. Der findes ingen template.
-- **Opdatering af et program:** ret kun programindholdet (`PROGRAM` og pas-byggere); behold `PROGRAM.id`.
-- Designsystem og applikationsstruktur må ikke fraviges i et program. Skal design, UI eller UX ændres, opdateres `DesignSystem.md` / `ApplicationStructure.md` først, og eksisterende programmer bygges igen.
+- **Only defined workouts.** Quality workouts are chosen exclusively from the definition files (`TrainingParadigme/Training-*.md`). Claude must not invent workouts or use workout types without a definition file.
+- **Speed days:** only workouts of type Speed.
+- **Threshold/tempo days:** only workouts of type Threshold or Tempo.
+- **Long run days:** only workouts of type Long run.
+- **Easy days:** only workouts of type Easy.
+- **Recovery days:** only rest or workouts of type Recovery.
+- **Pace and heart rate everywhere:** every workout and every step – also in the Garmin setup – has both pace and heart rate (from `Athlete-zones.md`). The field set as the target in Garmin is marked; the other is a check.
+- The type is stated at the top of each definition file (`**Type:** …`). If no suitable workout exists, Claude proposes a new definition file for approval instead of improvising.
 
-- **Kun definerede træningspas.** Kvalitetspas vælges udelukkende fra definitionsfilerne (`TrainingParadigme/Training-*.md`). Claude må ikke selv opfinde træningspas eller bruge pastyper uden definitionsfil.
-- **Speed-dage:** kun træningspas af typen Speed.
-- **Threshold/tempo-dage:** kun træningspas af typen Threshold eller Tempo.
-- **Long run-dage:** kun træningspas af typen Long run.
-- **Easy-dage:** kun træningspas af typen Easy.
-- **Recovery-dage:** kun hvile eller pas af typen Recovery.
-- **Pace og puls overalt:** alle pas og alle trin – også i Garmin-opsætningen – har både pace og puls (fra `Athlete-zones.md`). Feltet, der sættes som mål i Garmin, markeres; det andet er kontrol.
-- Typen står øverst i hver definitionsfil (`**Type:** …`). Mangler der et egnet pas, foreslår Claude en ny definitionsfil til godkendelse i stedet for at improvisere.
-
-## Faste regler
-- Long runs under LT1; søndag er rolig aerob volumen, ikke back-to-back.
-- Ved træthed skæres morgenløb først, derefter søndagsvolumen; kvalitetspas beskyttes.
-- Styrke 2 × 20 min/uge er fast.
-- Atlet 48 år i genopbygning: konservativ progression, flag tidlige tegn på overbelastning.
+## Fixed rules
+- Long runs below LT1; Sunday is easy aerobic volume, not back-to-back.
+- When fatigued, cut morning runs first, then Sunday volume; quality workouts are protected.
+- Strength 2 × 20 min/week is fixed.
+- Athlete aged 48 and rebuilding: conservative progression, flag early signs of overload.

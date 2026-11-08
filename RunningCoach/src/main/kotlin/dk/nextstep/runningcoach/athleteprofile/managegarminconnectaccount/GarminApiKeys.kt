@@ -16,13 +16,13 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
 
 /**
- * Feature-008's regel "The key is stored encrypted and is never shown again": atletens Garmin Connect API keys i tabellen
- * `garmin_connect_keys` (V2__garmin_connect_keys.sql), krypteret med AES-256-GCM.
+ * Feature-008's rule "The key is stored encrypted and is never shown again": the athlete's Garmin Connect API keys in the
+ * table `garmin_connect_keys` (V2__garmin_connect_keys.sql), encrypted with AES-256-GCM.
  *
- * Krypteringsnøglen er 32 tilfældige bytes i base64 fra miljøvariablen RUNNINGCOACH_GARMIN_ENCRYPTION_KEY. Hver nøgle får
- * sin egen tilfældige nonce, og rækkens id og atletens brugernavn er associated data, så en krypteret nøgle ikke kan flyttes
- * til en anden række eller atlet. Nøglerne står ikke i events, fordi event store er append-only, og en afvist nøgle skal
- * kasseres; eventsene henviser til rækken med id.
+ * The encryption key is 32 random bytes in base64 from the environment variable RUNNINGCOACH_GARMIN_ENCRYPTION_KEY. Each
+ * key gets its own random nonce, and the row's id and the athlete's username are associated data, so an encrypted key cannot
+ * be moved to another row or athlete. The keys are not in events, because the event store is append-only and a rejected key
+ * must be discarded; the events refer to the row by id.
  */
 @Component
 class GarminApiKeys(
@@ -32,13 +32,13 @@ class GarminApiKeys(
     private val secretKey: SecretKey = run {
         val bytes = runCatching { Base64.getDecoder().decode(encryptionKey.trim()) }.getOrNull()
         require(bytes != null && bytes.size == KEY_BYTES) {
-            "RUNNINGCOACH_GARMIN_ENCRYPTION_KEY skal være $KEY_BYTES tilfældige bytes i base64 (44 tegn)"
+            "RUNNINGCOACH_GARMIN_ENCRYPTION_KEY must be $KEY_BYTES random bytes in base64 (44 characters)"
         }
         SecretKeySpec(bytes, "AES")
     }
     private val random = SecureRandom()
 
-    /** Krypterer og gemmer [key] for [athlete] og returnerer rækkens id, som eventsene henviser til. */
+    /** Encrypts and stores [key] for [athlete] and returns the row's id, which the events refer to. */
     fun store(athlete: Athlete, key: GarminApiKey): UUID {
         val id = UUID.randomUUID()
         jdbcClient.sql("INSERT INTO garmin_connect_keys (id, username, encrypted) VALUES (:id, :username, :encrypted)")
@@ -50,8 +50,8 @@ class GarminApiKeys(
     }
 
     /**
-     * Nøglen med [id] for [athlete], eller null, hvis den er kasseret, eller hvis den ikke kan dekrypteres (f.eks. fordi
-     * RUNNINGCOACH_GARMIN_ENCRYPTION_KEY er skiftet; så skal atleten forbinde Garmin igen).
+     * The key with [id] for [athlete], or null if it has been discarded or cannot be decrypted (e.g. because
+     * RUNNINGCOACH_GARMIN_ENCRYPTION_KEY has changed; then the athlete must connect Garmin again).
      */
     fun load(athlete: Athlete, id: UUID): GarminApiKey? {
         val encrypted = jdbcClient.sql("SELECT encrypted FROM garmin_connect_keys WHERE id = :id AND username = :username")
@@ -63,7 +63,7 @@ class GarminApiKeys(
         return decrypt(id, athlete, encrypted)
     }
 
-    /** Kasserer nøglen med [id]. */
+    /** Discards the key with [id]. */
     fun delete(id: UUID) {
         jdbcClient.sql("DELETE FROM garmin_connect_keys WHERE id = :id").param("id", id).update()
     }

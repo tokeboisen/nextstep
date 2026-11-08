@@ -1,28 +1,28 @@
 # Running Coach – app
 
-Running Coach: Kotlin, Spring Boot 4.1, Java 21 og PostgreSQL 17, med en web-app (single-page app) på engelsk, som Spring Boot serverer. Al tilstand gemmes som events i én append-only tabel (`events`), og Flyway opretter tabellen ved opstart.
+Running Coach: Kotlin, Spring Boot 4.1, Java 21 and PostgreSQL 17, with a web app (single-page app) in English that Spring Boot serves. All state is stored as events in a single append-only table (`events`), and Flyway creates the table at startup.
 
-Koden skrives efter features i `../ProducktOwner/features/`. Dette slice dækker:
+The code is written from the features in `../ProducktOwner/features/`. This slice covers:
 
-- **Feature-004 "Complete workout"**: VIEW-01/VIEW-03 "Training plan" med filtrene Today, Week og Workout; CMD-01 "Mark workout completed" → EVT-02 "Workout completed"; CMD-03 "Complete with Garmin activity" → EXT-01 "Garmin Connect" → AGG-03 Completed activity (felterne fra Garmin, B15) → EVT-04 "Workout completed with Garmin activity" med Garmin-listen (atletens løb fra de seneste 7 dage, der ikke er valgt) og VIEW-04 "Completed activity"; CMD-02 "Undo workout completion" → EVT-03 "Workout completion undone"; VIEW-05 "Manual complete workout" → CMD-04 "Set completed activity details" → AGG-04 Completed activity (Duration, Distance) → EVT-05 "Workout completed manually"; VIEW-06 viser den gemte Completed activity. Completion gemmes på serveren og hører til workoutens ID (B1, B2).
-- **Feature-001 "Create new athlete"**: static login med én foruddefineret bruger, `toke@loenbro.dk`. Create user er slået fra. Atleten logger ind på en login-side og forbliver logget ind med en cookie (B3).
-- **Feature-003 "Calculate training plan"** (version 31): AGG-03 Training plan og AGG-02 Workout. Findes der ingen training plan ved opstart, importeres det nuværende program 5k-2026 (`src/main/resources/seed/training-plan-5k-2026.json`) som EVT-02 "Training plan updated" for den foruddefinerede atlet. SVC-01 "Training plan engine" reagerer på stimuli fra Feature-002 og Feature-006 og udfører CMD-02 "Plan blocks and weeks" og CMD-01 "Calculate workouts" → EVT-02. Er det primære mål 5k-2026's eget løb (5 km lørdag 23. januar 2027), eller har atleten intet mål, genberegnes den importerede plan som før (resolved question 9). Ellers, og når atleten sætter sit første mål uden en plan, bygges planen fra bunden efter `../TrainingParadigme/Plan-regler.md` (resolved question 11): blokke og uger (`PlanWeeks`), dage, løb og restitution og fordeling af volumen (`BuildTrainingPlan`) og pas efter definitionsfilerne (`Sessions`). Hver plan kontrolleres mod paradigmet med tjekkene K-01 til K-27 (`ParadigmChecks`) og gemmes med en kvalitetsrapport, som fanen Plan viser under ugen. Parametrene står i `PlanRules`.
-- **Feature-002 "Manage athlete running profile"**: VIEW-01 "Athlete running profile" (fanen "Profile") med CMD-01 "Set LT HR and LT Pace" → EVT-02 "LT updated", CMD-02 "Set current weekly distance" → EVT-03 "Weekly distance set" og CMD-03 "Set available days" → EVT-04 "Available days set". SVC-01 "Athlete zones calculator" reagerer på EVT-02 og udfører CMD-04 "Calculate athlete zones" → EVT-05 "Athlete zones calculated" med puls- og pacezoner og Garmin-zonerne. Har atleten ingen running profile ved opstart, gemmes startværdierne fra Feature-001: LT HR 169, LT pace 4:29/km, max HR 189 og 25 km om ugen.
+- **Feature-004 "Complete workout"**: VIEW-01/VIEW-03 "Training plan" with the filters Today, Week and Workout; CMD-01 "Mark workout completed" → EVT-02 "Workout completed"; CMD-03 "Complete with Garmin activity" → EXT-01 "Garmin Connect" → AGG-03 Completed activity (the fields from Garmin, B15) → EVT-04 "Workout completed with Garmin activity" with the Garmin list (the athlete's runs from the last 7 days that have not been chosen) and VIEW-04 "Completed activity"; CMD-02 "Undo workout completion" → EVT-03 "Workout completion undone"; VIEW-05 "Manual complete workout" → CMD-04 "Set completed activity details" → AGG-04 Completed activity (Duration, Distance) → EVT-05 "Workout completed manually"; VIEW-06 shows the stored Completed activity. Completion is stored on the server and belongs to the workout's ID (B1, B2).
+- **Feature-001 "Create new athlete"**: static login with one predefined user, `toke@loenbro.dk`. Create user is switched off. The athlete logs in on a login page and stays logged in with a cookie (B3).
+- **Feature-003 "Calculate training plan"** (version 32): AGG-03 Training plan and AGG-02 Workout. SVC-01 "Training plan engine" reacts to stimuli from Feature-002 and Feature-006 and always builds the training plan from scratch according to `../TrainingParadigme/Plan-rules.md` (CMD-02 "Plan blocks and weeks" and CMD-01 "Calculate workouts" → EVT-02): blocks and weeks (`PlanWeeks`), days, runs, recovery and distribution of volume (`BuildTrainingPlan`) and workouts according to the definition files (`Sessions`). Each plan is checked against the paradigm with the checks K-01 to K-27 (`ParadigmChecks`) and stored with a quality report, which the Plan tab shows below the week. The parameters are in `PlanRules`. A training plan requires a primary goal, LT, available days and weekly distance; until then `GET /api/training-plan` answers 204, and Today shows what is missing (`GET /api/training-plan/missing`). The former 5 km program (5k-2026) has been removed from the solution; plans from before version 31 that are still in the event store are not used.
+- **Feature-002 "Manage athlete running profile"**: VIEW-01 "Athlete running profile" (the "Profile" tab) with CMD-01 "Set LT HR and LT Pace" → EVT-02 "LT updated", CMD-02 "Set current weekly distance" → EVT-03 "Weekly distance set" and CMD-03 "Set available days" → EVT-04 "Available days set". SVC-01 "Athlete zones calculator" reacts to EVT-02 and executes CMD-04 "Calculate athlete zones" → EVT-05 "Athlete zones calculated" with heart rate and pace zones and the Garmin zones. If the athlete has no running profile at startup, the start values from Feature-001 are stored: LT HR 169, LT pace 4:29/km, max HR 189 and 25 km per week.
 
-- **Feature-006 "Manage goals"**: VIEW-01 "Goals" (fanen "Goals") med CMD-01 "Set primary goal" → EVT-02 "Primary goal set", CMD-02 "Plan test races" → EVT-03 "Test races planned" og CMD-03 "Remove primary goal" → EVT-04 "Primary goal removed". SVC-01 "Set default goal" reagerer på EVT-04 og udfører CMD-04 "Set primary goal" → EVT-05 "Primary goal set" med standardmålet "Run longer" på samme dato. VIEW-01 viser målet, testløbene i datoorden med ugerne imellem og til målet, planens længde i uger og target time ved siden af den forudsagte tid ud fra den aktuelle LT pace (VDOT-formlen fra Feature-007, B12).
+- **Feature-006 "Manage goals"**: VIEW-01 "Goals" (the "Goals" tab) with CMD-01 "Set primary goal" → EVT-02 "Primary goal set", CMD-02 "Plan test races" → EVT-03 "Test races planned" and CMD-03 "Remove primary goal" → EVT-04 "Primary goal removed". SVC-01 "Set default goal" reacts to EVT-04 and executes CMD-04 "Set primary goal" → EVT-05 "Primary goal set" with the default goal "Run longer" on the same date. VIEW-01 shows the goal, the test races in date order with the weeks between them and to the goal, the plan's length in weeks and the target time next to the predicted time based on the current LT pace (the VDOT formula from Feature-007, B12).
 
-- **Feature-007 "Approve LT after race"**: VIEW-01 "Race result" (`#/race-result`) med CMD-01 "Record race result" → AGG-01 Race → EVT-01 "Race result recorded". SVC-01 "LT estimator" reagerer på EVT-01 og udfører CMD-02 "Estimate LT" → AGG-02 Athlete → EVT-02 "LT proposed" med LT pace fra Jack Daniels' VDOT og LT HR fra 10 km (average HR) eller half marathon (average HR / 0,96), rundet til hele sekunder og hele slag. EVT-02 fører til VIEW-02 "LT proposal" (`#/lt-proposal`), hvor atleten udfører CMD-03 "Approve LT" → AGG-03 Athlete → EVT-03 "LT approved" eller CMD-04 "Reject LT" → EVT-04 "LT rejected". EVT-03 er stimulussen EVT-07 i Feature-002: Feature-002 SVC-01 beregner zonerne (EVT-05), og Feature-002 VIEW-01 og Feature-006's forudsagte tid følger den godkendte LT.
+- **Feature-007 "Approve LT after race"**: VIEW-01 "Race result" (`#/race-result`) with CMD-01 "Record race result" → AGG-01 Race → EVT-01 "Race result recorded". SVC-01 "LT estimator" reacts to EVT-01 and executes CMD-02 "Estimate LT" → AGG-02 Athlete → EVT-02 "LT proposed" with LT pace from Jack Daniels' VDOT and LT HR from 10 km (average HR) or half marathon (average HR / 0.96), rounded to whole seconds and whole beats. EVT-02 leads to VIEW-02 "LT proposal" (`#/lt-proposal`), where the athlete executes CMD-03 "Approve LT" → AGG-03 Athlete → EVT-03 "LT approved" or CMD-04 "Reject LT" → EVT-04 "LT rejected". EVT-03 is the stimulus EVT-07 in Feature-002: Feature-002 SVC-01 calculates the zones (EVT-05), and Feature-002 VIEW-01 and Feature-006's predicted time follow the approved LT.
 
-- **Feature-008 "Manage Garmin Connect Account"**: VIEW-01 "Athlete Settings" (`#/settings`, åbnes fra fanen "Profile") med CMD-02 "Set Garmin Connect API key" → AGG-02 Athlete Settings → EVT-02 "Garmin Connect API key updated". SVC-02 "Garmin Connect Service" reagerer på EVT-02 og udfører CMD-01 "Get userprofile/settings" i EXT-01 "Garmin Connect" → EVT-01 "Garmin Connected" eller EVT-03 "Garmin connection failed" (nøglen kasseres, og VIEW-01 viser hvorfor). SVC-03 "Garmin Connect Service" reagerer på EVT-01 og udfører CMD-03 "Update Athlete settings" → AGG-03 → EVT-04 "Garmin Connect account connected". Nøglen gemmes krypteret og vises aldrig igen.
+- **Feature-008 "Manage Garmin Connect Account"**: VIEW-01 "Athlete Settings" (`#/settings`, opened from the "Profile" tab) with CMD-02 "Set Garmin Connect API key" → AGG-02 Athlete Settings → EVT-02 "Garmin Connect API key updated". SVC-02 "Garmin Connect Service" reacts to EVT-02 and executes CMD-01 "Get userprofile/settings" in EXT-01 "Garmin Connect" → EVT-01 "Garmin Connected" or EVT-03 "Garmin connection failed" (the key is discarded, and VIEW-01 shows why). SVC-03 "Garmin Connect Service" reacts to EVT-01 and executes CMD-03 "Update Athlete settings" → AGG-03 → EVT-04 "Garmin Connect account connected". The key is stored encrypted and is never shown again.
 
-Feature-006's EVT-02, EVT-03 og EVT-04 er stimuli til Feature-003 SVC-01 (EVT-09, EVT-10 og EVT-11), og Feature-007's EVT-03 "LT approved" fører via Feature-002 EVT-05 til EVT-08, så training planen genberegnes fra næste mandag efter en godkendt LT. SVC-01 læser stimuli i streamene `athlete-profile:<brugernavn>` og `goal:<brugernavn>`; Athlete Profile kender ikke Training Plan.
+Feature-006's EVT-02, EVT-03 and EVT-04 are stimuli to Feature-003 SVC-01 (EVT-09, EVT-10 and EVT-11), and Feature-007's EVT-03 "LT approved" leads via Feature-002 EVT-05 to EVT-08, so the training plan is recalculated from the next Monday after an approved LT. SVC-01 reads stimuli in the streams `athlete-profile:<username>` and `goal:<username>`; Athlete Profile does not know Training Plan.
 
-## Forudsætninger
+## Prerequisites
 
 - JDK 21
-- Docker Desktop (til Postgres og til testene)
+- Docker Desktop (for Postgres and for the tests)
 
-Gradle skal ikke installeres: wrapperen (`gradlew`, `gradlew.bat`) henter Gradle 9.8.2 og tjekker dens SHA-256.
+Gradle does not need to be installed: the wrapper (`gradlew`, `gradlew.bat`) downloads Gradle 9.8.2 and checks its SHA-256.
 
 ```powershell
 winget install --id Microsoft.OpenJDK.21 -e
@@ -34,275 +34,259 @@ winget install --id Docker.DockerDesktop -e
 
 ## Start Postgres
 
-Fra denne mappe:
+From this folder:
 
 ```powershell
 docker compose up -d
 ```
 
-Databasen lytter kun på `127.0.0.1:5432`. Brugernavn, password og database hedder alle `runningcoach`; de er lokale dev-værdier. Stop med `docker compose down` (data bevares i volumen `postgres-data`; `docker compose down -v` sletter dem).
+The database listens only on `127.0.0.1:5432`. Username, password and database are all called `runningcoach`; they are local dev values. Stop with `docker compose down` (data is kept in the volume `postgres-data`; `docker compose down -v` deletes it).
 
-## Miljøvariabler
+## Environment variables
 
-Appen starter ikke uden tre miljøvariabler. Ingen af dem – og heller ikke passwordet – må skrives i repoet.
+The app does not start without three environment variables. None of them – nor the password – may be written in the repo.
 
-| Variabel | Indhold |
+| Variable | Content |
 |---|---|
-| `RUNNINGCOACH_LOGIN_PASSWORD_HASH` | BCrypt-hash af passwordet til `toke@loenbro.dk` |
-| `RUNNINGCOACH_REMEMBER_ME_KEY` | Hemmelig nøgle (mindst 32 tegn), som login-cookien signeres med |
-| `RUNNINGCOACH_GARMIN_ENCRYPTION_KEY` | 32 tilfældige bytes i base64 (44 tegn), som atletens Garmin Connect API key krypteres med (Feature-008) |
+| `RUNNINGCOACH_LOGIN_PASSWORD_HASH` | BCrypt hash of the password for `toke@loenbro.dk` |
+| `RUNNINGCOACH_REMEMBER_ME_KEY` | Secret key (at least 32 characters) that the login cookie is signed with |
+| `RUNNINGCOACH_GARMIN_ENCRYPTION_KEY` | 32 random bytes in base64 (44 characters) that the athlete's Garmin Connect API key is encrypted with (Feature-008) |
 
-1. Lav hashen. Kommandoen spørger efter passwordet, så det ikke havner i shell-historikken:
+1. Make the hash. The command asks for the password, so it does not end up in the shell history:
 
    ```powershell
    docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 ""
    ```
 
-   Den skriver `:$2y$12$…`. Hashen er alt efter kolonet.
+   It prints `:$2y$12$…`. The hash is everything after the colon.
 
-2. Lav nøglen (64 tilfældige tegn):
+2. Make the key (64 random characters):
 
    ```powershell
    $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
    ```
 
-3. Lav krypteringsnøglen til Garmin (32 tilfældige bytes i base64):
+3. Make the encryption key for Garmin (32 random bytes in base64):
 
    ```powershell
    $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
    ```
 
-   I Git Bash: `openssl rand -base64 32`.
+   In Git Bash: `openssl rand -base64 32`.
 
-4. Sæt variablerne i samme terminal, som appen startes fra. Brug enkelte anførselstegn, fordi hashen indeholder `$`:
+4. Set the variables in the same terminal the app is started from. Use single quotes, because the hash contains `$`:
 
    ```powershell
-   $env:RUNNINGCOACH_LOGIN_PASSWORD_HASH = '<hashen>'
-   $env:RUNNINGCOACH_REMEMBER_ME_KEY = '<nøglen>'
-   $env:RUNNINGCOACH_GARMIN_ENCRYPTION_KEY = '<krypteringsnøglen>'
+   $env:RUNNINGCOACH_LOGIN_PASSWORD_HASH = '<the hash>'
+   $env:RUNNINGCOACH_REMEMBER_ME_KEY = '<the key>'
+   $env:RUNNINGCOACH_GARMIN_ENCRYPTION_KEY = '<the encryption key>'
    ```
 
-   I Git Bash: `export RUNNINGCOACH_LOGIN_PASSWORD_HASH='<hashen>'` osv.
+   In Git Bash: `export RUNNINGCOACH_LOGIN_PASSWORD_HASH='<the hash>'` etc.
 
-Skiftes passwordet (ny hash) eller nøglen, bliver alle login-cookies ugyldige, og atleten skal logge ind igen. Skiftes krypteringsnøglen, kan den gemte Garmin Connect API key ikke længere læses: Garmin-listen viser "Connect Garmin again", og atleten skal taste en ny nøgle i Athlete settings.
+If the password (new hash) or the key changes, all login cookies become invalid, and the athlete must log in again. If the encryption key changes, the stored Garmin Connect API key can no longer be read: the Garmin list shows "Connect Garmin again", and the athlete must enter a new key in Athlete settings.
 
-`RUNNINGCOACH_GARMIN_BASE_URL` flytter Garmin Connect Personal API (standard `https://personal.connectapi.garmin.com`), f.eks. til en falsk Garmin på `http://127.0.0.1:<port>`, når appen afprøves.
+`RUNNINGCOACH_GARMIN_BASE_URL` moves the Garmin Connect Personal API (default `https://personal.connectapi.garmin.com`), e.g. to a fake Garmin on `http://127.0.0.1:<port>` when the app is being tried out.
 
-Databasen kan flyttes med `RUNNINGCOACH_DB_URL`, `RUNNINGCOACH_DB_USERNAME` og `RUNNINGCOACH_DB_PASSWORD`; uden dem bruges Postgres fra `docker-compose.yml`.
+The database can be moved with `RUNNINGCOACH_DB_URL`, `RUNNINGCOACH_DB_USERNAME` and `RUNNINGCOACH_DB_PASSWORD`; without them, Postgres from `docker-compose.yml` is used.
 
-## Kør appen
+## Run the app
 
 ```powershell
 .\gradlew.bat bootRun
 ```
 
-I Git Bash: `./gradlew bootRun`. En anden port: `.\gradlew.bat bootRun --args='--server.port=8089'`.
+In Git Bash: `./gradlew bootRun`. Another port: `.\gradlew.bat bootRun --args='--server.port=8089'`.
 
-Første gang importeres training planen 5k-2026 (loggen skriver "Training plan 5k-2026 importeret med 78 workouts"). Importen sker kun, når der ingen training plan er.
+No training plan is imported. Set a primary goal (Goals) and available days (Profile), and the engine builds the plan.
 
-## Log ind
+## Log in
 
-Åbn http://localhost:8080. Uden login sendes man til login-siden (`/login`). Log ind som `toke@loenbro.dk` med passwordet. Atleten forbliver logget ind i et år med cookien `remember-me` (HttpOnly), også efter genstart af browser og app.
+Open http://localhost:8080. Without login you are sent to the login page (`/login`). Log in as `toke@loenbro.dk` with the password. The athlete stays logged in for a year with the cookie `remember-me` (HttpOnly), also after restarting the browser and the app.
 
-Web-appen:
+The web app:
 
-| Route | Visning |
+| Route | View |
 |---|---|
-| `#/` | Today (fanen "Today") |
-| `#/week/<n>` | Week (fanen "Plan"); den senest viste uge huskes på enheden |
-| `#/workout/<week>/<day>` | Workout med knappen "Mark as completed" / "✓ Completed". "Mark as completed" åbner en dialog med Garmin-listen (atletens løb fra Garmin Connect fra de seneste 7 dage, der ikke er valgt, nyeste først); en række udfører CMD-03, og "Complete without a Garmin activity" udfører CMD-01. Uden forbindelse, med en udløbet nøgle eller når Garmin afviser nøglen, viser listen "Connect Garmin again" med en knap til Athlete settings. Efter completion vises VIEW-04 (Garmin), VIEW-05 (tast Duration og Distance) eller VIEW-06 |
-| `#/profile` | Athlete running profile (fanen "Profile"): LT, max HR, weekly distance, available days og zonerne. Save udfører kun kommandoerne for de ændrede data og viser i en dialog, hvad der gemmes. Knappen "Athlete settings: Garmin Connect" åbner `#/settings` |
-| `#/settings` | Feature-008 VIEW-01 "Athlete Settings" (under fanen Profile): om Garmin Connect er forbundet, nøglens udløbsdato, og hvorfor Garmin afviste den seneste nøgle. Atleten taster Personal API key og udløbsdatoen; Save udfører CMD-02 og viser bagefter de gemte Events. Nøglen vises aldrig igen |
-| `#/goals` | Goals (fanen "Goals"): primary goal (distance, dato, target time), testløb og planen. Datoer, der bryder reglerne, vises med begrundelsen, før atleten gemmer. Save udfører kun kommandoerne for de ændrede data, også "Remove primary goal", og siger til sidst, at training planen beregnes. Under formularen står afsnittet "Race results" med de løb, der er løbet, og knapperne til VIEW-01 og VIEW-02 (Feature-007) |
-| `#/race-result` | Feature-007 VIEW-01 "Race result" (under fanen Goals): atleten vælger et testløb eller det primære mål, der er løbet og ikke har et resultat, og taster finishing time og average HR. Save udfører CMD-01, og atleten sendes til `#/lt-proposal`, når forslaget er beregnet. Registrerede resultater står nedenunder |
-| `#/lt-proposal` | Feature-007 VIEW-02 "LT proposal": nuværende og foreslået LT HR og LT pace, ændringen, løbet, hvordan zonerne ændres, og de gennemførte threshold-workouts fra de seneste 4 uger. Knapperne "Approve LT" (CMD-03) og "Reject LT" (CMD-04) |
+| `#/` | Today (the "Today" tab) |
+| `#/week/<n>` | Week (the "Plan" tab); the most recently shown week is remembered on the device |
+| `#/workout/<week>/<day>` | Workout with the button "Mark as completed" / "✓ Completed". "Mark as completed" opens a dialog with the Garmin list (the athlete's runs from Garmin Connect from the last 7 days that have not been chosen, newest first); a row executes CMD-03, and "Complete without a Garmin activity" executes CMD-01. Without a connection, with an expired key or when Garmin rejects the key, the list shows "Connect Garmin again" with a button to Athlete settings. After completion, VIEW-04 (Garmin), VIEW-05 (enter Duration and Distance) or VIEW-06 is shown |
+| `#/profile` | Athlete running profile (the "Profile" tab): LT, max HR, weekly distance, available days and the zones. Save executes only the commands for the changed data and shows in a dialog what is being saved. The button "Athlete settings: Garmin Connect" opens `#/settings` |
+| `#/settings` | Feature-008 VIEW-01 "Athlete Settings" (under the Profile tab): whether Garmin Connect is connected, the key's expiry date, and why Garmin rejected the latest key. The athlete enters the Personal API key and the expiry date; Save executes CMD-02 and afterwards shows the stored Events. The key is never shown again |
+| `#/goals` | Goals (the "Goals" tab): primary goal (distance, date, target time), test races and the plan. Dates that break the rules are shown with the reason before the athlete saves. Save executes only the commands for the changed data, including "Remove primary goal", and finally says that the training plan is being calculated. Below the form is the section "Race results" with the races that have been run and the buttons to VIEW-01 and VIEW-02 (Feature-007) |
+| `#/race-result` | Feature-007 VIEW-01 "Race result" (under the Goals tab): the athlete chooses a test race or the primary goal that has been run and has no result, and enters finishing time and average HR. Save executes CMD-01, and the athlete is sent to `#/lt-proposal` when the proposal has been calculated. Recorded results are listed below |
+| `#/lt-proposal` | Feature-007 VIEW-02 "LT proposal": current and proposed LT HR and LT pace, the change, the race, how the zones change, and the completed threshold workouts from the last 4 weeks. The buttons "Approve LT" (CMD-03) and "Reject LT" (CMD-04) |
 
-Today (`#/`) viser en besked med knappen "Record race result" fra dagen efter et testløb eller det primære mål, til resultatet er registreret, og en besked, når et LT-forslag venter (Feature-007).
+Today (`#/`) shows a message with the button "Record race result" from the day after a test race or the primary goal until the result has been recorded, and a message when an LT proposal is waiting (Feature-007).
 
-`?date=YYYY-MM-DD` erstatter dagens dato, f.eks. http://localhost:8080/?date=2026-11-03#/.
+`?date=YYYY-MM-DD` replaces today's date, e.g. http://localhost:8080/?date=2026-11-03#/.
 
 ## API
 
-Alle endpoints kræver login (cookie). Uden login svarer `/api/…` `401`. `day` er ugedagen fra 0 (mandag) til 6 (søndag), og `week` tæller fra 1.
+All endpoints require login (cookie). Without login, `/api/…` answers `401`. `day` is the weekday from 0 (Monday) to 6 (Sunday), and `week` counts from 1.
 
-| Metode | Sti | Model |
+| Method | Path | Model |
 |---|---|---|
-| GET | `/api/training-plan?date=YYYY-MM-DD` | Den aktuelle training plan til VIEW-01/VIEW-03 (den, der senest fik EVT-02). Før den vises, reagerer Feature-003 SVC-01 på de stimuli, der er kommet, siden atletens training plan sidst blev beregnet, med `date` som dagens dato (B6) |
-| GET | `/api/training-plans/{trainingPlan}?date=YYYY-MM-DD` | En bestemt training plan |
+| GET | `/api/training-plan?date=YYYY-MM-DD` | The current training plan for VIEW-01/VIEW-03 (the one that most recently got EVT-02). Before it is shown, Feature-003 SVC-01 reacts to the stimuli that have arrived since the athlete's training plan was last calculated, with `date` as today's date (B6) |
+| GET | `/api/training-plans/{trainingPlan}?date=YYYY-MM-DD` | A specific training plan |
 | POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/mark-workout-completed` | CMD-01 → EVT-02 |
 | POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/complete-with-garmin-activity?date=YYYY-MM-DD` | CMD-03 → EXT-01 → AGG-03 → EVT-04; body `{"garminActivityId": 123}` |
-| GET | `/api/garmin-activities?date=YYYY-MM-DD` | Garmin-listen til VIEW-01: `status` (`ACTIVITIES`, `CONNECT_GARMIN_AGAIN` eller `UNAVAILABLE`), `from`, `to` og `activities` (`garminActivityId`, `start` i lokal tid, `name`, `activityType`, `distance` i km, `duration` i sekunder og `averagePace` i sekunder pr. km) |
-| POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/undo-workout-completion` | CMD-02 → EVT-03 (fjerner også Completed activity, så en Garmin activity kan vælges igen) |
-| POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/set-completed-activity-details` | CMD-04 → EVT-05; body `{"duration": <sekunder>, "distance": <km>}` |
-| GET | `/api/athlete-running-profile` | Feature-002 VIEW-01: LT, max HR, weekly distance, available days, zoner og Garmin-zoner |
-| POST | `/api/athlete-running-profile/set-lt-hr-and-lt-pace` | Feature-002 CMD-01 → EVT-02 → SVC-01 → CMD-04 → EVT-05; body `{"ltHr": 169, "ltPace": <sekunder pr. km>, "maxHr": 189}` eller `{"ltUnknown": true}` |
+| GET | `/api/garmin-activities?date=YYYY-MM-DD` | The Garmin list for VIEW-01: `status` (`ACTIVITIES`, `CONNECT_GARMIN_AGAIN` or `UNAVAILABLE`), `from`, `to` and `activities` (`garminActivityId`, `start` in local time, `name`, `activityType`, `distance` in km, `duration` in seconds and `averagePace` in seconds per km) |
+| POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/undo-workout-completion` | CMD-02 → EVT-03 (also removes the Completed activity, so a Garmin activity can be chosen again) |
+| POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/set-completed-activity-details` | CMD-04 → EVT-05; body `{"duration": <seconds>, "distance": <km>}` |
+| GET | `/api/athlete-running-profile` | Feature-002 VIEW-01: LT, max HR, weekly distance, available days, zones and Garmin zones |
+| POST | `/api/athlete-running-profile/set-lt-hr-and-lt-pace` | Feature-002 CMD-01 → EVT-02 → SVC-01 → CMD-04 → EVT-05; body `{"ltHr": 169, "ltPace": <seconds per km>, "maxHr": 189}` or `{"ltUnknown": true}` |
 | POST | `/api/athlete-running-profile/set-current-weekly-distance` | Feature-002 CMD-02 → EVT-03; body `{"weeklyDistance": <km>}` |
 | POST | `/api/athlete-running-profile/set-available-days` | Feature-002 CMD-03 → EVT-04; body `{"days": [{"day": "TUESDAY", "focus": "SPEED", "secondarySession": false}, …]}` |
-| GET | `/api/goals` | Feature-006 VIEW-01: `primaryGoal` (distance, `distanceInKm`, dato, uge, `targetTime` og `predictedTime` i sekunder), `planStart`, `planStartSaved`, `planWeeks`, `testRaces` (distance, dato, uge og `daysToNext`: dage til næste testløb eller til målet), `ltPace` og `predictedTimes` for One mile, 5 km, 10 km og Half marathon |
-| POST | `/api/goals/set-primary-goal` | Feature-006 CMD-01 → EVT-02; body `{"distance": "FIVE_KM", "date": "2027-01-23", "targetTime": <sekunder>}` eller `{"distance": "DISTANCE_IN_KM", "distanceInKm": 7.5, "date": …}`. `targetTime` er valgfri |
-| POST | `/api/goals/plan-test-races` | Feature-006 CMD-02 → EVT-03; body `{"testRaces": [{"distance": "ONE_MILE", "date": "2026-11-03"}, …]}` med alle testløb (en tom liste fjerner dem) |
-| POST | `/api/goals/remove-primary-goal` | Feature-006 CMD-03 → EVT-04 → SVC-01 → CMD-04 → EVT-05 ("Run longer"); ingen body |
-| GET | `/api/race-results?date=YYYY-MM-DD` | Feature-007 VIEW-01: `today`, `races` (testløbene og det primære mål med dato på eller før `date`, i datoorden: `kind` (`TEST_RACE`/`PRIMARY_GOAL`), distance, `distanceInKm`, dato, `providesLtHr`, `recorded`, `finishingTime` i sekunder og `averageHr`) og `ltProposalPending` |
-| POST | `/api/race-results/record-race-result?date=YYYY-MM-DD` | Feature-007 CMD-01 → EVT-01 → SVC-01 → CMD-02 → EVT-02; body `{"distance": "FIVE_KM", "date": "2027-01-23", "finishingTime": 1275, "averageHr": 172}`. `averageHr` er valgfri |
-| GET | `/api/lt-proposal?date=YYYY-MM-DD` | Feature-007 VIEW-02: `current` (LT HR, LT pace, max HR), `proposal` (null uden forslag; ellers `race` med resultatet, `proposedLtHr` (null = uændret), `proposedLtPace`, `ltHr`/`ltPace` efter godkendelsen, `ltHrChange`, `ltPaceChange`, `zones` nu og efter godkendelsen og `problem`, når zonerne ikke kan beregnes), `thresholdActivitiesFrom` og `thresholdActivities` (gennemførte threshold-workouts de seneste 4 uger til og med `date`) |
-| POST | `/api/lt-proposal/approve-lt` | Feature-007 CMD-03 → EVT-03 → Feature-002 EVT-07 → Feature-002 SVC-01 → CMD-04 → EVT-05; ingen body |
-| POST | `/api/lt-proposal/reject-lt` | Feature-007 CMD-04 → EVT-04; ingen body |
-| GET | `/api/athlete-settings?date=YYYY-MM-DD` | Feature-008 VIEW-01: `garminConnect` med `connected`, `expiry`, `connectedAt`, `expired` (udløbsdatoen er passeret), `failure` og `failedAt` (Garmin afviste den seneste nøgle) og `checking`. Nøglen er aldrig med |
-| POST | `/api/athlete-settings/set-garmin-connect-api-key?date=YYYY-MM-DD` | Feature-008 CMD-02 → EVT-02 → SVC-02 → CMD-01 → EXT-01 → EVT-01 → SVC-03 → CMD-03 → EVT-04, eller EVT-03; body `{"apiKey": "<nøglen>", "expiry": "2027-01-30"}` |
+| GET | `/api/goals` | Feature-006 VIEW-01: `primaryGoal` (distance, `distanceInKm`, date, week, `targetTime` and `predictedTime` in seconds), `planStart`, `planStartSaved`, `planWeeks`, `testRaces` (distance, date, week and `daysToNext`: days to the next test race or to the goal), `ltPace` and `predictedTimes` for One mile, 5 km, 10 km and Half marathon |
+| POST | `/api/goals/set-primary-goal` | Feature-006 CMD-01 → EVT-02; body `{"distance": "FIVE_KM", "date": "2027-01-23", "targetTime": <seconds>}` or `{"distance": "DISTANCE_IN_KM", "distanceInKm": 7.5, "date": …}`. `targetTime` is optional |
+| POST | `/api/goals/plan-test-races` | Feature-006 CMD-02 → EVT-03; body `{"testRaces": [{"distance": "ONE_MILE", "date": "2026-11-03"}, …]}` with all test races (an empty list removes them) |
+| POST | `/api/goals/remove-primary-goal` | Feature-006 CMD-03 → EVT-04 → SVC-01 → CMD-04 → EVT-05 ("Run longer"); no body |
+| GET | `/api/race-results?date=YYYY-MM-DD` | Feature-007 VIEW-01: `today`, `races` (the test races and the primary goal with a date on or before `date`, in date order: `kind` (`TEST_RACE`/`PRIMARY_GOAL`), distance, `distanceInKm`, date, `providesLtHr`, `recorded`, `finishingTime` in seconds and `averageHr`) and `ltProposalPending` |
+| POST | `/api/race-results/record-race-result?date=YYYY-MM-DD` | Feature-007 CMD-01 → EVT-01 → SVC-01 → CMD-02 → EVT-02; body `{"distance": "FIVE_KM", "date": "2027-01-23", "finishingTime": 1275, "averageHr": 172}`. `averageHr` is optional |
+| GET | `/api/lt-proposal?date=YYYY-MM-DD` | Feature-007 VIEW-02: `current` (LT HR, LT pace, max HR), `proposal` (null without a proposal; otherwise `race` with the result, `proposedLtHr` (null = unchanged), `proposedLtPace`, `ltHr`/`ltPace` after approval, `ltHrChange`, `ltPaceChange`, `zones` now and after approval, and `problem` when the zones cannot be calculated), `thresholdActivitiesFrom` and `thresholdActivities` (completed threshold workouts in the last 4 weeks up to and including `date`) |
+| POST | `/api/lt-proposal/approve-lt` | Feature-007 CMD-03 → EVT-03 → Feature-002 EVT-07 → Feature-002 SVC-01 → CMD-04 → EVT-05; no body |
+| POST | `/api/lt-proposal/reject-lt` | Feature-007 CMD-04 → EVT-04; no body |
+| GET | `/api/athlete-settings?date=YYYY-MM-DD` | Feature-008 VIEW-01: `garminConnect` with `connected`, `expiry`, `connectedAt`, `expired` (the expiry date has passed), `failure` and `failedAt` (Garmin rejected the latest key) and `checking`. The key is never included |
+| POST | `/api/athlete-settings/set-garmin-connect-api-key?date=YYYY-MM-DD` | Feature-008 CMD-02 → EVT-02 → SVC-02 → CMD-01 → EXT-01 → EVT-01 → SVC-03 → CMD-03 → EVT-04, or EVT-03; body `{"apiKey": "<the key>", "expiry": "2027-01-30"}` |
 
-GET-svaret har uger med dage, workouts (med `id`, `completed`, `completedActivity` (AGG-04) og `garminActivity` (AGG-03)), ugens nøgletal (`runningTime` i minutter uden morning runs, `morningRuns`, `completed`/`workouts`, `previousWeek`/`nextWeek`) og `today`: hvad filteret Today viser på datoen (`WORKOUT`, `REST`, `BEFORE_START` eller `COMPLETED`), og `currentWeek`. Garmin-trin med pace som mål har `garminPace` (Garmin-intervallet). Uden `date` bruges serverens dato.
+The GET response has weeks with days, workouts (with `id`, `completed`, `completedActivity` (AGG-04) and `garminActivity` (AGG-03)), the week's key figures (`runningTime` in minutes without morning runs, `morningRuns`, `completed`/`workouts`, `previousWeek`/`nextWeek`) and `today`: what the Today filter shows on the date (`WORKOUT`, `REST`, `BEFORE_START` or `COMPLETED`), and `currentWeek`. Garmin steps with pace as the target have `garminPace` (the Garmin interval). Without `date`, the server's date is used.
 
-Feature-002's kommandoer svarer `204 No Content` eller `400` med begrundelsen på engelsk i `detail`, f.eks. når Speed og Threshold/tempo ligger på dage i træk.
+Feature-002's commands answer `204 No Content` or `400` with the reason in English in `detail`, e.g. when Speed and Threshold/tempo are on consecutive days.
 
-Feature-006's kommandoer svarer også `204 No Content` eller `400` med begrundelsen i `detail`, f.eks. "The plan is shorter than 4 weeks: …" eller "The test race 10 km on Sunday 3 January 2027 is only 20 days before the primary goal …". Distancerne er `ONE_MILE`, `FIVE_KM`, `TEN_KM`, `HALF_MARATHON` og `DISTANCE_IN_KM` (kun det primære mål); `RUN_LONGER` sættes kun af SVC-01. Skriver to kommandoer til samme Goal samtidig, svarer den ene `409 Conflict`.
+Feature-006's commands also answer `204 No Content` or `400` with the reason in `detail`, e.g. "The plan is shorter than 4 weeks: …" or "The test race 10 km on Sunday 3 January 2027 is only 20 days before the primary goal …". The distances are `ONE_MILE`, `FIVE_KM`, `TEN_KM`, `HALF_MARATHON` and `DISTANCE_IN_KM` (only the primary goal); `RUN_LONGER` is set only by SVC-01. If two commands write to the same Goal at the same time, one of them answers `409 Conflict`.
 
-Feature-007's kommandoer svarer også `204 No Content` eller `400` med begrundelsen i `detail`, f.eks. "The test race 5 km on Saturday 23 January 2027 has not been run yet.", "A result has already been recorded for …" eller "There is no LT proposal to approve.". `date` på Feature-007's endpoints er dagens dato hos atleten som i training planen (web-appen sender den, også med `?date=`); uden `date` bruges serverens dato.
+Feature-007's commands also answer `204 No Content` or `400` with the reason in `detail`, e.g. "The test race 5 km on Saturday 23 January 2027 has not been run yet.", "A result has already been recorded for …" or "There is no LT proposal to approve.". `date` on Feature-007's endpoints is the athlete's today's date, as in the training plan (the web app sends it, also with `?date=`); without `date`, the server's date is used.
 
-Feature-004's kommandoer svarer `204 No Content`. CMD-01 til en workout, der allerede er completed, og CMD-02 til en workout, der ikke er, gemmer intet. CMD-04 svarer `409 Conflict`, hvis workouten ikke er completed eller allerede har en Completed activity (også fra Garmin), og `400`, hvis Duration eller Distance mangler eller ikke er større end 0. CMD-03 svarer `409` med begrundelsen i `detail`, når workouten allerede er completed, eller når Garmin-aktiviteten allerede er valgt; `409` med `code` = `CONNECT_GARMIN_AGAIN`, når Garmin Connect ikke er forbundet, nøglen er udløbet, eller Garmin afviser den; `400`, når aktiviteten ikke er et løb fra de seneste 7 dage, eller Garmin ikke kender den; og `503`, når Garmin Connect ikke kan nås.
+Feature-004's commands answer `204 No Content`. CMD-01 for a workout that is already completed, and CMD-02 for a workout that is not, store nothing. CMD-04 answers `409 Conflict` if the workout is not completed or already has a Completed activity (also from Garmin), and `400` if Duration or Distance is missing or not greater than 0. CMD-03 answers `409` with the reason in `detail` when the workout is already completed or when the Garmin activity has already been chosen; `409` with `code` = `CONNECT_GARMIN_AGAIN` when Garmin Connect is not connected, the key has expired, or Garmin rejects it; `400` when the activity is not a run from the last 7 days or Garmin does not know it; and `503` when Garmin Connect cannot be reached.
 
-Feature-008's CMD-02 svarer `204`, når EVT-02 er gemt, og Garmin har svaret; GET `/api/athlete-settings` viser så, om nøglen blev forbundet. Mangler nøglen eller udløbsdatoen, er nøglen ikke synlige tegn uden mellemrum, eller er udløbsdatoen passeret, svarer den `400` med begrundelsen i `detail`, og intet gemmes. En ukendt training plan eller workout giver `404`. Skriver to kommandoer til samme workout samtidig, svarer den ene `409 Conflict`.
+Feature-008's CMD-02 answers `204` when EVT-02 has been stored and Garmin has answered; GET `/api/athlete-settings` then shows whether the key was connected. If the key or the expiry date is missing, the key is not visible characters without spaces, or the expiry date has passed, it answers `400` with the reason in `detail`, and nothing is stored. An unknown training plan or workout gives `404`. If two commands write to the same workout at the same time, one of them answers `409 Conflict`.
 
-POST kræver CSRF-tokenet: web-appen læser cookien `XSRF-TOKEN` og sender den i headeren `X-XSRF-TOKEN`. Login-formularen sender i stedet det skjulte felt `_csrf`. Med curl skal man derfor først hente login-siden (den sætter cookien `XSRF-TOKEN`) og så sende samme værdi i headeren:
+POST requires the CSRF token: the web app reads the cookie `XSRF-TOKEN` and sends it in the header `X-XSRF-TOKEN`. The login form instead sends the hidden field `_csrf`. With curl you therefore first have to fetch the login page (it sets the cookie `XSRF-TOKEN`) and then send the same value in the header:
 
 ```powershell
 curl.exe -s -c jar.txt -b jar.txt -o NUL http://localhost:8080/login
-# Værdien af XSRF-TOKEN står i jar.txt
-curl.exe -c jar.txt -b jar.txt -H "X-XSRF-TOKEN: <værdien>" -d "username=toke@loenbro.dk" --data-urlencode "password=<password>" http://localhost:8080/login
+# The value of XSRF-TOKEN is in jar.txt
+curl.exe -c jar.txt -b jar.txt -H "X-XSRF-TOKEN: <the value>" -d "username=toke@loenbro.dk" --data-urlencode "password=<password>" http://localhost:8080/login
 ```
 
-Det er nemmest at bruge web-appen.
+It is easiest to use the web app.
 
-## Kør testene
+## Run the tests
 
-Docker Desktop skal køre. Testcontainers starter selv `postgres:17`, og testene laver et tilfældigt password, en tilfældig nøgle og en tilfældig krypteringsnøgle til Garmin, mens de kører. Garmin Connect er en falsk Garmin i testen (`FakeGarminConnect`, JDK's HttpServer på 127.0.0.1); testene kalder aldrig den rigtige Garmin.
+Docker Desktop must be running. Testcontainers starts `postgres:17` itself, and the tests create a random password, a random key and a random encryption key for Garmin while they run. Garmin Connect is a fake Garmin in the test (`FakeGarminConnect`, the JDK's HttpServer on 127.0.0.1); the tests never call the real Garmin.
 
 ```powershell
 .\gradlew.bat test
 ```
 
-Ligger projektet i OneDrive, kan OneDrive låse filer i `build/`, så Gradle fejler med "Unable to delete directory". Flyt build-mappen uden for OneDrive med miljøvariablen `RUNNINGCOACH_BUILD_DIR`:
+If the project is in OneDrive, OneDrive can lock files in `build/`, so Gradle fails with "Unable to delete directory". Move the build folder outside OneDrive with the environment variable `RUNNINGCOACH_BUILD_DIR`:
 
 ```powershell
 $env:RUNNINGCOACH_BUILD_DIR = "$env:USERPROFILE\tools\build\running-coach"
 ```
 
-Testene hedder efter Gherkin-scenarierne og nævner element-ID'erne, f.eks. `The athlete undoes a completion - CMD-02 records EVT-03 after EVT-02` og `A race week - Week 12 is a race week, and the running time does not include the 5 km test`. Garmin-scenarierne (US-02 og "Undo makes the Garmin activity available again") bruger hver sin nøgle og Garmin-konto hos den falske Garmin og hver sit Garmin activity ID (scenariernes "run 123"). Feature-008 har ingen Gherkin-scenarier; testene følger reglerne i sektion 7. Scenariet "Plan shows the week the athlete looked at last" er UI-tilstand på enheden og har ingen servertest. Feature-006's scenarier har faste datoer (f.eks. CMD-01 onsdag 28. oktober 2026 giver Plan start mandag 2. november 2026); de bruger egne atleter og får dagens dato som parameter, mens API-testene bruger datoer ud fra den foruddefinerede atlets Plan start. Feature-007's scenarier gør det samme (f.eks. `The athlete records a 5 km test - CMD-01 with 5 km in 21-15 records EVT-01`). Feature-003's tests giver hver sin atlet en kopi af den importerede 5k-2026 og SVC-01 dagens dato som parameter; scenariet "The training plan is created when the first goal is set" og reglen om "Run longer" uden racespecifik fase og taper kræver, at planer bygges fra bunden, og er slået fra med en begrundelse (`@Disabled`). Feature-003 SVC-01 kan genberegne den foruddefinerede atlets 5k-2026 under testkørslen, så Feature-004's view-tests læser en kopi af den, og importtesten læser streamens første EVT-02. Da flere features har samme element-ID'er, nævner testene featuren, hvor det kan forveksles (f.eks. "Feature-002 SVC-01").
+The tests are named after the Gherkin scenarios and mention the element IDs, e.g. `The athlete undoes a completion - CMD-02 records EVT-03 after EVT-02` and `A race week - Week 12 is a race week, and the running time does not include the 5 km test`. The Garmin scenarios (US-02 and "Undo makes the Garmin activity available again") each use their own key and Garmin account at the fake Garmin and their own Garmin activity ID (the scenarios' "run 123"). Feature-008 has no Gherkin scenarios; the tests follow the rules in section 7. The scenario "Plan shows the week the athlete looked at last" is UI state on the device and has no server test. Feature-006's scenarios have fixed dates (e.g. CMD-01 on Wednesday 28 October 2026 gives Plan start Monday 2 November 2026); they use their own athletes and get today's date as a parameter, while the API tests use dates based on the predefined athlete's Plan start. Feature-007's scenarios do the same (e.g. `The athlete records a 5 km test - CMD-01 with 5 km in 21-15 records EVT-01`). Feature-003's tests give each athlete a running profile, a goal and SVC-01 today's date as a parameter; the rules in Plan-rules.md are tested without a database in `PlanRulesTest`, among other things with 500 random plans. Feature-004's view tests read a training plan that the engine has built (`TestTrainingPlans.built`).
 
-## Struktur
+## Structure
 
 ```
 src/main/kotlin/dk/nextstep/runningcoach/
-  eventstore/                          event store: append og læs streams, 409 ved samtidige skrivninger
-  garminconnect/                       EXT-01 "Garmin Connect": anti-corruption layer'et (interfacet GarminConnect og HttpGarminConnect)
-  athleteprofile/Vdot.kt               VDOT-formlen fra Feature-007 (CMD-02), som Feature-006 også bruger til den forudsagte tid (B12)
-  athleteprofile/managerunningprofile/ Feature-002: CMD-01–CMD-04, SVC-01, zoneberegningen og VIEW-01; folden af Athlete læser også Feature-007's EVT-02–EVT-04
-  athleteprofile/managegoals/          Feature-006: AGG-01–AGG-03 Goal, CMD-01–CMD-04, SVC-01 "Set default goal" og VIEW-01
-  athleteprofile/approveltafterrace/   Feature-007: AGG-01 Race, CMD-01–CMD-04, SVC-01 "LT estimator", VIEW-01 "Race result" og VIEW-02 "LT proposal"
-  athleteprofile/managegarminconnectaccount/ Feature-008: AGG-02/AGG-03 Athlete Settings, CMD-01–CMD-03, SVC-02/SVC-03 "Garmin Connect Service", den krypterede nøgle og VIEW-01 "Athlete Settings"
-  trainingplan/calculatetrainingplan/  Feature-003: AGG-03 Training plan, AGG-02 Workout, EVT-02, importen af 5k-2026, SVC-01 "Training plan engine" (TrainingPlanEngine), CMD-01 (CalculateWorkouts og WorkoutZones) og CMD-02 (PlanBlocksAndWeeks)
-  trainingplan/completeworkout/        Feature-004: CMD-01–CMD-04, EVT-02–EVT-05, AGG-03/AGG-04, Garmin-listen og læsesiden til VIEW-01/VIEW-03
-  usermanagement/                      Feature-001: static login, login-side, remember-me-cookie og CSRF
+  eventstore/                          event store: append and read streams, 409 on concurrent writes
+  garminconnect/                       EXT-01 "Garmin Connect": the anti-corruption layer (the interface GarminConnect and HttpGarminConnect)
+  athleteprofile/Vdot.kt               the VDOT formula from Feature-007 (CMD-02), which Feature-006 also uses for the predicted time (B12)
+  athleteprofile/managerunningprofile/ Feature-002: CMD-01–CMD-04, SVC-01, the zone calculation and VIEW-01; the fold of Athlete also reads Feature-007's EVT-02–EVT-04
+  athleteprofile/managegoals/          Feature-006: AGG-01–AGG-03 Goal, CMD-01–CMD-04, SVC-01 "Set default goal" and VIEW-01
+  athleteprofile/approveltafterrace/   Feature-007: AGG-01 Race, CMD-01–CMD-04, SVC-01 "LT estimator", VIEW-01 "Race result" and VIEW-02 "LT proposal"
+  athleteprofile/managegarminconnectaccount/ Feature-008: AGG-02/AGG-03 Athlete Settings, CMD-01–CMD-03, SVC-02/SVC-03 "Garmin Connect Service", the encrypted key and VIEW-01 "Athlete Settings"
+  trainingplan/calculatetrainingplan/  Feature-003: AGG-03 Training plan, AGG-02 Workout, EVT-02, SVC-01 "Training plan engine" (TrainingPlanEngine), CMD-01 (CalculateWorkouts and WorkoutZones) and CMD-02 (PlanBlocksAndWeeks)
+  trainingplan/completeworkout/        Feature-004: CMD-01–CMD-04, EVT-02–EVT-05, AGG-03/AGG-04, the Garmin list and the read side for VIEW-01/VIEW-03
+  usermanagement/                      Feature-001: static login, login page, remember-me cookie and CSRF
 src/main/resources/
-  db/migration/                        Flyway-migrationer (V1__events.sql, V2__garmin_connect_keys.sql)
-  seed/                                training planen 5k-2026 fra det gamle web-program
-  pages/login.html                     login-siden
-  static/                              web-appen: index.html, app.js, app.css (designsystemets CSS), ikoner og manifest
-src/test/kotlin/…                      integrationstest mod Postgres i Testcontainers og en falsk Garmin (garminconnect/FakeGarminConnect.kt)
+  db/migration/                        Flyway migrations (V1__events.sql, V2__garmin_connect_keys.sql)
+  pages/login.html                     the login page
+  static/                              the web app: index.html, app.js, app.css (the design system's CSS), icons and manifest
+src/test/kotlin/…                      integration tests against Postgres in Testcontainers and a fake Garmin (garminconnect/FakeGarminConnect.kt)
 ```
 
-Pakkerne følger bounded contexts (Athlete Profile, Training Plan, User Management) og use cases, og koden nævner element-ID'erne, så den kan føres tilbage til modellen.
+The packages follow the bounded contexts (Athlete Profile, Training Plan, User Management) and use cases, and the code mentions the element IDs, so it can be traced back to the model.
 
 ### Event store
 
-Tabellen `events` har `position` (global rækkefølge), `stream_id`, `version`, `type`, `data` (jsonb) og `recorded_at`. Den unikke nøgle på (`stream_id`, `version`) giver optimistic concurrency, og en trigger afviser `UPDATE` og `DELETE`.
+The table `events` has `position` (global order), `stream_id`, `version`, `type`, `data` (jsonb) and `recorded_at`. The unique key on (`stream_id`, `version`) gives optimistic concurrency, and a trigger rejects `UPDATE` and `DELETE`.
 
 | Stream | Events |
 |---|---|
-| `training-plan:<id>` | `TrainingPlanUpdated` (Feature-003 EVT-02) med hele training planen (også Primary goal), alle workouts med ID og trinenes zone, og `athlete`: brugernavnet på den atlet, planen hører til. Streamens første EVT-02 er den importerede udgave, som SVC-01 beregner ud fra; den seneste er den gældende. Den importerede 5k-2026 uden `athlete` (fra før motoren) hører til den foruddefinerede atlet |
-| `workout:<workout-ID>` | `WorkoutCompleted` (EVT-02), `WorkoutCompletedWithGarminActivity` (EVT-04) med AGG-03 Completed activity fra Garmin i `completedActivity` (bl.a. `garminActivityId`, som markerer aktiviteten som valgt), `WorkoutCompletedManually` (EVT-05) og `WorkoutCompletionUndone` (EVT-03). AGG-03 og AGG-04 er samme concept, Completed activity, og ligger i workoutens stream, så CMD-02 fjerner dem |
-| `athlete-profile:<brugernavn>` | Feature-002: `LtUpdated` (EVT-02), `WeeklyDistanceSet` (EVT-03), `AvailableDaysSet` (EVT-04) og `AthleteZonesCalculated` (EVT-05). Feature-007: `LtProposed` (EVT-02) med Proposed LT HR, Proposed LT Pace og løbet, `LtApproved` (EVT-03, Feature-002's stimulus EVT-07) med den nye LT HR og LT pace og `LtRejected` (EVT-04). Feature-002's AGG-01 til AGG-04 og Feature-007's AGG-02 og AGG-03 er samme concept, Athlete, og deler stream. Atletens nuværende LT er seneste `LtUpdated` eller `LtApproved` (max HR bevares) |
-| `race:<brugernavn>` | Feature-007: `RaceResultRecorded` (EVT-01, AGG-01 Race: distance, `distanceInKm`, dato, finishing time og average HR). Race er sit eget concept og har sin egen stream |
-| `athlete-settings:<brugernavn>` | Feature-008: `GarminConnectApiKeyUpdated` (EVT-02) med `key` (id på den krypterede nøgle, aldrig selve nøglen) og `expiry`, `GarminConnected` (EVT-01), `GarminConnectionFailed` (EVT-03) med begrundelsen og `GarminConnectAccountConnected` (EVT-04, AGG-03: Key, Expiry og Connected). AGG-02 og AGG-03 er samme concept, Athlete Settings |
-| `goal:<brugernavn>` | Feature-006: `PrimaryGoalSet` (EVT-02 og EVT-05, samme concept) med distance, dato, Plan start og target time, `TestRacesPlanned` (EVT-03) med alle testløb og `PrimaryGoalRemoved` (EVT-04). AGG-01 til AGG-03 er samme concept, Goal, og deler stream |
+| `training-plan:<id>` | `TrainingPlanUpdated` (Feature-003 EVT-02) with the whole training plan (including Primary goal), all workouts with ID and the steps' zone, and `athlete`: the username of the athlete the plan belongs to. Plans from before version 31 (e.g. the formerly imported 5k-2026) are not used |
+| `workout:<workout-ID>` | `WorkoutCompleted` (EVT-02), `WorkoutCompletedWithGarminActivity` (EVT-04) with AGG-03 Completed activity from Garmin in `completedActivity` (among others `garminActivityId`, which marks the activity as chosen), `WorkoutCompletedManually` (EVT-05) and `WorkoutCompletionUndone` (EVT-03). AGG-03 and AGG-04 are the same concept, Completed activity, and are in the workout's stream, so CMD-02 removes them |
+| `athlete-profile:<username>` | Feature-002: `LtUpdated` (EVT-02), `WeeklyDistanceSet` (EVT-03), `AvailableDaysSet` (EVT-04) and `AthleteZonesCalculated` (EVT-05). Feature-007: `LtProposed` (EVT-02) with Proposed LT HR, Proposed LT Pace and the race, `LtApproved` (EVT-03, Feature-002's stimulus EVT-07) with the new LT HR and LT pace, and `LtRejected` (EVT-04). Feature-002's AGG-01 to AGG-04 and Feature-007's AGG-02 and AGG-03 are the same concept, Athlete, and share a stream. The athlete's current LT is the latest `LtUpdated` or `LtApproved` (max HR is kept) |
+| `race:<username>` | Feature-007: `RaceResultRecorded` (EVT-01, AGG-01 Race: distance, `distanceInKm`, date, finishing time and average HR). Race is its own concept and has its own stream |
+| `athlete-settings:<username>` | Feature-008: `GarminConnectApiKeyUpdated` (EVT-02) with `key` (id of the encrypted key, never the key itself) and `expiry`, `GarminConnected` (EVT-01), `GarminConnectionFailed` (EVT-03) with the reason, and `GarminConnectAccountConnected` (EVT-04, AGG-03: Key, Expiry and Connected). AGG-02 and AGG-03 are the same concept, Athlete Settings |
+| `goal:<username>` | Feature-006: `PrimaryGoalSet` (EVT-02 and EVT-05, the same concept) with distance, date, Plan start and target time, `TestRacesPlanned` (EVT-03) with all test races, and `PrimaryGoalRemoved` (EVT-04). AGG-01 to AGG-03 are the same concept, Goal, and share a stream |
 
-Tabellen `garmin_connect_keys` (V2__garmin_connect_keys.sql) har atletens Garmin Connect API keys: `id`, `username`, `encrypted` (AES-256-GCM med `RUNNINGCOACH_GARMIN_ENCRYPTION_KEY`, 12 bytes nonce + ciphertext og tag, id og brugernavn som associated data) og `created_at`. Nøglen ligger ikke i et event, heller ikke krypteret, fordi event store er append-only, og en afvist nøgle skal kasseres: SVC-02 sletter rækken, før EVT-03 gemmes, og SVC-03 sletter en tidligere forbundet nøgle, når en ny er forbundet.
+The table `garmin_connect_keys` (V2__garmin_connect_keys.sql) holds the athlete's Garmin Connect API keys: `id`, `username`, `encrypted` (AES-256-GCM with `RUNNINGCOACH_GARMIN_ENCRYPTION_KEY`, 12-byte nonce + ciphertext and tag, id and username as associated data) and `created_at`. The key is not in an event, not even encrypted, because the event store is append-only and a rejected key must be discarded: SVC-02 deletes the row before EVT-03 is stored, and SVC-03 deletes a previously connected key when a new one is connected.
 
 ### Garmin Connect (EXT-01)
 
-`garminconnect/` er anti-corruption layer'et, som SVC-02/SVC-03's beskrivelse nævner: interfacet `GarminConnect` med domænetyperne `GarminActivity` og `GarminInterval` og HTTP-implementeringen `HttpGarminConnect`. Garmins JSON, stier og fejlkoder kommer ikke længere ind i appen. Nøglen byttes til et adgangstoken (`POST /personalapitoken-service/personal-api/personal-api-key/token` med `Authorization: ApiKey <nøglen>`); tokenet gælder 24 timer, kan ikke fornyes og holdes kun i hukommelsen. Nøglen og tokenet står aldrig i en log, en fejlbesked, et event eller et API-svar.
+`garminconnect/` is the anti-corruption layer that the description of SVC-02/SVC-03 mentions: the interface `GarminConnect` with the domain types `GarminActivity` and `GarminInterval` and the HTTP implementation `HttpGarminConnect`. Garmin's JSON, paths and error codes do not get further into the app. The key is exchanged for an access token (`POST /personalapitoken-service/personal-api/personal-api-key/token` with `Authorization: ApiKey <the key>`); the token is valid for 24 hours, cannot be renewed and is kept only in memory. The key and the token never appear in a log, an error message, an event or an API response.
 
-| Kald | Bruges til | Kilde |
+| Call | Used for | Source |
 |---|---|---|
-| `POST /personalapitoken-service/personal-api/personal-api-key/token` | Nøglen → adgangstoken (svaret er tokenet som tekst, en JWT med `exp`) | Garmins dokumentation og officielle Python-klient |
-| `GET /userprofile-service/userprofile/settings` | Feature-008 CMD-01 "Get userprofile/settings" | Garmins officielle Python-klient (github.com/garmin/connect-personal-api-python) |
-| `GET /activitylist-service/activities/search/activities?start&limit&startDate&endDate` | Garmin-listen | Samme |
-| `GET /activity-service/activity/{id}` | CMD-03: aktiviteten med `summaryDTO` og `splitSummaries` | Samme (stien); felterne er ikke dokumenteret |
-| `GET /activity-service/activity/{id}/workouts` | AGG-03's Workout name | Samme (stien); felterne er ikke dokumenteret |
+| `POST /personalapitoken-service/personal-api/personal-api-key/token` | The key → access token (the response is the token as text, a JWT with `exp`) | Garmin's documentation and official Python client |
+| `GET /userprofile-service/userprofile/settings` | Feature-008 CMD-01 "Get userprofile/settings" | Garmin's official Python client (github.com/garmin/connect-personal-api-python) |
+| `GET /activitylist-service/activities/search/activities?start&limit&startDate&endDate` | The Garmin list | Same |
+| `GET /activity-service/activity/{id}` | CMD-03: the activity with `summaryDTO` and `splitSummaries` | Same (the path); the fields are not documented |
+| `GET /activity-service/activity/{id}/workouts` | AGG-03's Workout name | Same (the path); the fields are not documented |
 
-Felterne i Garmins svar læses efter Garmin Connects kendte format (f.eks. `activityType.typeKey`, `startTimeLocal`, `distance` i meter, `averageSpeed` i m/s, `directWorkoutRpe`, `directWorkoutFeel`, `directWorkoutComplianceScore`, `lactateThresholdBpm`, `lactateThresholdSpeed` og `splitSummaries` med `splitType` `INTERVAL_*`). De er ikke verificeret mod den rigtige Personal API; et felt, der mangler, bliver tomt. 401/403 betyder, at Garmin afviser nøglen; andre fejl, at Garmin ikke kan nås.
+The fields in Garmin's responses are read according to Garmin Connect's known format (e.g. `activityType.typeKey`, `startTimeLocal`, `distance` in metres, `averageSpeed` in m/s, `directWorkoutRpe`, `directWorkoutFeel`, `directWorkoutComplianceScore`, `lactateThresholdBpm`, `lactateThresholdSpeed` and `splitSummaries` with `splitType` `INTERVAL_*`). They have not been verified against the real Personal API; a field that is missing becomes empty. 401/403 means that Garmin rejects the key; other errors, that Garmin cannot be reached.
 
-### Feature-008 og Feature-004's Garmin-del: valg, som featurene ikke siger
+### Feature-008 and Feature-004's Garmin part: choices the features do not state
 
-Featurene er implementeret, som de står. Hvor de ikke siger nok, er den mindste løsning valgt; valgene er forslag til modellen:
+The features are implemented as written. Where they do not say enough, the smallest solution has been chosen; the choices are proposals for the model:
 
-- **Kan Garmin ikke nås**, når nøglen tjekkes, giver det også EVT-03 "Garmin connection failed", og nøglen kasseres (modellen har kun EVT-01 og EVT-03). VIEW-01 beder atleten taste den igen senere.
-- **En ny nøgle**, Garmin afviser, kasseres; en tidligere forbundet nøgle bruges stadig. En ny nøgle, Garmin accepterer, afløser den forbundne, som kasseres.
-- **Udløbsdatoen** bruges: efter den viser Garmin-listen "Connect Garmin again" uden at kalde Garmin, og VIEW-01 viser, at nøglen er udløbet. Afviser Garmin nøglen senere (udløbet eller slettet), gemmes intet Event; listen og CMD-03 viser "Connect Garmin again".
-- **Kan Garmin ikke nås** fra Garmin-listen eller CMD-03, siger listen det, og CMD-03 svarer 503; atleten kan completere uden Garmin activity (CMD-01).
-- **"The last 7 days"** er i dag og de 6 dage før, efter aktivitetens lokale starttid. CMD-03 tager, som listen, kun løb fra de 7 dage; "løb" er Garmins type `running` og dens undertyper (`…_running`, `…_run` eller løb som overordnet type).
-- **CMD-03** til en workout, der allerede er completed, afvises (409); CMD-02 skal først fortryde completion. En Garmin activity er valgt, så længe en workout har den som Completed activity; en lås i databasen forhindrer, at to samtidige CMD-03 vælger den samme.
-- **AGG-03's felter** fra Garmin: Effort er atletens RPE 1–10 (Garmin gemmer 10–100), Feel 0–100 (vises som Very weak, Weak, Normal, Strong og Very strong), Compliance i procent, LT HR og LT pace fra aktiviteten, hvis Garmin har dem, og Intervals fra Garmins opsummering af intervallerne (Warm-up, Run, Recovery, Rest og Cool-down; Garmins løb/gang-detektion er ikke intervaller).
-- **Inputvalidering af CMD-02**: nøglen er synlige ASCII-tegn uden mellemrum (den sendes i en HTTP-header) og højst 1024 tegn; udløbsdatoen er en dato, der ikke er passeret.
-- **Feature-007 VIEW-02** viser stadig kun den tastede Completed activity (AGG-04) for threshold-workouts, ikke Garmins.
+- **If Garmin cannot be reached** when the key is checked, this also gives EVT-03 "Garmin connection failed", and the key is discarded (the model has only EVT-01 and EVT-03). VIEW-01 asks the athlete to enter it again later.
+- **A new key** that Garmin rejects is discarded; a previously connected key is still used. A new key that Garmin accepts replaces the connected one, which is discarded.
+- **The expiry date** is used: after it, the Garmin list shows "Connect Garmin again" without calling Garmin, and VIEW-01 shows that the key has expired. If Garmin rejects the key later (expired or deleted), no Event is stored; the list and CMD-03 show "Connect Garmin again".
+- **If Garmin cannot be reached** from the Garmin list or CMD-03, the list says so, and CMD-03 answers 503; the athlete can complete without a Garmin activity (CMD-01).
+- **"The last 7 days"** are today and the 6 days before, by the activity's local start time. CMD-03, like the list, only takes runs from those 7 days; a "run" is Garmin's type `running` and its subtypes (`…_running`, `…_run` or running as the parent type).
+- **CMD-03** for a workout that is already completed is rejected (409); CMD-02 must undo the completion first. A Garmin activity is chosen as long as a workout has it as its Completed activity; a lock in the database prevents two concurrent CMD-03 from choosing the same one.
+- **AGG-03's fields** from Garmin: Effort is the athlete's RPE 1–10 (Garmin stores 10–100), Feel 0–100 (shown as Very weak, Weak, Normal, Strong and Very strong), Compliance in percent, LT HR and LT pace from the activity if Garmin has them, and Intervals from Garmin's summary of the intervals (Warm-up, Run, Recovery, Rest and Cool-down; Garmin's run/walk detection is not intervals).
+- **Input validation of CMD-02**: the key is visible ASCII characters without spaces (it is sent in an HTTP header) and at most 1024 characters; the expiry date is a date that has not passed.
+- **Feature-007 VIEW-02** still shows only the entered Completed activity (AGG-04) for threshold workouts, not Garmin's.
 
-### Feature-003: valg, som featuren ikke siger
+### Feature-003: choices the feature does not state
 
-Valgene nedenfor gælder genberegningen af den importerede 5k-2026. Planer, der bygges fra bunden, følger `../TrainingParadigme/Plan-regler.md`, og de valg, kvalitetssikringen førte til (R-21, R-42, R-44, R-53, R-72 og K-03), står dér.
+The plans are built according to `../TrainingParadigme/Plan-rules.md`. The choices that the quality assurance led to (R-21, R-42, R-44, R-53, R-72 and K-03) are stated there.
 
-Featuren er implementeret, som den står, inden for omfanget i resolved question 9. Hvor den ikke siger nok, er den mindste løsning valgt; valgene er forslag til modellen:
+### Feature-006: choices the feature does not state
 
-- **Første version**: SVC-01 bygger ikke blokke, uger og workouts fra bunden. Den regner altid ud fra den importerede udgave af atletens training plan (streamens første EVT-02) og atletens nuværende zoner, mål og testløb. Har atleten ingen training plan, gør SVC-01 intet.
-- **Stimuli og én beregning pr. Save (B6)**: SVC-01 læser stimuli i atletens streams (`AthleteZonesCalculated`, `WeeklyDistanceSet` og `AvailableDaysSet` i `athlete-profile:<brugernavn>`; `PrimaryGoalSet`, `TestRacesPlanned` og `PrimaryGoalRemoved` i `goal:<brugernavn>`). Et stimulus er nyt, når det er gemt efter training planens seneste EVT-02 (eventenes globale position). `GET /api/training-plan` lader SVC-01 reagere på nye stimuli, før planen vises, og web-appen henter training planen igen efter hvert Save i Profile og Goals og efter "Approve LT". Kommandoerne i et Save udføres én ad gangen, og planen hentes først efter den sidste, så den beregnes én gang med alle ændringerne. Det tåler en genstart, fordi "nyt" kommer fra event store. Er det primære mål fjernet, og "Run longer" endnu ikke sat, venter SVC-01. EVT-02 gemmes ved hver beregning, også når intet er ændret, så det markerer, hvilke stimuli der er beregnet.
-- **Fra næste mandag**: dage før mandagen efter `date` (dagens dato hos atleten) og dage med en gennemført workout (Feature-004) beholder den nuværende plans workouts; uger før den mandag beholder Volume og Label. Ingen feature har en skadestatus, så undtagelsen "except when the injury status changes" er ikke bygget.
-- **Trinenes zone**: de importerede trin har ingen Zone. Zonen findes i zonerne fra Athlete-zones.md (LT HR 169, LT pace 4:29, max HR 189): midten af trinets pace skal ligge i præcis én zone med pace; ellers skal midten af pulsen ligge i præcis én zone med puls. 20″ i 10-20-30 ("4:50–5:15", "Styres ikke på 20″") og 10-20-30-workouternes egen pace og HR ("4:50–5:15", "Op mod 169") ligger ikke i en zone og bliver, som de er. Strides ("~3:45–4:00") og mile-testen ligger i Over LT2, 5 km-testens 4:15 i "korte threshold-stykker" (LT pace −10–15″), og rolig tempo (4:39–4:44) og opvarmning (5:45–6:15) placeres efter deres puls.
-- **Pace og HR fra de nye zoner**: et trin med en zone får pace og HR med samme placering i zonen. Alle pacezoner er LT pace plus en fast forskel, så hver pace flyttes lige så meget som LT pace. Pulstal, der er zonegrænser, bliver de nye grænser; max HR bliver den nye max HR; andre pulstal (f.eks. "<140") beholder deres procent af LT HR. Workoutens egen pace og HR beregnes på samme måde.
-- **Tekster**: Summary, trinenes Note, Splits (tid + LT pacens ændring × distancen), Target time og Garmin note gentager pace, HR og den forventede tid og følger med. Control rules (f.eks. "Pulsen må højst nå 169") ændres ikke.
-- **Testløb**: med et primært mål er planens testløb atletens (Feature-006 AGG-02). One mile bygges som den importerede "Mile-test" (Training-MileTest.md) og 5 km som den importerede "5 km-test" (Training-5KTest.md) med typen Test race. 10 km og Half marathon har ingen definitionsfil og placeres ikke. Testløbet tager pladsen for kvalitetspasset (Speed, Threshold eller Tempo) på sin dag; ellers fjernes ugens første kvalitetspas. Dagen før beholder kun et roligt løb eller et morgenløb (ellers hvile). Et importeret testløb, som atleten ikke har planlagt, giver pladsen tilbage til speed-passet fra den nærmeste uge, der ikke er en deload-uge. Uden et primært mål bliver de importerede testløb.
-- **Restitution** efter et testløb (Training-Recovery.md, Dosering): recovery-dagene lige efter (One mile 1, 5 km 2, 10 km 3, Half marathon 5), hvor dagen efter er hvile og de næste kun beholder et valgfrit morgenløb; derefter bliver et kvalitetspas før første tilladte dag (dag 3, 4, 5 eller 8) til et roligt løb: ugens første Easy-pas.
-- **Primært mål**: kun den importerede plans løb kan være det primære mål: 5 km lørdag 23. januar 2027. Så er løbet planens sidste workout, og dagene efter er hvile. Andre mål (en anden distance eller dato eller "Run longer") gemmes som AGG-03 Primary goal, men ugerne, race-ugen og løbet bliver som importeret.
-- **CMD-02**: blokke, deload-uger og race-ugen er den importerede plans. En uge med et nyt testløb får testløbets titel som Label, og en uge, der mister sit testløb, mister sin Label. Volume er summen af ugens distancer uden morgenløb, rundet til hele km (resolved question 4).
-- **ID'er**: en importeret workout beholder sit ID. En workout, SVC-01 placerer (testløb, speed-pas eller roligt løb), får et fast ID ud fra training planen, dagen, typen og titlen (UUID v3), så den får samme ID ved næste beregning.
-- **Atletens training plan**: EVT-02 har `athlete` (brugernavnet). Appen viser stadig den training plan, der senest fik EVT-02 (Feature-001: én atlet).
+The feature is implemented as written. Where it does not say enough, the smallest solution has been chosen; the choices are proposals for the model:
 
-### Feature-006: valg, som featuren ikke siger
+- **Plan start** is set by the first CMD-01 (the Monday after today's date; a Monday gives the following Monday) and is kept when the goal is replaced or removed. A new plan is not started when the goal's date has passed.
+- **The plan's length in weeks** is the number of weeks from Plan start up to and including the week with the goal (5 km on Saturday 23 January 2027 from Monday 2 November 2026 gives 12 weeks). The rule of at least 4 weeks is counted in days (at least 28).
+- **"Run longer"** has no race distance, so the rule about test races that are longer than the goal does not apply to it, and it has no predicted time or target time. The athlete cannot choose "Run longer" with CMD-01 and cannot change its date; a new goal with CMD-01 replaces it.
+- **CMD-01 only checks** Plan start + 28 days and 28 days after the last test race (as the feature says). If a new goal moves a longer test race into the last 8 weeks, CMD-01 is not rejected; VIEW-01 shows the test race with the reason.
+- **Date in the past**: there is no rule that the goal or test races must be after today.
+- **The current LT pace** for the predicted time is the one the latest zones (Feature-002 EVT-05) were calculated from, otherwise the latest EVT-02 "LT updated".
+- **Save** executes CMD-03 first and CMD-01 before CMD-02, unless the new goal is less than 28 days after a stored test race; then the test races are stored first.
 
-Featuren er implementeret, som den står. Hvor den ikke siger nok, er den mindste løsning valgt; valgene er forslag til modellen:
+### Feature-007: choices the feature does not state
 
-- **Plan start** sættes af det første CMD-01 (mandagen efter dagens dato; en mandag giver den følgende mandag) og bevares, når målet udskiftes eller fjernes. Der startes ikke en ny plan, når målets dato er passeret.
-- **Planens længde i uger** er antallet af uger fra Plan start til og med ugen med målet (5 km lørdag 23. januar 2027 fra mandag 2. november 2026 giver 12 uger). Reglen om mindst 4 uger regnes i dage (mindst 28).
-- **"Run longer"** har ingen løbsdistance, så reglen om testløb, der er længere end målet, gælder ikke for den, og den har ingen forudsagt tid eller target time. Atleten kan ikke vælge "Run longer" med CMD-01 og ikke ændre dens dato; et nyt mål med CMD-01 erstatter den.
-- **CMD-01 tjekker kun** Plan start + 28 dage og 28 dage efter sidste testløb (som featuren siger). Flytter et nyt mål et længere testløb ind i de sidste 8 uger, afvises CMD-01 ikke; VIEW-01 viser testløbet med begrundelsen.
-- **Dato i fortiden**: der er ingen regel om, at målet eller testløb ligger efter i dag.
-- **Den aktuelle LT pace** til den forudsagte tid er den, de seneste zoner (Feature-002 EVT-05) er beregnet fra, ellers seneste EVT-02 "LT updated".
-- **Save** udfører CMD-03 først og CMD-01 før CMD-02, medmindre det nye mål ligger under 28 dage efter et gemt testløb; så gemmes testløbene først.
+The feature is implemented as written. Where it does not say enough, the smallest solution has been chosen; the choices are proposals for the model:
 
-### Feature-007: valg, som featuren ikke siger
+- **A race** is a test race or the primary goal in the athlete's Goal (Feature-006), identified by distance and date. "Run longer" has no race distance and is not a race. CMD-01 only takes a race that has been run (date on or before today) and that has no result; a result cannot be corrected.
+- **VIEW-01 is shown** under the Goals tab (`#/race-result`), and Today shows a message from the day after the race until the result has been recorded. VIEW-01 shows races from the race day onwards.
+- **LT HR** is proposed only from the distances 10 km and Half marathon; a primary goal with a distance in km gives only LT pace, even when it is 10 km. If the proposal has only LT pace, CMD-03 keeps the current LT HR (EVT-03 always has both LT HR and LT pace). Without a current LT HR, CMD-03 is rejected.
+- **A new proposal** replaces a proposal that is waiting; CMD-03 and CMD-04 always apply to the latest.
+- **CMD-03 is rejected** when the zones cannot be calculated from the new LT (e.g. LT HR above max HR), so EVT-03 is always followed by Feature-002 EVT-05. VIEW-02 shows the reason.
+- **"The threshold activities of the last weeks"** are the completed workouts of type Threshold in the current training plan in the last 4 weeks, with the planned pace and HR and the Completed activity the athlete has entered (Feature-004 AGG-04). Completed activity from Garmin (AGG-03) is not shown here yet.
+- **Input validation**: finishing time is whole seconds above 0, average HR a whole number above 0, and a finishing time so long that the VDOT formula does not give a pace is rejected.
+- **The training plan** is recalculated from the next Monday after EVT-03: EVT-03 → Feature-002 EVT-05 → Feature-003 SVC-01 (stimulus EVT-08).
 
-Featuren er implementeret, som den står. Hvor den ikke siger nok, er den mindste løsning valgt; valgene er forslag til modellen:
+Completion belongs to the workout's ID and therefore survives a recalculation of the training plan. Completed activity (AGG-04) is in the workout's stream, so CMD-02 removes it together with the completion. Completions from the former version that were stored per training plan, week and day (`workout:<plan>:<week>:<day>`) are no longer used.
 
-- **Et løb** er et testløb eller det primære mål i atletens Goal (Feature-006), kendt på distance og dato. "Run longer" har ingen løbsdistance og er ikke et løb. CMD-01 tager kun et løb, der er løbet (dato på eller før i dag), og som ikke har et resultat; et resultat kan ikke rettes.
-- **VIEW-01 vises** under fanen Goals (`#/race-result`), og Today viser en besked fra dagen efter løbet, til resultatet er registreret. VIEW-01 viser løb fra og med løbsdagen.
-- **LT HR** foreslås kun fra distancerne 10 km og Half marathon; et primært mål med en distance i km giver kun LT pace, også når det er 10 km. Har forslaget kun LT pace, bevarer CMD-03 den nuværende LT HR (EVT-03 har altid både LT HR og LT pace). Uden en nuværende LT HR afvises CMD-03.
-- **Et nyt forslag** erstatter et forslag, der venter; CMD-03 og CMD-04 gælder altid det seneste.
-- **CMD-03 afvises**, når zonerne ikke kan beregnes ud fra den nye LT (f.eks. LT HR over max HR), så EVT-03 altid følges af Feature-002 EVT-05. VIEW-02 viser begrundelsen.
-- **"The threshold activities of the last weeks"** er de gennemførte workouts af typen Threshold i den aktuelle training plan de seneste 4 uger, med den planlagte pace og HR og den Completed activity, atleten har tastet (Feature-004 AGG-04). Completed activity fra Garmin (AGG-03) vises ikke her endnu.
-- **Inputvalidering**: finishing time er hele sekunder over 0, average HR et helt tal over 0, og en finishing time, der er så lang, at VDOT-formlen ikke giver en pace, afvises.
-- **Training planen** genberegnes fra næste mandag efter EVT-03: EVT-03 → Feature-002 EVT-05 → Feature-003 SVC-01 (stimulus EVT-08).
+### The web app
 
-Completion hører til workoutens ID og overlever derfor en genberegning af training planen. Completed activity (AGG-04) ligger i workoutens stream, så CMD-02 fjerner den sammen med completion. Completions fra den tidligere version, der var gemt pr. training plan, uge og dag (`workout:<plan>:<uge>:<dag>`), bruges ikke længere.
+After a Save in Profile and Goals and after "Approve LT", the web app fetches the training plan again (Feature-003 SVC-01 calculates it once, B6), so Today and Plan show the new plan; the dialogs in Profile and Goals say "The training plan is being calculated.".
 
-### Web-appen
-
-Efter et Save i Profile og Goals og efter "Approve LT" henter web-appen training planen igen (Feature-003 SVC-01 beregner den én gang, B6), så Today og Plan viser den nye plan; dialogerne i Profile og Goals siger "The training plan is being calculated.".
-
-`static/index.html` og `static/app.js` følger skærmene og navigationen i `../WebApp/ApplicationStructure.md`, og `static/app.css` er den kanoniske CSS fra `../WebApp/DesignSystem.md` med få tilføjelser nederst (fire faner i bundmenuen, formularfelter, dialogen, Goals' testløbsrækker og plan og Garmin-listens rækker). Goals bruger farven for Test race/Race (`--test`) til testløb og det primære mål, og det gør Race result og LT proposal også (Feature-007); threshold-workouts i LT proposal har farven for Threshold. Garmin-listens rækker har farven for Long run, og en forbundet Garmin Connect i Athlete settings har farven for completed. Teksterne er på engelsk (Feature-004, B4); workouternes indhold er på dansk, som i training planen. Der er ingen service worker: completion gemmes på serveren, og appen kræver forbindelse.
+`static/index.html`, `static/app.js` and `static/app.css` are the web app's screens, navigation and appearance (originally from the now-deleted design system in `WebApp/`) with a few additions at the bottom of the CSS (four tabs in the bottom menu, form fields, the dialog, Goals' test race rows and plan, and the Garmin list's rows). Goals uses the colour for Test race/Race (`--test`) for test races and the primary goal, and so do Race result and LT proposal (Feature-007); threshold workouts in LT proposal have the colour for Threshold. The Garmin list's rows have the colour for Long run, and a connected Garmin Connect in Athlete settings has the colour for completed. The texts are in English (Feature-004, B4), and so is the workouts' content, which the plan engine generates. There is no service worker: completion is stored on the server, and the app requires a connection.

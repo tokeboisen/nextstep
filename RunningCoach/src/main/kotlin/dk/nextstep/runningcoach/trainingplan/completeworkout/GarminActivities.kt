@@ -27,9 +27,9 @@ import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Hvilke Garmin activities der er valgt (AGG-03): "A Garmin activity that has already been chosen is not shown in the list
- * and cannot be chosen; its Garmin activity ID marks it as chosen." En aktivitet er valgt, så længe en workout har den som
- * Completed activity (EVT-04 uden et senere EVT-03), så CMD-02 gør den ledig igen.
+ * Which Garmin activities have been chosen (AGG-03): "A Garmin activity that has already been chosen is not shown in the
+ * list and cannot be chosen; its Garmin activity ID marks it as chosen." An activity is chosen as long as a workout has it
+ * as its Completed activity (EVT-04 without a later EVT-03), so CMD-02 makes it available again.
  */
 @Component
 class ChosenGarminActivities(
@@ -40,7 +40,7 @@ class ChosenGarminActivities(
 ) {
     private val transactionTemplate = TransactionTemplate(transactionManager)
 
-    /** De af [garminActivityIds], som en workout har som Completed activity. */
+    /** Those of [garminActivityIds] that a workout has as its Completed activity. */
     fun chosen(garminActivityIds: Collection<Long>): Set<Long> {
         val events = eventStore.eventsOfTypeWithValue(WorkoutCompletedWithGarminActivity.TYPE, PATH, garminActivityIds.map(Long::toString))
         if (events.isEmpty()) return emptySet()
@@ -52,7 +52,7 @@ class ChosenGarminActivities(
             .toSet()
     }
 
-    /** Udfører [block] i én transaktion med en lås på Garmin-aktiviteten, så kun én workout ad gangen kan vælge den. */
+    /** Runs [block] in one transaction with a lock on the Garmin activity, so only one workout at a time can choose it. */
     fun whileLocked(garminActivityId: Long, block: () -> Unit) {
         transactionTemplate.executeWithoutResult {
             jdbcClient.sql("SELECT pg_advisory_xact_lock(hashtextextended(:lock, 0))")
@@ -67,19 +67,19 @@ class ChosenGarminActivities(
     }
 }
 
-/** Hvad Garmin-listen viser: aktiviteterne, "Connect Garmin again" eller at Garmin Connect ikke kunne nås. */
+/** What the Garmin list shows: the activities, "Connect Garmin again" or that Garmin Connect could not be reached. */
 enum class GarminListStatus {
-    /** Atletens løb fra de seneste 7 dage, som ikke er valgt (listen kan være tom). */
+    /** The athlete's runs from the last 7 days that have not been chosen (the list can be empty). */
     ACTIVITIES,
 
-    /** Garmin Connect er ikke forbundet, nøglen er udløbet, eller Garmin afviser den (Feature-008). */
+    /** Garmin Connect is not connected, the key has expired, or Garmin rejects it (Feature-008). */
     CONNECT_GARMIN_AGAIN,
 
-    /** Garmin Connect kunne ikke nås. */
+    /** Garmin Connect could not be reached. */
     UNAVAILABLE,
 }
 
-/** En række i Garmin-listen: dato og tid, navn, type, distance (km), varighed (sekunder) og average pace (sekunder pr. km). */
+/** A row in the Garmin list: date and time, name, type, distance (km), duration (seconds) and average pace (seconds per km). */
 data class GarminActivityRow(
     val garminActivityId: Long,
     val start: LocalDateTime?,
@@ -90,13 +90,13 @@ data class GarminActivityRow(
     val averagePace: Int?,
 )
 
-/** Garmin-listen i VIEW-01: løbene fra [from] til og med [to], nyeste først. */
+/** The Garmin list in VIEW-01: the runs from [from] up to and including [to], newest first. */
 data class GarminActivitiesView(val status: GarminListStatus, val from: LocalDate, val to: LocalDate, val activities: List<GarminActivityRow>)
 
 /**
- * Garmin-listen, som atleten vælger fra, når en workout completes (VIEW-01, CMD-03): "The Garmin list shows the athlete's
- * activities from Garmin Connect from the last 7 days that are runs … sorted by date and time, newest first", uden de
- * aktiviteter, der allerede er valgt.
+ * The Garmin list the athlete chooses from when a workout is completed (VIEW-01, CMD-03): "The Garmin list shows the
+ * athlete's activities from Garmin Connect from the last 7 days that are runs … sorted by date and time, newest first",
+ * without the activities that have already been chosen.
  */
 @Service
 class GarminActivityList(
@@ -114,7 +114,7 @@ class GarminActivityList(
         } catch (e: GarminKeyRejectedException) {
             return status(GarminListStatus.CONNECT_GARMIN_AGAIN)
         } catch (e: GarminUnavailableException) {
-            log.warn("Garmin-listen kunne ikke hentes for {}: {}", athlete.username, e.message)
+            log.warn("The Garmin list could not be fetched for {}: {}", athlete.username, e.message)
             return status(GarminListStatus.UNAVAILABLE)
         }
         val runs = activities.filter { it.running && it.start?.toLocalDate()?.let { date -> date in from..today } == true }
@@ -130,7 +130,7 @@ class GarminActivityList(
     }
 
     companion object {
-        /** "The last 7 days": i dag og de 6 dage før. */
+        /** "The last 7 days": today and the 6 days before. */
         const val DAYS = 7L
 
         fun from(today: LocalDate): LocalDate = today.minusDays(DAYS - 1)
@@ -140,8 +140,8 @@ class GarminActivityList(
 }
 
 /**
- * Garmin-listen til VIEW-01 for den atlet, der er logget ind. `date` er dagens dato hos atleten, som i training planen;
- * uden `date` bruges serverens dato.
+ * The Garmin list for VIEW-01 for the athlete who is logged in. `date` is today's date for the athlete, as in the training
+ * plan; without `date` the server's date is used.
  */
 @RestController
 class GarminActivitiesController(

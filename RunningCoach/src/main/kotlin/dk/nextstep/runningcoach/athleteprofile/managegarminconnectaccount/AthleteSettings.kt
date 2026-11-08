@@ -12,12 +12,12 @@ import tools.jackson.databind.json.JsonMapper
 // Bounded context Athlete Profile, use case "Manage Garmin Connect Account":
 // ProducktOwner/features/Feature-008-manage-garmin-connect-account.md
 //
-// Ingen af eventsene indeholder nøglen, heller ikke krypteret: [key] er id'et på rækken i garmin_connect_keys
-// (GarminApiKeys), som kan slettes, når nøglen kasseres.
+// None of the events contain the key, not even encrypted: [key] is the id of the row in garmin_connect_keys
+// (GarminApiKeys), which can be deleted when the key is discarded.
 
 /**
- * EVT-02 "Garmin Connect API key updated" (AGG-02 Athlete Settings: Garmin Connect API Key). [key] henviser til den
- * krypterede nøgle; [expiry] er den udløbsdato, atleten har tastet med nøglen, fordi Garmin ikke returnerer den.
+ * EVT-02 "Garmin Connect API key updated" (AGG-02 Athlete Settings: Garmin Connect API Key). [key] refers to the
+ * encrypted key; [expiry] is the expiry date the athlete entered with the key, because Garmin does not return it.
  */
 data class GarminConnectApiKeyUpdated(val key: UUID, val expiry: LocalDate) {
     companion object {
@@ -25,7 +25,7 @@ data class GarminConnectApiKeyUpdated(val key: UUID, val expiry: LocalDate) {
     }
 }
 
-/** EVT-01 "Garmin Connected": Garmin Connect (EXT-01) accepterede nøglen [key] ved CMD-01 "Get userprofile/settings". */
+/** EVT-01 "Garmin Connected": Garmin Connect (EXT-01) accepted the key [key] on CMD-01 "Get userprofile/settings". */
 data class GarminConnected(val key: UUID) {
     companion object {
         const val TYPE = "GarminConnected"
@@ -33,8 +33,8 @@ data class GarminConnected(val key: UUID) {
 }
 
 /**
- * EVT-03 "Garmin connection failed": Garmin Connect afviste nøglen [key], eller Garmin kunne ikke nås. Nøglen er kasseret.
- * [reason] er begrundelsen, VIEW-01 "Athlete Settings" viser, og er derfor på engelsk.
+ * EVT-03 "Garmin connection failed": Garmin Connect rejected the key [key], or Garmin could not be reached. The key has
+ * been discarded. [reason] is the reason VIEW-01 "Athlete Settings" shows, and is therefore in English.
  */
 data class GarminConnectionFailed(val key: UUID, val reason: String) {
     companion object {
@@ -43,8 +43,8 @@ data class GarminConnectionFailed(val key: UUID, val reason: String) {
 }
 
 /**
- * EVT-04 "Garmin Connect account connected" (AGG-03 Athlete Settings: Garmin Connect › Key, Expiry og Connected). [key]
- * er den nøgle, Feature-004 bruger til Garmin Connect fra nu af; [connected] er tidspunktet, den blev forbundet.
+ * EVT-04 "Garmin Connect account connected" (AGG-03 Athlete Settings: Garmin Connect › Key, Expiry and Connected). [key]
+ * is the key Feature-004 uses for Garmin Connect from now on; [connected] is the time it was connected.
  */
 data class GarminConnectAccountConnected(val key: UUID, val expiry: LocalDate, val connected: Instant) {
     companion object {
@@ -53,8 +53,8 @@ data class GarminConnectAccountConnected(val key: UUID, val expiry: LocalDate, v
 }
 
 /**
- * En nøgle, atleten har sat med CMD-02 (EVT-02), og hvad Garmin sagde til den: [accepted] efter EVT-01, [failure] med
- * begrundelsen efter EVT-03. Er ingen af dem sat, er nøglen ikke tjekket endnu.
+ * A key the athlete has set with CMD-02 (EVT-02), and what Garmin said about it: [accepted] after EVT-01, [failure] with
+ * the reason after EVT-03. If neither is set, the key has not been checked yet.
  */
 data class GarminConnectApiKey(
     val key: UUID,
@@ -65,25 +65,25 @@ data class GarminConnectApiKey(
     val failed: Instant?,
 )
 
-/** AGG-03's felt Garmin Connect: nøglen, dens udløbsdato og tidspunktet, den blev forbundet (EVT-04). */
+/** AGG-03's field Garmin Connect: the key, its expiry date and the time it was connected (EVT-04). */
 data class GarminConnectAccount(val key: UUID, val expiry: LocalDate, val connected: Instant)
 
 /**
- * Atletens Athlete Settings genopbygget fra streamen `athlete-settings:<username>`. AGG-02 og AGG-03 er samme concept,
- * Athlete Settings i Athlete Profile, og deler derfor stream. Athlete Settings er et andet concept end Athlete
- * (Feature-002), så det har sin egen stream.
+ * The athlete's Athlete Settings rebuilt from the stream `athlete-settings:<username>`. AGG-02 and AGG-03 are the same
+ * concept, Athlete Settings in Athlete Profile, and therefore share a stream. Athlete Settings is a different concept from
+ * Athlete (Feature-002), so it has its own stream.
  */
 data class AthleteSettings(
     val version: Long,
-    /** AGG-02: nøglerne, atleten har sat, i den rækkefølge, de blev sat. */
+    /** AGG-02: the keys the athlete has set, in the order they were set. */
     val apiKeys: List<GarminConnectApiKey>,
-    /** AGG-03: den forbundne Garmin Connect-konto; null, før en nøgle er forbundet. */
+    /** AGG-03: the connected Garmin Connect account; null until a key is connected. */
     val garminConnect: GarminConnectAccount?,
 ) {
     fun apiKey(key: UUID): GarminConnectApiKey? = apiKeys.lastOrNull { it.key == key }
 }
 
-/** Athlete Settings i event store, én stream pr. atlet. */
+/** Athlete Settings in the event store, one stream per athlete. */
 @Component
 class AthleteSettingsStore(
     private val eventStore: EventStore,
@@ -113,7 +113,7 @@ class AthleteSettingsStore(
             }.copy(version = event.version)
         }
 
-    /** Gemmer [event] med typen [type] oven på [expectedVersion]. */
+    /** Stores [event] with the type [type] on top of [expectedVersion]. */
     fun append(athlete: Athlete, expectedVersion: Long, type: String, event: Any) {
         eventStore.append(streamId(athlete), expectedVersion, listOf(NewEvent(type, event)))
     }

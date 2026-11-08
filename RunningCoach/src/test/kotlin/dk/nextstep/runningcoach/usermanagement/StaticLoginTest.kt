@@ -19,8 +19,8 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 /**
- * Feature-001, reglerne om static login: én foruddefineret bruger, Create user er slået fra, og atleten
- * forbliver logget ind med en cookie (B3). Passwordet findes kun som hash uden for koden.
+ * Feature-001, the rules about static login: one predefined user, Create user is disabled, and the athlete
+ * stays logged in with a cookie (B3). The password only exists as a hash outside the code.
  */
 class StaticLoginTest : IntegrationTest() {
 
@@ -61,7 +61,7 @@ class StaticLoginTest : IntegrationTest() {
         login(USERNAME, "not-$password").andExpect {
             match(unauthenticated())
             redirectedUrl("/login?error")
-            // Et mislykket login sletter en evt. remember-me-cookie.
+            // A failed login deletes any remember-me cookie.
             cookie { maxAge(REMEMBER_ME_COOKIE, 0) }
         }
         mockMvc.get("/login?error").andExpect { content { string(containsString("Wrong username or password.")) } }
@@ -77,7 +77,7 @@ class StaticLoginTest : IntegrationTest() {
 
     @Test
     fun `The predefined user logs in on the login page and stays logged in with a cookie`() {
-        // Som i browseren: login-siden giver CSRF-cookien og det skjulte felt _csrf, som formularen sender.
+        // As in the browser: the login page gives the CSRF cookie and the hidden field _csrf, which the form sends.
         val page = mockMvc.get("/login").andReturn()
         val csrfCookie = checkNotNull(page.response.getCookie("XSRF-TOKEN"))
         val csrfField = checkNotNull(Regex("""name="_csrf" value="([^"]+)"""").find(page.response.contentAsString)).groupValues[1]
@@ -98,7 +98,7 @@ class StaticLoginTest : IntegrationTest() {
         }.andReturn()
         val rememberMe = checkNotNull(login.response.getCookie(REMEMBER_ME_COOKIE))
 
-        // En ny request uden session: cookien alene logger atleten ind.
+        // A new request without a session: the cookie alone logs the athlete in.
         mockMvc.get(api) { cookie(rememberMe) }.andExpect { status { isOk() } }
     }
 
@@ -125,7 +125,7 @@ class StaticLoginTest : IntegrationTest() {
             .andExpect { status { isForbidden() } }
     }
 
-    // Web-appen læser tokenet i cookien XSRF-TOKEN og sender det i headeren X-XSRF-TOKEN.
+    // The web app reads the token in the cookie XSRF-TOKEN and sends it in the header X-XSRF-TOKEN.
     @Test
     fun `A command with the token from the XSRF-TOKEN cookie is accepted`() {
         val plan = TestTrainingPlans.plan(

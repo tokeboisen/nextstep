@@ -4,6 +4,7 @@ import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
 import dk.nextstep.runningcoach.athleteprofile.managegoals.TestRace
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AvailableDay
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.TrainingFocus
+import dk.nextstep.runningcoach.trainingplan.TestTrainingPlans
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -14,38 +15,38 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Feature-003 bygget fra bunden efter TrainingParadigme/Plan-regler.md: CMD-02 (blokke, faser, roller og ugevolumen, R-01
- * til R-26), CMD-01 (dage, løb, restitution, fordeling og valg af pas, R-30 til R-72) og paradigme-tjekkene (K-01 til K-27,
- * afsnit 12–14). Ren beregning uden Spring og database.
+ * Feature-003 built from scratch following TrainingParadigme/Plan-rules.md: CMD-02 (blocks, phases, roles and weekly
+ * volume, R-01 to R-26), CMD-01 (days, races, recovery, distribution and choice of workouts, R-30 to R-72) and the paradigm
+ * checks (K-01 to K-27, sections 12–14). A pure calculation without Spring and database.
  */
 class PlanRulesTest {
 
-    // R-10 til R-14 og R-20 til R-25 med startvolumen 25 km (Feature-002: den foruddefinerede atlets ugentlige distance).
+    // R-10 to R-14 and R-20 to R-25 with start volume 25 km (Feature-002: the predefined athlete's weekly distance).
     @Test
     fun `12 weeks to a 5 km race - three blocks of 3 load weeks and a deload, the last ending with the race week - CMD-02`() {
         val planned = PlanWeeks.plan(12, GoalDistance.FIVE_KM, 25)
 
         val load = listOf(WeekRole.LOAD_1, WeekRole.LOAD_2, WeekRole.LOAD_3)
         assertEquals(load + WeekRole.DELOAD + load + WeekRole.DELOAD + load + WeekRole.RACE_WEEK, planned.weeks.map { it.role })
-        // P-02: 12 uger giver 2 blokke skarpning (paradigmet: 6–8 uger).
+        // P-02: 12 weeks give 2 blocks of sharpening (the paradigm: 6–8 weeks).
         assertEquals(List(4) { Phase.GENERAL } + List(8) { Phase.SHARPENING }, planned.weeks.map { it.phase })
-        assertEquals(listOf("Generel fase", "Skarpning mod 5 km", "Skarpning mod 5 km"), planned.blocks.map { it.name })
-        // +10 % rundet ned, loft 25 × 1,4 = 35, deload −20 %, ugen efter deload som sidste belastningsuge, race-uge 75 % af 35.
+        assertEquals(listOf("General phase", "Sharpening for 5 km", "Sharpening for 5 km"), planned.blocks.map { it.name })
+        // +10 % rounded down, cap 25 × 1.4 = 35, deload −20 %, the week after deload as the last load week, race week 75 % of 35.
         assertEquals(listOf(25, 27, 29, 23, 29, 31, 34, 27, 34, 35, 35, 26), planned.weeks.map { it.targetKm })
     }
 
-    // R-13: overskydende uger forrest er indkøring med startvolumen.
+    // R-13: surplus weeks at the front are run-in with the start volume.
     @Test
     fun `14 weeks give two run-in weeks before three blocks - R-13`() {
         val planned = PlanWeeks.plan(14, GoalDistance.TEN_KM, 30)
 
         assertEquals(listOf(WeekRole.RUN_IN, WeekRole.RUN_IN, WeekRole.LOAD_1), planned.weeks.take(3).map { it.role })
         assertEquals(listOf(30, 30, 30), planned.weeks.take(3).map { it.targetKm })
-        assertEquals("Indkøring", planned.blocks.first().name)
+        assertEquals("Run-in", planned.blocks.first().name)
         assertEquals(WeekRole.RACE_WEEK, planned.weeks.last().role)
     }
 
-    // R-16: "Run longer" har ingen skarpning og ingen race-uge.
+    // R-16: "Run longer" has no sharpening and no race week.
     @Test
     fun `Run longer has no sharpening and no race week - R-16`() {
         val planned = PlanWeeks.plan(12, GoalDistance.RUN_LONGER, 25)
@@ -55,7 +56,7 @@ class PlanRulesTest {
         assertEquals(WeekRole.DELOAD, planned.weeks.last().role)
     }
 
-    // Referenceplanen: 5 km lørdag 23. januar 2027 fra mandag 2. november 2026 med 5k-2026's ugestruktur.
+    // The reference plan: 5 km on Saturday 23 January 2027 from Monday 2 November 2026 with the test week.
     @Test
     fun `The reference plan to 5 km on 23 January 2027 meets every requirement and ends with the race - K-01 to K-12`() {
         val (plan, report) = build(PlanGoal(GoalDistance.FIVE_KM, 5.0, JANUARY_23_2027), weeklyKm = 25)
@@ -64,25 +65,25 @@ class PlanRulesTest {
         assertEquals(12, plan.weeks.size)
         val race = plan.workouts.maxBy { plan.dateOf(it.week, it.day) }
         assertEquals(WorkoutType.RACE to JANUARY_23_2027, race.type to plan.dateOf(race.week, race.day))
-        assertEquals(TrainingPlanImport.FIVE_KM_TEST, race.title)
-        // Hvert pas registrerer sin definition og variant (AGG-02).
+        assertEquals(Sessions.FIVE_KM_TEST, race.title)
+        // Each workout records its definition and variant (AGG-02).
         assertTrue(plan.workouts.all { it.definition != null && it.variant != null })
-        // Rotationen på threshold/tempo-dagen (torsdag) i blok 1: pyramide, tempo, 20 × 400 og deload-pyramiden.
+        // The rotation on the threshold/tempo day (Thursday) in block 1: pyramid, tempo, 20 × 400 and the deload pyramid.
         assertEquals(
             listOf("Training-Pyramid.md", "Training-Tempo.md", "Training-20x400.md", "Training-Pyramid.md"),
             (1..4).map { week -> plan.workouts.single { it.week == week && it.day == 3 }.definition },
         )
-        // Speed-dagen (tirsdag): 10-20-30 med 2, 2 og 3 blokke i blok 1 (Training-10-20-30.md, Ugens rolle).
+        // The speed day (Tuesday): 10-20-30 with 2, 2 and 3 blocks in block 1 (Training-10-20-30.md, Role of the week).
         assertEquals(listOf("2 × 10-20-30", "2 × 10-20-30", "3 × 10-20-30"), (1..3).map { week -> plan.workouts.single { it.week == week && it.day == 1 }.title })
-        // Race-ugen: 3 × 3′ i threshold som vedligehold, og ingen long run (målløbet tager pladsen).
+        // The race week: 3 × 3′ at threshold as maintenance, and no long run (the goal race takes its place).
         assertEquals("Threshold 3 × 3′", plan.workouts.single { it.week == 12 && it.day == 3 }.title)
         assertTrue(plan.workouts.none { it.week == 12 && it.type == WorkoutType.LONG_RUN })
-        // Rapporten har alle 20 paradigme-tjek og fordelingen på zoner for hver uge.
+        // The report has all 20 paradigm checks and the distribution over zones for each week.
         assertEquals(20, report.checks.size)
         assertEquals(12, report.intensity.size)
     }
 
-    // R-32, R-33 og R-71: testløbet tager kvalitetspassets plads; dagen før er rolig; restitutionen følger Training-Recovery.md.
+    // R-32, R-33 and R-71: the test race takes the quality workout's place; the day before is easy; the recovery follows Training-Recovery.md.
     @Test
     fun `A 10 km test race on Sunday 13 December 2026 replaces the week's first quality workout, and three recovery days follow - R-32, R-71`() {
         val sunday = LocalDate.of(2026, 12, 13)
@@ -90,26 +91,26 @@ class PlanRulesTest {
 
         val index = plan.dayIndex(sunday).toInt()
         fun on(i: Int) = plan.workouts.filter { (it.week - 1) * 7 + it.day == i }
-        assertEquals(listOf(WorkoutType.TEST_RACE to "Testløb: 10 km"), on(index).map { it.type to it.title })
+        assertEquals(listOf(WorkoutType.TEST_RACE to "Test race: 10 km"), on(index).map { it.type to it.title })
         assertEquals("Training-Race.md" to "10 km", on(index).single().definition to on(index).single().variant)
-        // Søndag har intet kvalitetspas, så ugens første (tirsdagens speed-pas) fjernes; lørdagens long run bliver hvile.
+        // Sunday has no quality workout, so the week's first (Tuesday's speed workout) is removed; Saturday's long run becomes rest.
         assertTrue(on(index - 5).none { it.type == WorkoutType.SPEED })
         assertTrue(on(index - 1).none { it.type == WorkoutType.LONG_RUN })
-        // 10 km: 3 recovery-dage (mandag hvile, derefter kun morgenløb), første kvalitetspas tidligst dag 5 (fredag).
+        // 10 km: 3 recovery days (Monday rest, then only morning runs), the first quality workout on day 5 (Friday) at the earliest.
         assertEquals(emptyList(), on(index + 1))
         assertTrue((index + 2..index + 3).all { i -> on(i).all { it.type == WorkoutType.MORNING_RUN } })
         assertTrue(on(index + 4).none { it.type in ParadigmChecks.QUALITY })
         assertEquals(emptyList(), report.failedRequirements())
     }
 
-    // R-99: samme input giver altid samme plan, også samme ID'er.
+    // R-99: the same input always gives the same plan, also the same IDs.
     @Test
     fun `The same input gives the same plan - R-99`() {
         val goal = PlanGoal(GoalDistance.HALF_MARATHON, 21.0975, LocalDate.of(2027, 3, 14))
         assertEquals(build(goal).first, build(goal).first)
     }
 
-    // K-02 og R-53: et threshold-pas, der er over 10 % af ugevolumen, løbes som sub-threshold eller i en kortere variant.
+    // K-02 and R-53: a threshold workout above 10 % of weekly volume is run as sub-threshold or in a shorter variant.
     @Test
     fun `Threshold work is dosed to at most 10 percent of the weekly volume - K-02, R-53`() {
         val (plan, report) = build(PlanGoal(GoalDistance.TEN_KM, 10.0, JANUARY_23_2027), weeklyKm = 20)
@@ -121,7 +122,7 @@ class PlanRulesTest {
         assertTrue(report.repairs.any { "R-53" in it })
     }
 
-    // Plan-regler.md, afsnit 14, punkt 2: tilfældige input skal altid opfylde alle krav (K-01 til K-12).
+    // Plan-rules.md, section 14, item 2: random input must always meet every requirement (K-01 to K-12).
     @Test
     fun `Every requirement holds in 500 plans with random weeks, volumes, days, goals and test races - section 14`() {
         val random = Random(2026)
@@ -138,12 +139,12 @@ class PlanRulesTest {
             val days = availableDays(random)
             val tests = testRaces(random, weeks)
             val (_, report) = build(PlanGoal(distance, km, goalDate), weeklyKm = random.nextInt(8, 80), testRaces = tests, days = days)
-            report.failedRequirements().forEach { failures += "plan $n ($weeks uger, $distance, $days, $tests): ${it.id} uge ${it.weeks}" }
+            report.failedRequirements().forEach { failures += "plan $n ($weeks weeks, $distance, $days, $tests): ${it.id} week ${it.weeks}" }
         }
-        assertEquals(emptyList(), failures.take(5), "${failures.size} krav er ikke opfyldt")
+        assertEquals(emptyList(), failures.take(5), "${failures.size} requirements are not met")
     }
 
-    /** Tilgængelige dage, som Feature-002 tillader: højst 2 kvalitetsdage, aldrig på dage i træk (heller ikke søndag → mandag). */
+    /** Available days as Feature-002 allows them: at most 2 quality days, never on consecutive days (not Sunday → Monday either). */
     private fun availableDays(random: Random): List<AvailableDay> {
         val days = mutableListOf<AvailableDay>()
         for (day in DayOfWeek.entries) {
@@ -157,7 +158,7 @@ class PlanRulesTest {
         return days
     }
 
-    /** Testløb, som atleten planlægger: højst 2, mindst 3 uger imellem, ikke i de sidste 2 uger. */
+    /** Test races as the athlete plans them: at most 2, at least 3 weeks apart, not in the last 2 weeks. */
     private fun testRaces(random: Random, weeks: Int): List<TestRace> {
         val tests = mutableListOf<TestRace>()
         repeat(random.nextInt(0, 3)) {
@@ -171,11 +172,11 @@ class PlanRulesTest {
         goal: PlanGoal,
         weeklyKm: Int = 25,
         testRaces: List<TestRace> = emptyList(),
-        days: List<AvailableDay> = PlanRules.DEFAULT_WEEK,
+        days: List<AvailableDay> = TestTrainingPlans.WEEK,
     ): Pair<TrainingPlan, QualityReport> {
-        val build = BuildTrainingPlan("test-plan", START, goal, testRaces, days, weeklyKm, ZoneValues.IMPORTED_PLAN)
+        val build = BuildTrainingPlan("test-plan", START, goal, testRaces, days, weeklyKm, TestTrainingPlans.ZONES)
         val plan = build.build()
-        return plan to ParadigmChecks(plan, ZoneValues.IMPORTED_PLAN, testRaces, days).report(build.repairs, build.notes, null, emptyList())
+        return plan to ParadigmChecks(plan, TestTrainingPlans.ZONES, testRaces, days).report(build.repairs, build.notes, null, emptyList())
     }
 
     private companion object {

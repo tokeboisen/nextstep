@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-002-manage-athlete-running-profile.drawio
 semantics: event-modeling-semantik.md
-version: 37
+version: 38
 status: draft
 created: 2026-10-27
 ```
@@ -182,15 +182,15 @@ Then user is shown a dialog which tells the user what is being updated. When upd
 
 ## 10. Validation and open questions
 
-### Resolved in version 37
+### Resolved in version 38
 
 | # | Question | Resolution |
 |---|---|---|
 | 1 | **Default LT HR:** Which age-based formula gives the default max HR, and how is LT HR derived from it? | Max HR = 208 − 0.7 × age (Tanaka); LT HR = 89 % of max HR. Used only when no measured value exists, and shown as estimated. |
 | 2 | **Pace zones:** Each zone has a pace (e.g. Threshold 4:30–4:40 at LT pace 4:29), but there is no rule for calculating the pace zones from LT pace. How are they calculated? | Pace zones are always calculated from LT pace with the offsets in the definition files: Threshold LT pace ±5″/km, Sub-threshold +5–10″/km, short pieces −10–15″/km (Training-Pyramid.md, Training-Tempo.md, Training-20x400.md). Athlete-zones.md follows them. |
 | 3 | **LT1 and max HR:** The zones also use LT1 HR (the LT1 ceiling) and max HR, which are not fields on Athlete. Should the profile hold them, or are they calculated? | Max HR is a field on the profile (measured or estimated). LT1 HR is calculated as 89–92 % of LT HR and can be overwritten when measured. |
-| 4 | **Recovery days:** No session type has the focus Recovery, and the current training plan has rest days ("Hvile") and optional morning runs in the recovery zone. What does a Recovery day contain? | A Recovery day contains rest or an optional morning run in the recovery zone, defined in Training-Recovery.md (Type: Recovery). |
-| 5 | **The secondary session:** Is the secondary easy run the optional morning run of the current training plan ("Morgenløb (valgfrit)"), which is left out of the week's running time and cut first when the athlete is tired? | The secondary session is defined by a short distance in the easy zone (Training-EasyRun.md, variant "Sekundært pas"). It can be a morning run. |
+| 4 | **Recovery days:** No session type has the focus Recovery, and the current training plan has rest days ("Rest") and optional morning runs in the recovery zone. What does a Recovery day contain? | A Recovery day contains rest or an optional morning run in the recovery zone, defined in Training-Recovery.md (Type: Recovery). |
+| 5 | **The secondary session:** Is the secondary easy run the optional morning run of the current training plan ("Morning run (optional)"), which is left out of the week's running time and cut first when the athlete is tired? | The secondary session is defined by a short distance in the easy zone (Training-EasyRun.md, variant "Secondary workout"). It can be a morning run. |
 | 6 | **Quality days in a row:** A week has at most two quality workouts, never on consecutive days. Should CMD-03 reject or warn about Speed and Threshold/tempo on consecutive days? | CMD-03 rejects Speed and Threshold/tempo on consecutive days and explains why. |
 | 7 | **Showing the zones:** VIEW-01 describes the zones, but EVT-05 "Athlete zones calculated" does not feed a view. Should EVT-05 lead to VIEW-01 with the new zones? | Yes. EVT-05 "Athlete zones calculated" leads to VIEW-01 with the new zones. |
 | 8 | **Spelling in names and descriptions:** The view is named "Ahtlete running profile", and the descriptions have "cannon", "descripion", "calcualated", "Ahtlete" and "All groups has". Should they be "Athlete running profile", "cannot", "description", "calculated", "Athlete" and "All groups have"? | Corrected to "Athlete running profile", "cannot", "description", "calculated", "Athlete" and "All groups have". |

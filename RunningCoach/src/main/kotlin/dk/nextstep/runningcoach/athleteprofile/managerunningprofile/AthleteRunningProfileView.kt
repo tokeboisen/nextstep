@@ -7,10 +7,10 @@ import java.time.LocalDate
 import org.springframework.stereotype.Service
 
 /**
- * Det, VIEW-01 "Athlete running profile" viser. [ltPace] og zonernes pace er sekunder pr. km. [ltEstimated] er
- * true, når LT er estimeret, fordi atleten ikke kendte den (vises som estimeret, resolved question 1). [maxHr] er
- * den max HR, zonerne bruger; [maxHrDefault] er true, når det er default max HR (B9). [availableDays] er null,
- * før atleten har sat dem. Zonerne kan ikke redigeres; de kommer fra seneste EVT-05.
+ * What VIEW-01 "Athlete running profile" shows. [ltPace] and the zones' pace are seconds per km. [ltEstimated] is
+ * true when LT is estimated because the athlete did not know it (shown as estimated, resolved question 1). [maxHr] is
+ * the max HR the zones use; [maxHrDefault] is true when it is the default max HR (B9). [availableDays] is null
+ * until the athlete has set them. The zones cannot be edited; they come from the latest EVT-05.
  */
 data class AthleteRunningProfileView(
     val ltHr: Int?,
@@ -24,7 +24,7 @@ data class AthleteRunningProfileView(
     val garminZones: List<GarminZone>,
 )
 
-/** En zone med reglens procenter af LT HR ([ltHrPercent] er null for zoner uden puls). */
+/** A zone with the rule's percentages of LT HR ([ltHrPercent] is null for zones without heart rate). */
 data class ZoneView(val zone: ZoneName, val ltHrPercent: LtHrPercent?, val hr: HrRange?, val pace: PaceRange?)
 
 @Service

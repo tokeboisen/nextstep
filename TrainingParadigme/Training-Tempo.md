@@ -1,58 +1,58 @@
-# Tempoløb – definition
+# Tempo run – definition
 
-**Denne fil er den gældende definition af tempoløb i alle programmer.**
+**This file is the current definition of tempo runs in all programs.**
 
 **Type:** Tempo
 
-## Formål
-- Hæve LT2 og evnen til at holde et højt, kontrolleret tempo sammenhængende uden pauser
-- Mental og fysisk udholdenhed ved jævnt hårdt tempo – bro mellem threshold-stykker og racepace på 10 km
-- Kontrolleret hårdt: kunne tale i korte sætninger, aldrig løb til udmattelse
+## Purpose
+- Raise LT2 and the ability to hold a high, controlled pace continuously without breaks
+- Mental and physical endurance at a steady hard pace – a bridge between threshold reps and race pace at 10 km
+- Controlled hard: able to talk in short sentences, never run to exhaustion
 
-## Anvendelse
-- Tempoløb er en pastype til **threshold/tempo-pas**: placeres på threshold/tempo-dagen i ugestrukturen (Athlete.md)
-- Tæller som et kvalitetspas; dagen før og efter er rolig (ingen kvalitetspas på dage efter hinanden, se Training-paradigme.md)
-- Opvarmning og nedløb efter programmets faste elementer (se Standardformat)
+## Usage
+- Tempo run is a workout type for **threshold/tempo workouts**: placed on the threshold/tempo day in the weekly structure (Athlete.md)
+- Counts as a quality workout; the day before and after is easy (no quality workouts on consecutive days, see Training-Paradigme.md)
+- Warm-up and cool-down according to the program's fixed elements (see Standard format)
 
-## Intensitetsniveauer
-| Niveau | Pace | Puls | Bruges |
+## Intensity levels
+| Level | Pace | Heart rate | Used for |
 |---|---|---|---|
-| Rolig tempo | LT-pace +10–15″/km | Nedre del af Garmin Z4 | Genopbygning, første uger af en blok, efter pause/sygdom |
-| Tempo | LT-pace +5–10″/km (sub-threshold) | Garmin Z4, altid under LT-puls | Standard, når formen er etableret |
+| Easy tempo | LT pace +10–15″/km | Lower part of Garmin Z4 | Rebuilding, first weeks of a block, after a break/illness |
+| Tempo | LT pace +5–10″/km (sub-threshold) | Garmin Z4, always below LT HR | Standard, once fitness is established |
 
-Tempoløb løbes aldrig i eller over LT. Garmin Z4 og konkrete værdier står i Athlete-zones.md. Revideres LT-pace eller LT-puls der, forskydes alle niveauer tilsvarende.
+Tempo runs are never run at or above LT. Garmin Z4 and concrete values are in Athlete-zones.md. If LT pace or LT HR is revised there, all levels shift accordingly.
 
-## Standardformat: sammenhængende tempo
-- **20 min sammenhængende** i tempo = 20 min arbejde
-- Jævnt tempo fra start til slut; første km må ikke løbes hurtigere end planlagt
-- Ingen pauser
-- Indpakning: opvarmning + tempo + nedløb efter programmets faste elementer
+## Standard format: continuous tempo
+- **20 min continuous** at tempo = 20 min of work
+- Even pace from start to finish; the first km must not be run faster than planned
+- No breaks
+- Wrapping: warm-up + tempo + cool-down according to the program's fixed elements
 
-## Varianter
-| Variant | Arbejde | Bruges | Ugens rolle |
+## Variants
+| Variant | Work | Used for | Week role |
 |---|---|---|---|
-| 15 min | 15 min | Første uge / efter pause | Belastning 2 i blok 1 |
-| 20 min | 20 min | Standard | Belastning 2 i blok 2–3 |
-| 2 × 12 min, 2′ jog | 24 min | Progression mod længere tempo | Belastning 2 fra blok 4 |
-| 25–30 min | 25–30 min | Etableret form, 10 km-blokke | – |
-| 10 min | 10 min | Race-uge – vedligehold, ikke stimulus | – |
+| 15 min | 15 min | First week / after a break | Load 2 in block 1 |
+| 20 min | 20 min | Standard | Load 2 in block 2–3 |
+| 2 × 12 min, 2′ jog | 24 min | Progression toward longer tempo | Load 2 from block 4 |
+| 25–30 min | 25–30 min | Established fitness, 10 km blocks | – |
+| 10 min | 10 min | Race week – maintenance, not stimulus | – |
 
-*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). Blok er blokkens nummer i planen. "–" betyder, at motoren ikke vælger varianten selv.
+*Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). Block is the block's number in the plan. "–" means that the engine does not choose the variant by itself.
 
-## Dosering
-- Følger doseringen i Training-Pyramid.md: samlet threshold-/tempoarbejde pr. pas ≤ ~10 % af ugevolumen
-- Over ~10 %: vælg en kortere variant eller løb i rolig tempo
-- Normalt ét threshold-/tempopas pr. uge; aldrig dagen efter et andet kvalitetspas
+## Dosing
+- Follows the dosing in Training-Pyramid.md: total threshold/tempo work per workout ≤ ~10 % of weekly volume
+- Above ~10 %: choose a shorter variant or run at easy tempo
+- Normally one threshold/tempo workout per week; never the day after another quality workout
 
-## Styring
-- Pace styrer, puls kontrollerer
-- Pulsen skal blive i Z4 under LT-puls; når den LT-puls, sænkes tempoet 5″/km resten af passet
-- Kan planlagt pace ikke holdes de sidste minutter → afslut tempo-delen og løb nedløb
-- Varme, stærk vind eller kuperet rute: løb på puls, ikke pace
+## Control
+- Pace controls, heart rate checks
+- Heart rate must stay in Z4 below LT HR; if it reaches LT HR, the pace is reduced by 5″/km for the rest of the workout
+- If the planned pace cannot be held in the last minutes → end the tempo part and run the cool-down
+- Heat, strong wind or a hilly route: run by heart rate, not pace
 
-## Vurdering af data
-- Pace-stabilitet gennem hele tempo-delen: variation ≤ ~5″/km; negativ eller jævn split
-- Pulsdrift: gradvis stigning inden for Z4 er normalt; puls ved LT-puls = for hurtigt
-- Sammenlign med tilsvarende pas i tidligere uger: samme pace ved 3–5 slag lavere puls i 2 pas i træk = fremgang → flag LT-værdierne til revision i Athlete-zones.md
-- Stigende puls ved samme pace uge over uge = tegn på træthed → følg træthedsreglerne (morgenløb skæres først)
-- Kadence og løbeform bør være stabile gennem hele tempo-delen
+## Data review
+- Pace stability through the whole tempo part: variation ≤ ~5″/km; negative or even split
+- Heart rate drift: a gradual rise within Z4 is normal; heart rate at LT HR = too fast
+- Compare with similar workouts in previous weeks: same pace at a 3–5 beats lower heart rate in 2 workouts in a row = progress → flag the LT values for revision in Athlete-zones.md
+- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (morning runs are cut first)
+- Cadence and running form should be stable through the whole tempo part

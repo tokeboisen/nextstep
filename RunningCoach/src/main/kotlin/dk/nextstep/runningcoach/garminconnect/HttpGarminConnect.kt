@@ -26,19 +26,20 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * [GarminConnect] over HTTP mod Garmin Connect Personal API. Base-URL'en er konfigurerbar
- * (`runningcoach.garmin.base-url`, miljøvariablen RUNNINGCOACH_GARMIN_BASE_URL), så testene og afprøvningen kan bruge en
- * falsk Garmin; standarden er https://personal.connectapi.garmin.com.
+ * [GarminConnect] over HTTP against the Garmin Connect Personal API. The base URL is configurable
+ * (`runningcoach.garmin.base-url`, the environment variable RUNNINGCOACH_GARMIN_BASE_URL), so the tests and manual testing
+ * can use a fake Garmin; the default is https://personal.connectapi.garmin.com.
  *
- * Nøglen byttes til et adgangstoken med `POST /personalapitoken-service/personal-api/personal-api-key/token` og headeren
- * `Authorization: ApiKey <nøglen>`. Tokenet gælder 24 timer og kan ikke fornyes, så der hentes et nyt med nøglen, når det
- * er ved at udløbe, eller når Garmin afviser det. Tokens holdes kun i hukommelsen, under en SHA-256 af nøglen.
+ * The key is exchanged for an access token with `POST /personalapitoken-service/personal-api/personal-api-key/token`
+ * and the header `Authorization: ApiKey <the key>`. The token is valid for 24 hours and cannot be renewed, so a new one
+ * is fetched with the key when it is about to expire, or when Garmin rejects it. Tokens are only kept in memory, under
+ * a SHA-256 of the key.
  *
- * Stierne og parametrene står i Garmins officielle Python-klient (github.com/garmin/connect-personal-api-python). Felterne
- * i Garmins JSON er ikke dokumenteret dér; de læses efter Garmin Connects kendte format, og et felt, der mangler, bliver
- * tomt (Feature-004: "Fields that Garmin does not provide are left empty").
+ * The paths and parameters are in Garmin's official Python client (github.com/garmin/connect-personal-api-python). The
+ * fields in Garmin's JSON are not documented there; they are read according to Garmin Connect's known format, and a field
+ * that is missing is left empty (Feature-004: "Fields that Garmin does not provide are left empty").
  *
- * Nøglen og tokenet står aldrig i en log eller en fejlbesked.
+ * The key and the token never appear in a log or an error message.
  */
 @Component
 class HttpGarminConnect(
@@ -75,7 +76,7 @@ class HttpGarminConnect(
         return activity.copy(workoutName = workoutName(key, id))
     }
 
-    /** Navnet på den workout, der er udført i aktiviteten; null for en aktivitet uden struktureret workout. */
+    /** The name of the workout performed in the activity; null for an activity without a structured workout. */
     private fun workoutName(key: GarminApiKey, id: Long): String? {
         val body = get(key, "$ACTIVITY/$id/workouts", notFoundIsNull = true) ?: return null
         val node = json(body)
@@ -86,8 +87,9 @@ class HttpGarminConnect(
     }
 
     /**
-     * GET mod Garmin med et gyldigt adgangstoken. Afviser Garmin tokenet (401/403), hentes et nyt med nøglen, og kaldet
-     * prøves én gang til. Returnerer svaret, eller null for et tomt svar og for 404, når [notFoundIsNull].
+     * GET against Garmin with a valid access token. If Garmin rejects the token (401/403), a new one is fetched with the
+     * key, and the call is tried once more. Returns the response, or null for an empty response and for 404 when
+     * [notFoundIsNull].
      */
     private fun get(key: GarminApiKey, path: String, query: Map<String, String> = emptyMap(), notFoundIsNull: Boolean = false): String? {
         val uri = URI.create(baseUrl + path + queryString(query))
@@ -107,14 +109,14 @@ class HttpGarminConnect(
                     tokens.remove(fingerprint(key), token)
                     if (attempt == 1) throw GarminKeyRejectedException()
                 }
-                404 -> if (notFoundIsNull) return null else throw GarminUnavailableException("Garmin Connect svarede 404 på $path")
-                else -> throw GarminUnavailableException("Garmin Connect svarede ${response.statusCode()} på $path")
+                404 -> if (notFoundIsNull) return null else throw GarminUnavailableException("Garmin Connect answered 404 to $path")
+                else -> throw GarminUnavailableException("Garmin Connect answered ${response.statusCode()} to $path")
             }
         }
         throw GarminKeyRejectedException()
     }
 
-    /** Et adgangstoken til [key]: det gemte, hvis det gælder mindst 5 minutter endnu, ellers et nyt. */
+    /** An access token for [key]: the stored one if it is valid for at least 5 more minutes, otherwise a new one. */
     private fun accessToken(key: GarminApiKey): AccessToken {
         val fingerprint = fingerprint(key)
         val now = clock.instant()
@@ -127,14 +129,14 @@ class HttpGarminConnect(
                 .POST(HttpRequest.BodyPublishers.noBody())
                 .build()
         } catch (e: IllegalArgumentException) {
-            // En nøgle, der ikke kan stå i en header. Undtagelsen kan indeholde nøglen, så den videregives ikke.
+            // A key that cannot be in a header. The exception may contain the key, so it is not passed on.
             throw GarminKeyRejectedException()
         }
         val response = send(request)
         when (response.statusCode()) {
             200 -> {}
             400, 401, 403 -> throw GarminKeyRejectedException()
-            else -> throw GarminUnavailableException("Garmin Connect svarede ${response.statusCode()} på token-kaldet")
+            else -> throw GarminUnavailableException("Garmin Connect answered ${response.statusCode()} to the token call")
         }
         val value = tokenValue(response.body()) ?: throw unreadable()
         val token = AccessToken(value, expiry(value, now))
@@ -146,20 +148,20 @@ class HttpGarminConnect(
         try {
             httpClient.send(request, HttpResponse.BodyHandlers.ofString())
         } catch (e: IOException) {
-            throw GarminUnavailableException("Garmin Connect kunne ikke nås: ${e.javaClass.simpleName}", e)
+            throw GarminUnavailableException("Garmin Connect could not be reached: ${e.javaClass.simpleName}", e)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw GarminUnavailableException("Kaldet til Garmin Connect blev afbrudt", e)
+            throw GarminUnavailableException("The call to Garmin Connect was interrupted", e)
         }
 
-    /** Garmin svarer med tokenet som tekst; et JSON-svar med `access_token` læses også. */
+    /** Garmin answers with the token as text; a JSON response with `access_token` is also read. */
     private fun tokenValue(body: String): String? {
         val text = body.trim()
         if (!text.startsWith("{")) return text.takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) }
         return runCatching { jsonMapper.readTree(text).text("access_token") }.getOrNull()
     }
 
-    /** Tokenets udløb fra JWT'ens `exp`, ellers 24 timer fra nu. */
+    /** The token's expiry from the JWT's `exp`, otherwise 24 hours from now. */
     private fun expiry(token: String, now: Instant): Instant {
         val exp = runCatching {
             val payload = Base64.getUrlDecoder().decode(token.split('.')[1])
@@ -175,11 +177,11 @@ class HttpGarminConnect(
             throw unreadable()
         }
 
-    private fun unreadable() = GarminUnavailableException("Garmin Connect svarede med noget, der ikke kunne læses")
+    private fun unreadable() = GarminUnavailableException("Garmin Connect answered with something that could not be read")
 
-    // ---------- Garmins JSON → GarminActivity ----------
+    // ---------- Garmin's JSON → GarminActivity ----------
 
-    /** En aktivitet i aktivitetslisten (activitylist-service): felterne står direkte på objektet. */
+    /** An activity in the activity list (activitylist-service): the fields are directly on the object. */
     private fun activityFromList(node: JsonNode): GarminActivity? {
         val id = node.long("activityId") ?: return null
         val type = node.path("activityType")
@@ -203,8 +205,8 @@ class HttpGarminConnect(
     }
 
     /**
-     * En enkelt aktivitet (activity-service): typen i `activityTypeDTO`, tallene i `summaryDTO` og intervallerne i
-     * `splitSummaries`. Mangler et af objekterne, læses felterne fra selve aktiviteten som i listen.
+     * A single activity (activity-service): the type in `activityTypeDTO`, the numbers in `summaryDTO` and the intervals in
+     * `splitSummaries`. If one of the objects is missing, the fields are read from the activity itself as in the list.
      */
     private fun activityFromDetails(node: JsonNode): GarminActivity? {
         val id = node.long("activityId") ?: return null
@@ -227,7 +229,7 @@ class HttpGarminConnect(
             trainingLoad = decimal(number("activityTrainingLoad"), 1),
             aerobicEffect = decimal(number("trainingEffect", "aerobicTrainingEffect"), 1),
             anaerobicEffect = decimal(number("anaerobicTrainingEffect"), 1),
-            // Garmin gemmer RPE som 10–100 (1–10 gange 10).
+            // Garmin stores RPE as 10–100 (1–10 times 10).
             effort = number("directWorkoutRpe")?.let { whole(it / 10) },
             feel = whole(number("directWorkoutFeel")),
             compliance = whole(number("directWorkoutComplianceScore")),
@@ -237,7 +239,7 @@ class HttpGarminConnect(
         )
     }
 
-    /** Garmins split-opsummeringer af typen INTERVAL_*; andre opsummeringer (f.eks. løb/gang-detektion) er ikke intervaller. */
+    /** Garmin's split summaries of type INTERVAL_*; other summaries (e.g. run/walk detection) are not intervals. */
     private fun intervals(splits: JsonNode): List<GarminInterval> {
         if (!splits.isArray) return emptyList()
         return splits.values().mapNotNull { split ->
@@ -254,7 +256,7 @@ class HttpGarminConnect(
         }.sortedBy { it.kind.ordinal }
     }
 
-    /** Løb og Garmins undertyper af løb: typeKey "running", "…_running" eller "…_run", eller løb som overordnet type (1). */
+    /** Running and Garmin's subtypes of it: typeKey "running", "…_running" or "…_run", or running as parent type (1). */
     private fun running(type: JsonNode): Boolean {
         val key = type.text("typeKey") ?: return false
         return key == "running" || key.endsWith("_running") || key.endsWith("_run") || type.long("parentTypeId") == RUNNING_TYPE_ID
@@ -272,7 +274,7 @@ class HttpGarminConnect(
 
     private fun seconds(value: Double?): Long? = value?.takeIf { it >= 0 }?.roundToLong()
 
-    /** Sekunder pr. km ud fra meter pr. sekund. */
+    /** Seconds per km from metres per second. */
     private fun pace(speed: Double?): Int? = speed?.takeIf { it > 0 }?.let { (1000 / it).roundToInt() }
 
     private fun whole(value: Double?): Int? = value?.takeIf { it.isFinite() }?.roundToInt()

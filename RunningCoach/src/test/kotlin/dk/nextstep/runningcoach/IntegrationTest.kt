@@ -18,11 +18,10 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.RequestPostProcessor
 
 /**
- * Fælles opsætning: hele appen mod Postgres i Testcontainers. Alle testklasser deler samme
- * Spring-kontekst og database, så hver test bruger sine egne streams og training plans.
- * Ved opstart importeres training planen 5k-2026 (Feature-001), som testene kun læser.
+ * Shared setup: the whole app against Postgres in Testcontainers. All test classes share the same
+ * Spring context and database, so each test uses its own streams and training plans.
  *
- * Garmin Connect (EXT-01) er den falske Garmin i [FakeGarminConnect]; testene kalder aldrig den rigtige Garmin.
+ * Garmin Connect (EXT-01) is the fake Garmin in [FakeGarminConnect]; the tests never call the real Garmin.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -32,12 +31,12 @@ abstract class IntegrationTest {
     @Autowired
     protected lateinit var mockMvc: MockMvc
 
-    /** Logget ind som den foruddefinerede atlet (Feature-001). Selve login testes i StaticLoginTest. */
+    /** Logged in as the predefined athlete (Feature-001). The login itself is tested in StaticLoginTest. */
     protected fun athlete(): RequestPostProcessor = user(StaticLoginConfig.USERNAME)
 
     /**
-     * CSRF som web-appen sender det: samme token i cookien XSRF-TOKEN og headeren X-XSRF-TOKEN.
-     * (spring-security-tests csrf() bruges ikke: den udskifter token-repository i den fælles CsrfFilter.)
+     * CSRF as the web app sends it: the same token in the cookie XSRF-TOKEN and the header X-XSRF-TOKEN.
+     * (spring-security-test's csrf() is not used: it replaces the token repository in the shared CsrfFilter.)
      */
     protected fun csrfToken(): RequestPostProcessor = RequestPostProcessor { request ->
         val token = UUID.randomUUID().toString()
@@ -47,12 +46,12 @@ abstract class IntegrationTest {
     }
 
     companion object {
-        /** Tilfældigt password, der kun findes, mens testene kører. */
+        /** Random password that only exists while the tests run. */
         val password: String = UUID.randomUUID().toString()
 
         private val rememberMeKey: String = UUID.randomUUID().toString() + UUID.randomUUID().toString()
 
-        /** Tilfældig krypteringsnøgle til Garmin Connect API keys (Feature-008), som kun findes, mens testene kører. */
+        /** Random encryption key for Garmin Connect API keys (Feature-008) that only exists while the tests run. */
         private val garminEncryptionKey: String = Base64.getEncoder().encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
 
         @JvmStatic

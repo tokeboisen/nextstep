@@ -8,8 +8,8 @@ import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
 /**
- * SVC-01 "Athlete zones calculator": reagerer på EVT-02 "LT updated" og på stimulussen EVT-07 "LT approved"
- * (Feature-007 EVT-03) og udfører CMD-04 "Calculate athlete zones" → EVT-05 "Athlete zones calculated".
+ * SVC-01 "Athlete zones calculator": reacts to EVT-02 "LT updated" and to the stimulus EVT-07 "LT approved"
+ * (Feature-007 EVT-03) and performs CMD-04 "Calculate athlete zones" → EVT-05 "Athlete zones calculated".
  */
 @Service
 class AthleteZonesCalculator(
@@ -24,17 +24,17 @@ class AthleteZonesCalculator(
     }
 
     /**
-     * EVT-07 "LT approved" → SVC-01 → CMD-04. Feature-007 "Approve LT after race" kalder metoden, når dens EVT-03
-     * "LT approved" er gemt, med den godkendte LT HR og LT pace (Feature-007 CMD-03).
+     * EVT-07 "LT approved" → SVC-01 → CMD-04. Feature-007 "Approve LT after race" calls the method when its EVT-03
+     * "LT approved" has been stored, with the approved LT HR and LT pace (Feature-007 CMD-03).
      */
     fun onLtApproved(athlete: Athlete, ltHr: Int, ltPace: Int) {
         calculateAthleteZones(athlete, ltHr, ltPace)
     }
 
     /**
-     * CMD-04 "Calculate athlete zones": AGG-04 Athlete → EVT-05 "Athlete zones calculated". Max HR er AGG-01's
-     * Max HR eller, uden den, default max HR ud fra atletens alder i dag (B9). Skriver en anden til streamen
-     * samtidig, læses profilen igen, så zonerne ikke går tabt efter et gemt EVT-02.
+     * CMD-04 "Calculate athlete zones": AGG-04 Athlete → EVT-05 "Athlete zones calculated". Max HR is AGG-01's
+     * Max HR or, without it, the default max HR from the athlete's age today (B9). If someone else writes to the stream
+     * at the same time, the profile is read again, so the zones are not lost after a stored EVT-02.
      */
     fun calculateAthleteZones(athlete: Athlete, ltHr: Int, ltPace: Int) {
         repeat(ATTEMPTS) { attempt ->

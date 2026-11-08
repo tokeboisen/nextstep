@@ -1,4 +1,4 @@
-/* Kanonisk CSS fra WebApp/DesignSystem.md – kopieret uændret. */
+/* The web app's CSS (originally from the design system in the now deleted WebApp/). */
 :root{
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -44,7 +44,7 @@ h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.45rem;m
 p{margin:.4rem 0}
 .muted{color:var(--muted)}
 
-/* ugestribe */
+/* week strip */
 .weekstrip{display:flex;gap:.4rem;overflow-x:auto;padding:.9rem 0 .2rem;scrollbar-width:none}
 .weekstrip::-webkit-scrollbar{display:none}
 .wk{flex:0 0 auto;min-width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-family:"Barlow Condensed",sans-serif;font-size:1.15rem;font-weight:500;position:relative}
@@ -58,7 +58,7 @@ p{margin:.4rem 0}
 .weektitle b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.7rem;line-height:1.05}
 .weektitle span{font-size:.9rem;color:var(--muted)}
 
-/* dagkort */
+/* day cards */
 .days{list-style:none;margin:1rem 0 0;padding:0}
 .days li+li{margin-top:.5rem}
 .daycard{display:grid;grid-template-columns:3.4rem 1fr auto;gap:.8rem;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--c,var(--rest));border-radius:0 8px 8px 0;padding:.75rem .85rem;cursor:pointer}
@@ -72,7 +72,7 @@ p{margin:.4rem 0}
 .daycard.today{box-shadow:0 0 0 2px var(--ink)}
 .tag{display:inline-block;font-size:.72rem;font-weight:600;border:1px solid var(--line);border-radius:3px;padding:0 .35rem;margin-left:.35rem;vertical-align:.1rem;color:var(--muted)}
 
-/* pas */
+/* workouts */
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;padding:0;list-style:none}
 .chips li{font-size:.85rem;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:.1rem .5rem}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem}
@@ -112,27 +112,27 @@ td.n{white-space:nowrap}
 .splits b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.2rem}
 .splits span{font-size:.75rem;color:var(--muted)}
 
-/* bundmenu */
+/* bottom menu */
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 .tabs .wrap{display:grid;grid-template-columns:1fr 1fr}
 .tab{background:none;border:0;padding:.75rem 0 .8rem;cursor:pointer;font-weight:600;color:var(--muted);border-top:3px solid transparent}
 .tab.on{color:var(--ink);border-top-color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.view{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
 
-/* ===== Running Coach: tilføjelser til designsystemet (ikke i DesignSystem.md) ===== */
-/* Bundmenuen har fire faner: Today, Plan, Profile og Goals (Feature-004, B4). */
+/* ===== Running Coach: additions to the design system (not in DesignSystem.md) ===== */
+/* The bottom menu has four tabs: Today, Plan, Profile and Goals (Feature-004, B4). */
 .tabs .wrap{grid-template-columns:repeat(4,1fr)}
-/* Formularfelter: login og VIEW-05 "Manual complete workout". */
+/* Form fields: login and VIEW-05 "Manual complete workout". */
 .field{display:block;font-weight:600;font-size:.9rem;margin-top:.8rem}
 .field:first-child{margin-top:0}
 .field input{display:block;width:100%;margin-top:.25rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-weight:400}
 .field input:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
 .field small{display:block;font-weight:400;color:var(--muted)}
-/* VIEW-06 "Manually completed activity": Duration og Distance som meta-tal. */
+/* VIEW-06 "Manually completed activity": Duration and Distance as meta figures. */
 .actmeta{display:flex;flex-wrap:wrap;gap:1.4rem}
 .actmeta b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.6rem;line-height:1}
 .actmeta span{font-size:.82rem;color:var(--muted)}
-/* Feature-002 VIEW-01 "Athlete running profile": valglister, afkrydsningsfelter og ugedagene. */
+/* Feature-002 VIEW-01 "Athlete running profile": select lists, checkboxes and the weekdays. */
 .field select,.avdays select{display:block;width:100%;padding:.55rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
 .field input:disabled{color:var(--muted);background:var(--soft)}
 .field select:focus-visible,.avdays select:focus-visible,.check input:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
@@ -145,9 +145,9 @@ td.n{white-space:nowrap}
 .avdays li:first-child{padding-top:0}
 .avdays .day{font-weight:600}
 .avdays .check{grid-column:2}
-/* Zonetabellen: zonens navn med beskrivelsen under. */
+/* The zone table: the zone's name with the description below. */
 .zones td small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3;margin-top:.1rem}
-/* Dialogen under Save og beskeden bagefter. */
+/* The dialog during Save and the message afterwards. */
 .dialog{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:1rem 1.1rem;width:min(28rem,calc(100% - 2rem))}
 .dialog::backdrop{background:color-mix(in srgb,var(--lane) 55%,transparent)}
 .dialog h3{margin:0 0 .4rem;font-family:"Barlow Condensed",sans-serif;font-size:1.45rem}
@@ -159,7 +159,7 @@ td.n{white-space:nowrap}
 .dlist .st{font-weight:700;text-align:center}
 .dlist .st.ok{color:var(--done)}
 .dialog p{margin:.8rem 0 0}
-/* Feature-006 VIEW-01 "Goals": testløbenes rækker, begrundelser ved datoer, der bryder reglerne, og planen. */
+/* Feature-006 VIEW-01 "Goals": the test race rows, reasons at dates that break the rules, and the plan. */
 .races{list-style:none;margin:0;padding:0}
 .races li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:.4rem .5rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
 .races li:first-child{padding-top:0}
@@ -172,16 +172,16 @@ td.n{white-space:nowrap}
 .goalplan .goalcard{cursor:default}
 .goalplan .gap{font-size:.85rem;color:var(--muted);padding-left:4.25rem}
 .goalplan .daycard .t{font-size:1.05rem}
-/* Feature-007 VIEW-01 "Race result" og VIEW-02 "LT proposal": beskeder om løb og LT-forslag (farven for Test race/Race),
-   løbene i Goals og knappen i en besked. */
+/* Feature-007 VIEW-01 "Race result" and VIEW-02 "LT proposal": messages about races and LT proposals (the colour for Test
+   race/Race), the races in Goals and the button in a message. */
 .notice.race{border-left-color:var(--test)}
 .notice .donebtn{margin-top:.8rem}
 .rlist{list-style:none;margin:0;padding:0}
 .rlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .8rem;padding:.5rem 0;border-bottom:1px solid var(--line)}
 .rlist li:first-child{padding-top:0}
 .rlist li span{font-size:.9rem}
-/* Feature-004 Garmin-listen i dialogen (CMD-03) og VIEW-04 "Completed activity"; Feature-008 VIEW-01 "Athlete Settings".
-   Garmin-rækkerne har farven for Long run (blå), og en forbundet Garmin Connect har farven for completed. */
+/* Feature-004 the Garmin list in the dialog (CMD-03) and VIEW-04 "Completed activity"; Feature-008 VIEW-01 "Athlete Settings".
+   The Garmin rows have the colour for Long run (blue), and a connected Garmin Connect has the colour for completed. */
 .dialog{max-height:calc(100dvh - 2rem);overflow-y:auto}
 .dialog .notice{margin-top:.8rem}
 .dialog .navbtn.wide{margin-top:.6rem}

@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Bean
 @SpringBootApplication
 class RunningCoachApplication {
 
-    /** Serverens ur, f.eks. til atletens alder (Feature-001: alderen beregnes altid fra Birthdate). */
+    /** The server's clock, e.g. for the athlete's age (Feature-001: the age is always calculated from Birthdate). */
     @Bean
     fun clock(): Clock = Clock.systemDefaultZone()
 }

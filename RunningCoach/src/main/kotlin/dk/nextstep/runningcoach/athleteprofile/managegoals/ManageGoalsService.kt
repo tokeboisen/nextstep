@@ -14,15 +14,15 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 /**
- * En Command er afvist, fordi data bryder en regel i Feature-006. [message] er begrundelsen, som VIEW-01 viser
- * atleten, og er derfor på engelsk.
+ * A Command is rejected because the data breaks a rule in Feature-006. [message] is the reason that VIEW-01 shows
+ * the athlete, and is therefore in English.
  */
 class InvalidGoalException(message: String) : RuntimeException(message)
 
 /**
- * Body til CMD-01 "Set primary goal". [distance] er navnet på en [GoalDistance] (ikke "Run longer");
- * [distanceInKm] bruges kun med `DISTANCE_IN_KM`. [date] er ISO-datoen (YYYY-MM-DD). [targetTime] er valgfri og i
- * sekunder. Felterne tages som tekst og decimaltal, så forkerte værdier kan afvises med en begrundelse.
+ * Body for CMD-01 "Set primary goal". [distance] is the name of a [GoalDistance] (not "Run longer");
+ * [distanceInKm] is only used with `DISTANCE_IN_KM`. [date] is the ISO date (YYYY-MM-DD). [targetTime] is optional and in
+ * seconds. The fields are taken as text and decimals, so invalid values can be rejected with a reason.
  */
 data class SetPrimaryGoal(
     val distance: String? = null,
@@ -31,15 +31,15 @@ data class SetPrimaryGoal(
     val targetTime: BigDecimal? = null,
 )
 
-/** Body til CMD-02 "Plan test races": alle planlagte testløb; et testløb, der ikke er med, er fjernet. */
+/** Body for CMD-02 "Plan test races": all planned test races; a test race that is not included has been removed. */
 data class PlanTestRaces(val testRaces: List<TestRaceInput?>? = null)
 
 data class TestRaceInput(val distance: String? = null, val date: String? = null)
 
-/** Publiceres, når EVT-04 "Primary goal removed" er gemt, så SVC-01 "Set default goal" kan reagere. */
+/** Published when EVT-04 "Primary goal removed" has been stored, so SVC-01 "Set default goal" can react. */
 data class PrimaryGoalRemovedRecorded(val athlete: Athlete, val event: PrimaryGoalRemoved)
 
-/** Kommandoerne, som atleten udfører fra VIEW-01 "Goals". */
+/** The commands the athlete performs from VIEW-01 "Goals". */
 @Service
 class ManageGoalsService(
     private val goals: Goals,
@@ -48,12 +48,12 @@ class ManageGoalsService(
 ) {
 
     /**
-     * CMD-01 "Set primary goal": AGG-01 Goal → EVT-02 "Primary goal set" (US-01). Et nyt primært mål erstatter
-     * det gamle, også "Run longer".
+     * CMD-01 "Set primary goal": AGG-01 Goal → EVT-02 "Primary goal set" (US-01). A new primary goal replaces
+     * the old one, also "Run longer".
      *
-     * Plan start er mandagen efter [today], når det første mål sættes, og bevares derefter. Målet skal ligge
-     * mindst 28 dage efter Plan start og mindst 28 dage efter det sidste testløb; ellers afvises CMD-01 med
-     * begrundelsen, og intet gemmes.
+     * Plan start is the Monday after [today] when the first goal is set, and is kept after that. The goal must be
+     * at least 28 days after Plan start and at least 28 days after the last test race; otherwise CMD-01 is rejected with
+     * the reason, and nothing is stored.
      */
     fun setPrimaryGoal(athlete: Athlete, command: SetPrimaryGoal, today: LocalDate = LocalDate.now(clock)) {
         val goal = goals.load(athlete)
@@ -78,12 +78,12 @@ class ManageGoalsService(
     }
 
     /**
-     * CMD-02 "Plan test races": AGG-02 Goal → EVT-03 "Test races planned" (US-02). Kommandoen har alle testløb, så
-     * den både tilføjer, flytter og fjerner testløb.
+     * CMD-02 "Plan test races": AGG-02 Goal → EVT-03 "Test races planned" (US-02). The command has all test races, so
+     * it adds, moves and removes test races.
      *
-     * Testløb kræver et primært mål. Et testløb er One mile, 5 km, 10 km eller Half marathon og ligger på eller
-     * efter Plan start, mindst 28 dage fra det forrige testløb og mindst 28 dage før det primære mål. Et testløb,
-     * der er længere end målet, skal ligge mere end 8 uger (56 dage) før målet.
+     * Test races require a primary goal. A test race is One mile, 5 km, 10 km or Half marathon and is on or
+     * after Plan start, at least 28 days from the previous test race and at least 28 days before the primary goal. A test
+     * race that is longer than the goal must be more than 8 weeks (56 days) before the goal.
      */
     fun planTestRaces(athlete: Athlete, command: PlanTestRaces) {
         val goal = goals.load(athlete)
@@ -111,8 +111,8 @@ class ManageGoalsService(
     }
 
     /**
-     * CMD-03 "Remove primary goal": AGG-03 Goal → EVT-04 "Primary goal removed" (US-03). SVC-01 reagerer på EVT-04
-     * og sætter "Run longer" med samme dato (CMD-04 → EVT-05). Testløbene bliver. "Run longer" kan ikke fjernes.
+     * CMD-03 "Remove primary goal": AGG-03 Goal → EVT-04 "Primary goal removed" (US-03). SVC-01 reacts to EVT-04
+     * and sets "Run longer" with the same date (CMD-04 → EVT-05). The test races stay. "Run longer" cannot be removed.
      */
     fun removePrimaryGoal(athlete: Athlete) {
         val goal = goals.load(athlete)
@@ -128,10 +128,10 @@ class ManageGoalsService(
     private fun invalid(message: String) = InvalidGoalException(message)
 
     companion object {
-        /** En plan er mindst 4 uger, og der er mindst 28 dage mellem testløb og fra det sidste testløb til målet. */
+        /** A plan is at least 4 weeks, and there are at least 28 days between test races and from the last test race to the goal. */
         const val MIN_DAYS = 28L
 
-        /** De sidste 8 uger før målet (den løbsspecifikke fase og taper). */
+        /** The last 8 weeks before the goal (the race-specific phase and taper). */
         const val LAST_WEEKS_DAYS = 56L
 
         private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
@@ -141,7 +141,7 @@ class ManageGoalsService(
         /** "Saturday 23 January 2027". */
         fun date(date: LocalDate): String = DATE.format(date)
 
-        /** Distancens navn; en distance i km vises som "7.5 km". */
+        /** The distance's name; a distance in km is shown as "7.5 km". */
         fun name(distance: GoalDistance, distanceInKm: BigDecimal?): String =
             if (distance == GoalDistance.DISTANCE_IN_KM && distanceInKm != null) "${plain(distanceInKm).toPlainString()} km" else distance.label
 
@@ -174,7 +174,7 @@ class ManageGoalsService(
                 "longer than the primary goal only if it is more than 8 weeks (56 days) before the goal. In the last 8 weeks it is " +
                 "the goal distance or shorter, so it also works as race-specific training."
 
-        /** "only 20 days before" eller "not before", når testløbet ligger på eller efter målets dato. */
+        /** "only 20 days before" or "not before" when the test race is on or after the goal's date. */
         private fun before(from: LocalDate, to: LocalDate): String =
             days(from, to).let { if (it > 0) "only $it days before" else "not before" }
 
@@ -184,7 +184,7 @@ class ManageGoalsService(
         private fun wholeNumberAboveZero(value: BigDecimal): Int? =
             value.takeIf { it.signum() > 0 && it.stripTrailingZeros().scale() <= 0 }?.let { runCatching { it.intValueExact() }.getOrNull() }
 
-        /** 7.50 → 7.5 og 10 → 10 (ikke 1E+1). */
+        /** 7.50 → 7.5 and 10 → 10 (not 1E+1). */
         private fun plain(value: BigDecimal): BigDecimal = value.stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it }
     }
 }

@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 31
+version: 32
 status: draft
 created: '2026-10-27'
 use_case:
@@ -271,7 +271,7 @@ rules:
       - CMD-02
     text: >-
       The blocks, weeks, weekly volume, choice of workouts and variants, warm-up and cool-down follow the
-      rules in TrainingParadigme/Plan-regler.md (R-01 to R-99). Each workout records the definition
+      rules in TrainingParadigme/Plan-rules.md (R-01 to R-99). Each workout records the definition
       (Training-*.md) and the variant it is built from, and each week its phase (general or sharpening)
       and its role (run-in, load 1–3, deload or race week).
   - applies_to:
@@ -279,7 +279,7 @@ rules:
       - CMD-02
     text: >-
       Every calculated training plan is checked against the training paradigm with the paradigm checks
-      in Plan-regler.md (K-01 to K-27). A requirement that fails is repaired in the order of R-96, and the
+      in Plan-rules.md (K-01 to K-27). A requirement that fails is repaired in the order of R-96, and the
       training plan always gets a quality report with the result of each check, the repairs, the notes
       and the distribution of km on zones per week.
   - applies_to: &id001
@@ -421,11 +421,9 @@ open_questions:
       - CMD-01
       - CMD-02
     resolution: >-
-      Version 29: one calculation per save (B6) and a workout ID (B2). The first version of SVC-01 recalculates
-      pace and HR in the workouts of the imported training plan when the zones change and places test
-      races by the rules. Building blocks, weeks and workouts from scratch comes when the missing coaching
-      rules (phases, deload weeks, weekly volume, choice of session, warm-up and cool-down) are written
-      in TrainingParadigme.
+      Version 29: one calculation per save (B6) and a workout ID (B2). Version 32: SVC-01 always builds
+      blocks, weeks and workouts from the rules in TrainingParadigme/Plan-rules.md; the first version,
+      which recalculated the imported training plan, has been removed.
   - topic: Strength training
     question: >-
       Workouts in the current program have strength A or B. Is strength training part of the solution?
@@ -435,15 +433,15 @@ open_questions:
       No (version 30). The solution covers running only for now, so strength training has been removed.
   - topic: The engine builds the training plan
     question: >-
-      Version 31: When does SVC-01 build the training plan from the rules in Plan-regler.md, and when
+      Version 31: When does SVC-01 build the training plan from the rules in Plan-rules.md, and when
       does it keep recalculating the imported 5k-2026?
     status: resolved
     applies_to:
       - SVC-01
     resolution: >-
-      SVC-01 builds the training plan from the rules when the athlete has no training plan and sets the
-      first primary goal, and when the primary goal is not the imported training plan's own race (another
-      distance, another date or "Run longer"). While the primary goal is the imported race (5 km on 23
-      January 2027) or there is no primary goal, the imported 5k-2026 is recalculated as before, so the
-      program the athlete is following is not changed. Both get a quality report. Open decisions in
-      Plan-regler.md use the proposed values until they are decided.
+      Version 32: SVC-01 always builds the training plan from the rules in Plan-rules.md, both when the
+      first primary goal is set and on every recalculation. The imported training plan 5k-2026 has been
+      removed from the solution: it was only an example of a plan and does not influence the engine; the
+      requirements in Plan-rules.md take precedence. A training plan needs a primary goal, zones and
+      available days (Feature-002, Feature-006); until the athlete has them, there is no training plan.
+      Open decisions in Plan-rules.md use the proposed values until they are decided.

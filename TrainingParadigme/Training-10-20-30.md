@@ -1,37 +1,37 @@
 # 10-20-30 – definition (Bangsbo)
  
-**Denne fil er den gældende definition af 10-20-30 i alle programmer.**
+**This file is the current definition of 10-20-30 in all programs.**
  
 **Type:** Speed
  
-## Formål
-- Hæve VO2max og løbsøkonomi med kort, hård intensitet over LT2 – supplement til threshold, ikke erstatning
-- Tidseffektiv højintensitet: Bangsbos studier (Gunnarsson & Bangsbo 2012) viste bedre 1500 m- og 5 km-tider og højere VO2max hos motionsløbere, selv med reduceret samlet træningsvolumen
-- De korte sprints træner fart og neuromuskulær rekruttering uden den belastning, som lange intervaller over LT2 giver – egnet til en atlet i genopbygning
+## Purpose
+- Raise VO2max and running economy with short, hard intensity above LT2 – a supplement to threshold, not a replacement
+- Time-efficient high intensity: Bangsbo's studies (Gunnarsson & Bangsbo 2012) showed better 1500 m and 5 km times and higher VO2max in recreational runners, even with reduced total training volume
+- The short sprints train speed and neuromuscular recruitment without the load that long intervals above LT2 give – suitable for an athlete who is rebuilding
  
-## Anvendelse
-- 10-20-30 er en pastype til **speed-pas**: placeres på speed-dagen i ugestrukturen (Athlete.md)
-- Tæller som et kvalitetspas; dagen før og efter er rolig (ingen kvalitetspas på dage efter hinanden, se Training-paradigme.md)
-- Opvarmning og nedløb som ved øvrige speed-pas
+## Usage
+- 10-20-30 is a workout type for **speed workouts**: placed on the speed day in the weekly structure (Athlete.md)
+- Counts as a quality workout; the day before and after is easy (no quality workouts on consecutive days, see Training-Paradigme.md)
+- Warm-up and cool-down as for other speed workouts
  
-## Struktur
-- 1 blok = 5 × (30″ let jog / 20″ moderat / 10″ næsten maksimal sprint) = 5 min
-- Rækkefølge: 30 → 20 → 10, så sprinten kommer fra fart
-- Pause mellem blokke: 2 min gang eller stående hvile
-- Antal blokke: 2–4 afhængigt af fase
+## Structure
+- 1 block = 5 × (30″ easy jog / 20″ moderate / 10″ near-maximal sprint) = 5 min
+- Order: 30 → 20 → 10, so the sprint starts from speed
+- Break between blocks: 2 min walking or standing rest
+- Number of blocks: 2–4 depending on phase
 
-## Intensitet
-| Del | Intensitet | Styring |
+## Intensity
+| Part | Intensity | Control |
 |---|---|---|
-| 30″ | ≈ 30 % af maks – let jog | Pace (typisk 6:30–7:00) |
-| 20″ | ≈ 60 % af maks – normalt træningstempo | Pace (typisk 4:50–5:15, ikke threshold) |
-| 10″ | > 90 % – hurtigst muligt med god form | Følelse |
+| 30″ | ≈ 30 % of max – easy jog | Pace (typically 6:30–7:00) |
+| 20″ | ≈ 60 % of max – normal training pace | Pace (typically 4:50–5:15, not threshold) |
+| 10″ | > 90 % – as fast as possible with good form | Feel |
 
-## Varianter
-| Variant | Arbejde | Bruges | Ugens rolle |
+## Variants
+| Variant | Work | Used for | Week role |
 |---|---|---|---|
-| 2 blokke | 10 min | Første uge / efter pause, deload og race-uge | Indkøring; belastning 1; belastning 2 i blok 1; deload; race-uge |
-| 3 blokke | 15 min | Progression | Belastning 3 i blok 1; belastning 2 i blok 2 |
-| 4 blokke | 20 min | Etableret form | Belastning 3 fra blok 2; belastning 2 fra blok 3 |
+| 2 blocks | 10 min | First week / after a break, deload and race week | Run-in; load 1; load 2 in block 1; deload; race week |
+| 3 blocks | 15 min | Progression | Load 3 in block 1; load 2 in block 2 |
+| 4 blocks | 20 min | Established fitness | Load 3 from block 2; load 2 from block 3 |
 
-*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). Blok er blokkens nummer i planen. Har ugen et testløb på speed-dagen (f.eks. mile-testen), erstatter det passet.
+*Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). Block is the block's number in the plan. If the week has a test race on the speed day (e.g. the mile test), it replaces the workout.

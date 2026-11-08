@@ -25,11 +25,11 @@ import tools.jackson.databind.json.JsonMapper
 
 /**
  * Feature-008 "Manage Garmin Connect Account": US-01 CMD-02 "Set Garmin Connect API key" → EVT-02, SVC-02 "Garmin Connect
- * Service" → CMD-01 "Get userprofile/settings" → EXT-01 → EVT-01 eller EVT-03, SVC-03 → CMD-03 "Update Athlete settings" →
- * EVT-04, reglerne i sektion 7 og VIEW-01 "Athlete Settings". US-01 har ingen Gherkin-scenarier; testene følger reglerne.
+ * Service" → CMD-01 "Get userprofile/settings" → EXT-01 → EVT-01 or EVT-03, SVC-03 → CMD-03 "Update Athlete settings" →
+ * EVT-04, the rules in section 7 and VIEW-01 "Athlete Settings". US-01 has no Gherkin scenarios; the tests follow the rules.
  *
- * Garmin er den falske Garmin ([FakeGarminConnect]), hvor hver nøgle har sin egen konto. De fleste test bruger egne atleter
- * med egne streams; web-API'et hører til den foruddefinerede atlet.
+ * Garmin is the fake Garmin ([FakeGarminConnect]), where each key has its own account. Most tests use their own athletes
+ * with their own streams; the web API belongs to the predefined athlete.
  */
 class ManageGarminConnectAccountTest : IntegrationTest() {
 
@@ -59,7 +59,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
 
     private fun testAthlete() = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
 
-    // Regel (CMD-02, SVC-02, EVT-01, SVC-03, CMD-03, EVT-04): nøglen bruges først, når Garmin har accepteret den.
+    // Rule (CMD-02, SVC-02, EVT-01, SVC-03, CMD-03, EVT-04): the key is only used once Garmin has accepted it.
     @Test
     fun `The athlete sets a key Garmin accepts - CMD-02 records EVT-02, SVC-02 CMD-01 records EVT-01 and SVC-03 CMD-03 records EVT-04`() {
         val athlete = testAthlete()
@@ -78,9 +78,9 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertEquals(keyId, events[2].second["key"].asString())
         assertEquals("2027-01-30", events[2].second["expiry"].asString())
         assertNotNull(events[2].second["connected"].asString())
-        // CMD-01 "Get userprofile/settings" er kaldt i EXT-01 med nøglen.
+        // CMD-01 "Get userprofile/settings" has been called in EXT-01 with the key.
         assertTrue(FakeGarminConnect.requestsWith("ApiKey $key").isNotEmpty())
-        // VIEW-01 viser forbindelsen, og Feature-004 kan nu bruge nøglen.
+        // VIEW-01 shows the connection, and Feature-004 can now use the key.
         val view = views.view(athlete, TODAY).garminConnect
         assertTrue(view.connected)
         assertEquals(LocalDate.of(2027, 1, 30), view.expiry)
@@ -88,7 +88,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertEquals(key, accounts.connectedKey(athlete, TODAY)?.value)
     }
 
-    // Regel (CMD-02, SVC-02, EVT-03): "If Garmin rejects it (EVT-03), the key is discarded, and VIEW-01 shows why."
+    // Rule (CMD-02, SVC-02, EVT-03): "If Garmin rejects it (EVT-03), the key is discarded, and VIEW-01 shows why."
     @Test
     fun `Garmin rejects the key - SVC-02 records EVT-03, the key is discarded and VIEW-01 shows why`() {
         val athlete = testAthlete()
@@ -119,7 +119,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertTrue(views.view(athlete, TODAY).garminConnect.failure!!.startsWith("Garmin Connect could not be reached"))
     }
 
-    // Regel (CMD-02): "The key is stored encrypted and is never shown again." Nøglen står heller ikke i eventsene.
+    // Rule (CMD-02): "The key is stored encrypted and is never shown again." The key is not in the events either.
     @Test
     fun `The key is stored encrypted and is never shown again - not in the events, the table or VIEW-01`() {
         val key = FakeGarminConnect.newKey()
@@ -142,7 +142,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         }
     }
 
-    // Inputvalidering af CMD-02: nøglen og udløbsdatoen skal være der, og udløbsdatoen må ikke være passeret.
+    // Input validation of CMD-02: the key and the expiry date must be present, and the expiry date must not have passed.
     @Test
     fun `CMD-02 needs a key and an expiry date that has not passed - 400 and no EVT-02`() {
         val before = eventStore.readStream(AthleteSettingsStore.streamId(Athletes.PREDEFINED)).size
@@ -166,7 +166,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertTrue(FakeGarminConnect.requestsWith("ApiKey $key").isEmpty())
     }
 
-    // Regel (AGG-03): den nye nøgle afløser den forbundne, som ikke længere bruges og derfor kasseres.
+    // Rule (AGG-03): the new key replaces the connected one, which is no longer used and is therefore discarded.
     @Test
     fun `A new key Garmin accepts replaces the connected key - EVT-04 and the old key is discarded`() {
         val athlete = testAthlete()
@@ -181,7 +181,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertEquals(LocalDate.of(2027, 11, 10), views.view(athlete, TODAY).garminConnect.expiry)
     }
 
-    // Regel (CMD-02, EVT-03): kun den afviste nøgle kasseres; den forbundne bruges stadig.
+    // Rule (CMD-02, EVT-03): only the rejected key is discarded; the connected one is still used.
     @Test
     fun `A new key Garmin rejects keeps the connected key - EVT-03, and VIEW-01 shows both`() {
         val athlete = testAthlete()
@@ -198,7 +198,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertNotNull(view.failure)
     }
 
-    // Regel (CMD-02, AGG-03): atleten taster udløbsdatoen, og en udløbet nøgle bruges ikke (Feature-004: "Connect Garmin again").
+    // Rule (CMD-02, AGG-03): the athlete enters the expiry date, and an expired key is not used (Feature-004: "Connect Garmin again").
     @Test
     fun `A key past its expiry date is not used - VIEW-01 shows it expired`() {
         val athlete = testAthlete()
@@ -210,7 +210,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
         assertFalse(views.view(athlete, LocalDate.of(2026, 11, 12)).garminConnect.expired)
     }
 
-    // VIEW-01 "Athlete Settings" via web-API'et: CMD-02 svarer 204, og VIEW-01 viser, hvorfor Garmin afviste nøglen.
+    // VIEW-01 "Athlete Settings" via the web API: CMD-02 responds 204, and VIEW-01 shows why Garmin rejected the key.
     @Test
     fun `VIEW-01 shows why Garmin rejected the key - CMD-02 answers 204 after EVT-03`() {
         setGarminConnectApiKey("""{"apiKey":"${FakeGarminConnect.unknownKey()}","expiry":"2027-01-30"}""").andExpect { status { isNoContent() } }

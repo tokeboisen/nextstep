@@ -5,7 +5,7 @@ bounded_context: Training Plan
 product: Running Coach
 source: models/Feature-003-calculate-training-plan.drawio
 semantics: event-modeling-semantik.md
-version: 31
+version: 32
 status: draft
 created: 2026-10-27
 ```
@@ -161,8 +161,8 @@ No user stories.
 - With the standard goal "Run longer" (Feature-006) the plan has no race-specific phase and no taper. The long run and the weekly volume increase progressively and conservatively to a realistic level for the athlete by the goal's date. (SVC-01, EVT-11)
 - If one save records several Events that trigger SVC-01, the training plan is calculated once, after the last of them. When the primary goal is removed, the training plan is calculated after the default goal "Run longer" has been set (Manage goals). (SVC-01)
 - Each workout has its own ID. Completion belongs to the workout (Feature-004), so a day can have several workouts, and a recalculation keeps the completions. (CMD-01)
-- The blocks, weeks, weekly volume, choice of workouts and variants, warm-up and cool-down follow the rules in TrainingParadigme/Plan-regler.md (R-01 to R-99). Each workout records the definition (Training-*.md) and the variant it is built from, and each week its phase (general or sharpening) and its role (run-in, load 1–3, deload or race week). (CMD-01, CMD-02)
-- Every calculated training plan is checked against the training paradigm with the paradigm checks in Plan-regler.md (K-01 to K-27). A requirement that fails is repaired in the order of R-96, and the training plan always gets a quality report with the result of each check, the repairs, the notes and the distribution of km on zones per week. (CMD-01, CMD-02)
+- The blocks, weeks, weekly volume, choice of workouts and variants, warm-up and cool-down follow the rules in TrainingParadigme/Plan-rules.md (R-01 to R-99). Each workout records the definition (Training-*.md) and the variant it is built from, and each week its phase (general or sharpening) and its role (run-in, load 1–3, deload or race week). (CMD-01, CMD-02)
+- Every calculated training plan is checked against the training paradigm with the paradigm checks in Plan-rules.md (K-01 to K-27). A requirement that fails is repaired in the order of R-96, and the training plan always gets a quality report with the result of each check, the repairs, the notes and the distribution of km on zones per week. (CMD-01, CMD-02)
 - The solution covers running only for now. Workouts have no strength training. (CMD-01, AGG-02)
 
 ```gherkin
@@ -208,7 +208,7 @@ Scenario: A test race replaces the quality workout of its week
 
 ## 10. Validation and open questions
 
-### Resolved in version 31
+### Resolved in version 32
 
 | # | Question | Resolution |
 |---|---|---|
@@ -220,9 +220,9 @@ Scenario: A test race replaces the quality workout of its week
 | 6 | **Planned and completed activity:** Garmin calls the run that is recorded an activity. Is Activity in the training plan the same thing? | No (version 26). Activity is renamed Planned activity: what the athlete is to run. The run that Garmin records is a Completed activity, which the athlete chooses when completing a planned activity (Feature-004). |
 | 7 | **Garmin terminology:** Garmin Connect calls the plan the athlete follows a training plan. Should the schedule use Garmin's term? | Yes (version 27). Schedule is renamed Training plan in all names and texts: the bounded context Training Plan, the use case Calculate training plan, SVC-01 "Training plan engine", EVT-02 "Training plan updated", AGG-03 "Training plan" and the field Training plan on Planned activity. CMD-02 is renamed "Plan blocks and weeks". |
 | 8 | **Workout:** Garmin Connect calls what the athlete is to run on a given day a workout and the run it records an activity. Should Planned activity use Garmin's term? | Yes (version 28). Planned activity is renamed Workout in all names and texts, and activity is renamed workout where it means what the athlete is to run. Completed activity, Garmin activity, Garmin activity ID and Activity type keep their names, as Garmin calls the recorded run an activity. |
-| 9 | **Decisions for the first app:** What does the first version of the app need that the model did not say? | Version 29: one calculation per save (B6) and a workout ID (B2). The first version of SVC-01 recalculates pace and HR in the workouts of the imported training plan when the zones change and places test races by the rules. Building blocks, weeks and workouts from scratch comes when the missing coaching rules (phases, deload weeks, weekly volume, choice of session, warm-up and cool-down) are written in TrainingParadigme. |
+| 9 | **Decisions for the first app:** What does the first version of the app need that the model did not say? | Version 29: one calculation per save (B6) and a workout ID (B2). Version 32: SVC-01 always builds blocks, weeks and workouts from the rules in TrainingParadigme/Plan-rules.md; the first version, which recalculated the imported training plan, has been removed. |
 | 10 | **Strength training:** Workouts in the current program have strength A or B. Is strength training part of the solution? | No (version 30). The solution covers running only for now, so strength training has been removed. |
-| 11 | **The engine builds the training plan:** Version 31: When does SVC-01 build the training plan from the rules in Plan-regler.md, and when does it keep recalculating the imported 5k-2026? | SVC-01 builds the training plan from the rules when the athlete has no training plan and sets the first primary goal, and when the primary goal is not the imported training plan's own race (another distance, another date or "Run longer"). While the primary goal is the imported race (5 km on 23 January 2027) or there is no primary goal, the imported 5k-2026 is recalculated as before, so the program the athlete is following is not changed. Both get a quality report. Open decisions in Plan-regler.md use the proposed values until they are decided. |
+| 11 | **The engine builds the training plan:** Version 31: When does SVC-01 build the training plan from the rules in Plan-rules.md, and when does it keep recalculating the imported 5k-2026? | Version 32: SVC-01 always builds the training plan from the rules in Plan-rules.md, both when the first primary goal is set and on every recalculation. The imported training plan 5k-2026 has been removed from the solution: it was only an example of a plan and does not influence the engine; the requirements in Plan-rules.md take precedence. A training plan needs a primary goal, zones and available days (Feature-002, Feature-006); until the athlete has them, there is no training plan. Open decisions in Plan-rules.md use the proposed values until they are decided. |
 
 ### Still open
 

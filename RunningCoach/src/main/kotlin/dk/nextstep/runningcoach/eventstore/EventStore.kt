@@ -2,10 +2,10 @@ package dk.nextstep.runningcoach.eventstore
 
 import java.time.Instant
 
-/** Et Event, der skal gemmes. [data] serialiseres som JSON. */
+/** An Event to be stored. [data] is serialised as JSON. */
 data class NewEvent(val type: String, val data: Any)
 
-/** Et gemt Event. [data] er JSON, som det står i tabellen. */
+/** A stored Event. [data] is JSON as it is in the table. */
 data class RecordedEvent(
     val position: Long,
     val streamId: String,
@@ -15,47 +15,47 @@ data class RecordedEvent(
     val recordedAt: Instant,
 )
 
-/** Streamen har ikke den forventede version, fordi en anden har skrevet til den i mellemtiden. */
+/** The stream does not have the expected version, because someone else has written to it in the meantime. */
 class WrongExpectedVersionException(streamId: String, expectedVersion: Long, actualVersion: Long?) :
     RuntimeException(
-        "Stream '$streamId' forventedes at have version $expectedVersion" +
-            (actualVersion?.let { ", men har version $it" } ?: ", men en anden skrev til den samtidig"),
+        "Stream '$streamId' was expected to have version $expectedVersion" +
+            (actualVersion?.let { ", but has version $it" } ?: ", but someone else wrote to it at the same time"),
     )
 
 interface EventStore {
     /**
-     * Tilføjer [events] til streamen og returnerer streamens nye version.
-     * [expectedVersion] er streamens version, da den blev læst; 0 for en ny stream.
+     * Appends [events] to the stream and returns the stream's new version.
+     * [expectedVersion] is the stream's version when it was read; 0 for a new stream.
      */
     fun append(streamId: String, expectedVersion: Long, events: List<NewEvent>): Long
 
-    /** Streamens events i den rækkefølge, de blev gemt. En ukendt stream er tom. */
+    /** The stream's events in the order they were stored. An unknown stream is empty. */
     fun readStream(streamId: String): List<RecordedEvent>
 
     /**
-     * Flere streams på én gang, f.eks. alle workouts i en training plan. Hver stream har sine events i den
-     * rækkefølge, de blev gemt; en ukendt stream er tom.
+     * Several streams at once, e.g. all workouts in a training plan. Each stream has its events in the
+     * order they were stored; an unknown stream is empty.
      */
     fun readStreams(streamIds: Collection<String>): Map<String, List<RecordedEvent>>
 
-    /** Det senest gemte Event af typen [type] på tværs af alle streams, eller null, hvis der ikke er nogen. */
+    /** The most recently stored Event of type [type] across all streams, or null if there is none. */
     fun lastEventOfType(type: String): RecordedEvent?
 
-    /** Streamens første Event (version 1), eller null, hvis streamen er tom. */
+    /** The stream's first Event (version 1), or null if the stream is empty. */
     fun firstEvent(streamId: String): RecordedEvent?
 
-    /** Streamens seneste Event, eller null, hvis streamen er tom. Læser kun den ene række. */
+    /** The stream's latest Event, or null if the stream is empty. Reads only that one row. */
     fun lastEvent(streamId: String): RecordedEvent?
 
     /**
-     * Det senest gemte Event af typen [type] på tværs af alle streams, hvor JSON-feltet på stien [path] har [value] som
-     * tekst, eller null, hvis der ikke er noget.
+     * The most recently stored Event of type [type] across all streams where the JSON field at the path [path] has [value]
+     * as text, or null if there is none.
      */
     fun lastEventOfTypeWithValue(type: String, path: List<String>, value: String): RecordedEvent?
 
     /**
-     * Events af typen [type] på tværs af alle streams, hvor JSON-feltet på stien [path] (f.eks. `["completedActivity",
-     * "garminActivityId"]`) har en af [values] som tekst, i den rækkefølge, de blev gemt.
+     * Events of type [type] across all streams where the JSON field at the path [path] (e.g. `["completedActivity",
+     * "garminActivityId"]`) has one of [values] as text, in the order they were stored.
      */
     fun eventsOfTypeWithValue(type: String, path: List<String>, values: Collection<String>): List<RecordedEvent>
 }

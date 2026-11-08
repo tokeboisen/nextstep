@@ -5,14 +5,15 @@ import dk.nextstep.runningcoach.usermanagement.Athletes
 import java.security.Principal
 import java.time.LocalDate
 import org.springframework.format.annotation.DateTimeFormat
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 /**
- * Læsesiden til VIEW-01/VIEW-03 "Training plan". `date` er dagens dato hos atleten (web-appen sender den,
- * også når ?date=YYYY-MM-DD erstatter den); uden `date` bruges serverens dato.
+ * The read side for VIEW-01/VIEW-03 "Training plan". `date` is today's date for the athlete (the web app sends it,
+ * also when ?date=YYYY-MM-DD replaces it); without `date` the server's date is used.
  */
 @RestController
 class TrainingPlanController(
@@ -22,15 +23,24 @@ class TrainingPlanController(
 ) {
 
     /**
-     * Den aktuelle training plan. Før den vises, reagerer Feature-003 SVC-01 "Training plan engine" på de stimuli, der er
-     * kommet, siden atletens training plan sidst blev beregnet (B6: én beregning efter et Save), med `date` som dagens dato.
+     * The athlete's training plan. Before it is shown, Feature-003 SVC-01 "Training plan engine" reacts to the stimuli that
+     * have arrived since the athlete's training plan was last calculated (B6: one calculation after a Save), with `date` as
+     * today's date. 204 No Content: the athlete has no training plan yet (see `/api/training-plan/missing`).
      */
     @GetMapping("/api/training-plan")
-    fun current(principal: Principal, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?): TrainingPlanView {
+    fun current(principal: Principal, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?): ResponseEntity<TrainingPlanView> {
         val today = date ?: LocalDate.now()
-        athletes.find(principal.name)?.let { engine.reactToStimuli(it, today) }
-        return views.current(today) ?: throw TrainingPlanNotFoundException("(aktuel)")
+        val athlete = athletes.find(principal.name) ?: return ResponseEntity.noContent().build()
+        engine.reactToStimuli(athlete, today)
+        return views.current(athlete, today)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
     }
+
+    /**
+     * What the athlete is missing before SVC-01 can build a training plan (Plan-rules.md): primary goal (Feature-006), LT HR
+     * and LT pace, available days and weekly distance (Feature-002).
+     */
+    @GetMapping("/api/training-plan/missing")
+    fun missing(principal: Principal): List<String> = athletes.find(principal.name)?.let(engine::missing).orEmpty()
 
     @GetMapping("/api/training-plans/{trainingPlan}")
     fun trainingPlan(

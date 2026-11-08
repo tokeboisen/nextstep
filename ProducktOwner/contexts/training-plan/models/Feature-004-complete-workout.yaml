@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 22
+version: 23
 status: draft
 created: '2026-10-28'
 use_case:
@@ -464,7 +464,7 @@ scenarios:
       Given a workout has a step with pace "4:30", HR "159–168" and pace as Garmin target
       When the athlete opens the workout in VIEW-01 "Training plan"
       Then the step shows "Pace 4:30 (Garmin 4:25–4:35)" marked "Garmin target"
-      And the step shows "Puls 159–168" without a mark
+      And the step shows "HR 159–168" without a mark
   - title: Plan shows the week the athlete looked at last
     applies_to:
       - VIEW-01

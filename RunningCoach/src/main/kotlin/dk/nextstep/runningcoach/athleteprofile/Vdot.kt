@@ -5,39 +5,39 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * Jack Daniels' VDOT-formel fra Feature-007 "Approve LT after race" (CMD-02). Med v = distance / tid i m/min og
- * t = tid i minutter: VO2 = −4,60 + 0,182258·v + 0,000104·v², %VO2max = 0,8 + 0,1894393·e^(−0,012778·t) +
- * 0,2989558·e^(−0,1932605·t) og VDOT = VO2 / %VO2max. LT pace er den pace, hvis VO2 er 88 % af VDOT.
+ * Jack Daniels' VDOT formula from Feature-007 "Approve LT after race" (CMD-02). With v = distance / time in m/min and
+ * t = time in minutes: VO2 = −4.60 + 0.182258·v + 0.000104·v², %VO2max = 0.8 + 0.1894393·e^(−0.012778·t) +
+ * 0.2989558·e^(−0.1932605·t) and VDOT = VO2 / %VO2max. LT pace is the pace whose VO2 is 88 % of VDOT.
  *
- * Formlen er fælles for bounded context Athlete Profile: Feature-007 foreslår LT pace ud fra et løbsresultat
- * ([ltPace]), og Feature-006 "Manage goals" viser den forudsagte tid ud fra den aktuelle LT pace ([predictedTime], B12).
+ * The formula is shared by the bounded context Athlete Profile: Feature-007 proposes LT pace from a race result
+ * ([ltPace]), and Feature-006 "Manage goals" shows the predicted time from the current LT pace ([predictedTime], B12).
  */
 object Vdot {
 
-    /** LT pace er den pace, hvis VO2 er 88 % af VDOT. */
+    /** LT pace is the pace whose VO2 is 88 % of VDOT. */
     private const val LT_SHARE = 0.88
 
-    // Koefficienterne i VO2 = C + B·v + A·v².
+    // The coefficients in VO2 = C + B·v + A·v².
     private const val C = -4.60
     private const val B = 0.182258
     private const val A = 0.000104
 
-    /** VO2 ved [velocity] meter pr. minut. */
+    /** VO2 at [velocity] metres per minute. */
     fun vo2(velocity: Double): Double = C + B * velocity + A * velocity * velocity
 
-    /** Den andel af VO2max, der kan holdes i [minutes] minutter. */
+    /** The share of VO2max that can be held for [minutes] minutes. */
     fun percentVo2Max(minutes: Double): Double =
         0.8 + 0.1894393 * exp(-0.012778 * minutes) + 0.2989558 * exp(-0.1932605 * minutes)
 
-    /** VDOT for [meters] løbet på [minutes] minutter. */
+    /** VDOT for [meters] run in [minutes] minutes. */
     fun vdot(meters: Double, minutes: Double): Double = vo2(meters / minutes) / percentVo2Max(minutes)
 
-    /** VDOT, der giver [ltPace] (sekunder pr. km) som LT pace. */
+    /** The VDOT that gives [ltPace] (seconds per km) as LT pace. */
     fun fromLtPace(ltPace: Int): Double = vo2(60_000.0 / ltPace) / LT_SHARE
 
     /**
-     * Den hastighed i meter pr. minut, hvis VO2 er 88 % af VDOT for [meters] løbet på [minutes] minutter: VO2-ligningen
-     * løst for v. Er tiden så lang, at ligningen ikke har en hastighed over 0, er svaret 0 eller mindre.
+     * The speed in metres per minute whose VO2 is 88 % of VDOT for [meters] run in [minutes] minutes: the VO2 equation
+     * solved for v. If the time is so long that the equation has no speed above 0, the answer is 0 or less.
      */
     fun ltVelocity(meters: Double, minutes: Double): Double {
         val vo2 = LT_SHARE * vdot(meters, minutes)
@@ -45,23 +45,23 @@ object Vdot {
     }
 
     /**
-     * Feature-007 CMD-02 "Estimate LT": LT pace i hele sekunder pr. km for [meters] løbet på [minutes] minutter
-     * (reglen om afrunding til hele sekunder, AGG-02). Null, hvis tiden er så lang, at formlen ikke giver en pace.
+     * Feature-007 CMD-02 "Estimate LT": LT pace in whole seconds per km for [meters] run in [minutes] minutes
+     * (the rule about rounding to whole seconds, AGG-02). Null if the time is so long that the formula gives no pace.
      */
     fun ltPace(meters: Double, minutes: Double): Int? {
-        require(meters > 0 && minutes > 0) { "Distance og tid skal være større end 0" }
+        require(meters > 0 && minutes > 0) { "Distance and time must be greater than 0" }
         val velocity = ltVelocity(meters, minutes)
         if (!(velocity > 0)) return null
         return (60_000.0 / velocity).takeIf { it.isFinite() && it < Int.MAX_VALUE }?.roundToInt()
     }
 
     /**
-     * Den forudsagte tid i hele sekunder for [km] ud fra [ltPace] (sekunder pr. km): den tid, der med VDOT-formlen
-     * giver netop den LT pace (Feature-006, B12). VDOT falder med tiden for en given distance, så tiden findes ved
-     * halvering mellem 50 og 600 m/min.
+     * The predicted time in whole seconds for [km] from [ltPace] (seconds per km): the time that, with the VDOT formula,
+     * gives exactly that LT pace (Feature-006, B12). VDOT falls with time for a given distance, so the time is found by
+     * bisection between 50 and 600 m/min.
      */
     fun predictedTime(ltPace: Int, km: Double): Int {
-        require(ltPace > 0 && km > 0) { "LT pace og distance skal være større end 0" }
+        require(ltPace > 0 && km > 0) { "LT pace and distance must be greater than 0" }
         val meters = km * 1000
         val target = fromLtPace(ltPace)
         var fast = meters / MAX_VELOCITY

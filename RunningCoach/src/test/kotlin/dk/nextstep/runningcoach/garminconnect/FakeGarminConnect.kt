@@ -18,20 +18,20 @@ import java.util.concurrent.ThreadLocalRandom
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * En falsk Garmin Connect Personal API til testene: JDK's HttpServer på en tilfældig port på 127.0.0.1. Testene kalder
- * aldrig den rigtige Garmin; IntegrationTest peger `runningcoach.garmin.base-url` hertil.
+ * A fake Garmin Connect Personal API for the tests: the JDK's HttpServer on a random port on 127.0.0.1. The tests never
+ * call the real Garmin; IntegrationTest points `runningcoach.garmin.base-url` here.
  *
- * Hver nøgle har sin egen konto ([account]) med aktiviteter, så testene ikke deler data. En nøgle uden konto afvises
- * (401) som hos Garmin. Svarene følger Garmin Connects format, som HttpGarminConnect læser det.
+ * Each key has its own account ([account]) with activities, so the tests do not share data. A key without an account is
+ * rejected (401) as at Garmin. The responses follow Garmin Connect's format as HttpGarminConnect reads it.
  */
 object FakeGarminConnect {
 
-    /** En aktivitet hos Garmin. Felter, der er null, er ikke med i Garmins svar. */
+    /** An activity at Garmin. Fields that are null are not included in Garmin's response. */
     data class Activity(
         val id: Long = activityId(),
         val start: LocalDateTime,
         val typeKey: String = "running",
-        val name: String? = "Aarhus Løb",
+        val name: String? = "Aarhus Run",
         val distanceMeters: Double? = 8000.0,
         val durationSeconds: Double? = 2700.4,
         val movingSeconds: Double? = 2650.0,
@@ -51,22 +51,22 @@ object FakeGarminConnect {
         val splits: List<Split> = emptyList(),
     )
 
-    /** En split-opsummering, f.eks. INTERVAL_ACTIVE. */
+    /** A split summary, e.g. INTERVAL_ACTIVE. */
     data class Split(val type: String, val count: Int, val distanceMeters: Double, val durationSeconds: Double, val averageSpeed: Double, val averageHr: Double, val maxHr: Double)
 
     class Account {
         val activities = CopyOnWriteArrayList<Activity>()
 
-        /** Nøglen er slettet eller udløbet hos Garmin: nøglen og dens tokens afvises. */
+        /** The key is deleted or expired at Garmin: the key and its tokens are rejected. */
         @Volatile
         var rejected = false
 
-        /** Garmin svarer 503 på alt for nøglen. */
+        /** Garmin answers 503 to everything for the key. */
         @Volatile
         var unavailable = false
     }
 
-    /** Et kald, som Garmin har fået: metode, sti med query og Authorization-headeren. */
+    /** A call Garmin has received: method, path with query and the Authorization header. */
     data class Request(val method: String, val path: String, val authorization: String?)
 
     private val accounts = ConcurrentHashMap<String, Account>()
@@ -82,17 +82,17 @@ object FakeGarminConnect {
 
     val baseUrl: String get() = "http://127.0.0.1:${server.address.port}"
 
-    /** En ny nøgle med sin egen konto, som Garmin accepterer. */
+    /** A new key with its own account, which Garmin accepts. */
     fun newKey(): String = "test-key-${UUID.randomUUID()}".also { accounts[it] = Account() }
 
-    /** En nøgle, Garmin ikke kender, og derfor afviser. */
+    /** A key Garmin does not know and therefore rejects. */
     fun unknownKey(): String = "unknown-key-${UUID.randomUUID()}"
 
-    fun account(key: String): Account = checkNotNull(accounts[key]) { "Nøglen har ingen konto" }
+    fun account(key: String): Account = checkNotNull(accounts[key]) { "The key has no account" }
 
     fun activityId(): Long = ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_000_000_000L)
 
-    /** Kaldene med en bestemt Authorization-header, f.eks. `ApiKey <nøglen>`. */
+    /** The calls with a specific Authorization header, e.g. `ApiKey <the key>`. */
     fun requestsWith(authorization: String): List<Request> = requests.filter { it.authorization == authorization }
 
     private fun handle(exchange: HttpExchange) {
@@ -130,7 +130,7 @@ object FakeGarminConnect {
         }
     }
 
-    /** Aktivitetslisten: fra og med startDate til og med endDate, nyeste først, med start og limit. */
+    /** The activity list: from startDate up to and including endDate, newest first, with start and limit. */
     private fun search(account: Account, query: Map<String, String>): List<Map<String, Any>> {
         val from = query["startDate"]?.let(LocalDate::parse) ?: LocalDate.MIN
         val to = query["endDate"]?.let(LocalDate::parse) ?: LocalDate.MAX
@@ -202,7 +202,7 @@ object FakeGarminConnect {
         else -> mapOf("typeId" to 999, "typeKey" to typeKey, "parentTypeId" to 4)
     }
 
-    /** Et token som Garmins: en JWT med `exp` 24 timer fremme. */
+    /** A token like Garmin's: a JWT with `exp` 24 hours ahead. */
     private fun token(key: String): String {
         val encoder = Base64.getUrlEncoder().withoutPadding()
         val header = encoder.encodeToString("""{"alg":"none"}""".toByteArray())
