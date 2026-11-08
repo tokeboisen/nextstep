@@ -16,7 +16,7 @@
 
 | System | Formål | Pastyper | Definition |
 |---|---|---|---|
-| Aerob basis (under LT1) | Kapillarisering, fedtforbrænding, restitution | Easy, long run, morgenløb | Training-EasyRun.md, Training-LongRun.md, Athlete-zones.md |
+| Aerob basis (under LT1) | Kapillarisering, fedtforbrænding, restitution | Easy, long run, morgenløb | Training-EasyRun.md, Training-LongRun.md, Training-Recovery.md, Athlete-zones.md |
 | Aerob tærskel / steady | Bro mellem easy og threshold | Steady-stykker, progressive løb (bruges sparsomt) | Athlete-zones.md |
 | Laktattærskel (LT2) | Hæve tærsklen, laktatclearance | Threshold-pyramide, 20 × 400 m, tempoløb, cutdowns, alternerende tempo | Training-Pyramid.md, Training-20x400.md, Training-Tempo.md |
 | VO2max / fartudholdenhed | Holde høj fart under træthed | 10-20-30, 200/300/400 m-intervaller, racepace-intervaller | Training-10-20-30.md, program |
@@ -73,6 +73,9 @@
 | Hansons | Long run integreret i ugevolumen, specifikt arbejde prioriteres | Paces sat efter målpace i stedet for aktuel form |
 | Pfitzinger | Struktureret volumen | Threshold tidligt og VO2max sent (væk fra specificitet); planvalg kun efter km |
 | Higdon / standardplaner | Enkel, tydelig progression | Ingen periodisering eller racespecificitet; samme ugemønster hele vejen |
+
+## Regler for plan-motoren
+De præcise regler og parametre, som plan-motoren i Running Coach bygger og genberegner planer efter (blokke, ugevolumen, valg af pas og varianter, indpakning og restitution), står i Plan-regler.md. Paradigmet her beskriver principperne bag dem.
 
 ## Procedure: når Claude bygger en ny plan
 1. Hent aktuelle værdier fra Athlete-zones.md og Athlete.md (LT-pace, LT-puls, seneste test, racemål, ugevolumen).

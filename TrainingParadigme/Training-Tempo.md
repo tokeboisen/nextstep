@@ -29,13 +29,15 @@ Tempoløb løbes aldrig i eller over LT. Garmin Z4 og konkrete værdier står i 
 - Indpakning: opvarmning + tempo + nedløb efter programmets faste elementer
 
 ## Varianter
-| Variant | Arbejde | Bruges |
-|---|---|---|
-| 15 min | 15 min | Første uge / efter pause |
-| 20 min | 20 min | Standard |
-| 2 × 12 min, 2′ jog | 24 min | Progression mod længere tempo |
-| 25–30 min | 25–30 min | Etableret form, 10 km-blokke |
-| 10 min | 10 min | Race-uge – vedligehold, ikke stimulus |
+| Variant | Arbejde | Bruges | Ugens rolle |
+|---|---|---|---|
+| 15 min | 15 min | Første uge / efter pause | Belastning 2 i blok 1 |
+| 20 min | 20 min | Standard | Belastning 2 i blok 2–3 |
+| 2 × 12 min, 2′ jog | 24 min | Progression mod længere tempo | Belastning 2 fra blok 4 |
+| 25–30 min | 25–30 min | Etableret form, 10 km-blokke | – |
+| 10 min | 10 min | Race-uge – vedligehold, ikke stimulus | – |
+
+*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). Blok er blokkens nummer i planen. "–" betyder, at motoren ikke vælger varianten selv.
 
 ## Dosering
 - Følger doseringen i Training-Pyramid.md: samlet threshold-/tempoarbejde pr. pas ≤ ~10 % af ugevolumen

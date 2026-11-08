@@ -34,5 +34,5 @@ Forventet 5K-pace angives i programmet ud fra aktuelle værdier i Athlete-zones.
 
 ## Vurdering af data
 - Notér tid, km-splits, max- og gennemsnitspuls
-- Ny LT-pace estimeres som 5K-pace + ~10–15″/km; sammenhold med seneste mile-test og threshold-pas, før Athlete-zones.md opdateres
+- Ny LT-pace beregnes med VDOT ud fra testtiden og foreslås atleten; sammenhold med seneste mile-test og threshold-pas. Athlete-zones.md opdateres først, når atleten har godkendt (Feature-007). LT-puls ændres ikke af et 5 km
 - Jævne eller negative splits = god pacing og fartudholdenhed

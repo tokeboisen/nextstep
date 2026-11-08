@@ -20,10 +20,12 @@
 | Gråzone | 146–149 | 86–88 % | – | Undgås i længere perioder på long runs |
 | LT1-loft | 150–155 | 89–92 % | ikke målt | Øvre grænse for aerobt arbejde – long runs holdes under |
 | Gråzone (steady) | 156–158 | 92–93 % | – | Ikke en målzone |
-| Sub-threshold | 159–164 | 94–97 % | 4:40–4:45 | Genopbygning, første uger af en blok, efter pause/sygdom |
-| Threshold | 162–169 | 96–100 % | 4:30–4:40 | Standard threshold-pas (5′ og 8′) |
-| Korte threshold-stykker (2′) | når ikke LT-puls | – | 4:20–4:25 | 2′-stykker i pyramiden |
-| Over LT2 | >169 | >100 % | <4:20 | Intervaller (200/300 m, 10-20-30) – styres på pace, ikke puls |
+| Sub-threshold | 159–164 | 94–97 % | 4:34–4:39 | Genopbygning, første uger af en blok, efter pause/sygdom |
+| Threshold | 162–169 | 96–100 % | 4:24–4:34 | Standard threshold-pas (5′ og 8′) |
+| Korte threshold-stykker (2′) | når ikke LT-puls | – | 4:14–4:19 | 2′-stykker i pyramiden |
+| Over LT2 | >169 | >100 % | <4:14 | Intervaller (200/300 m, 10-20-30) – styres på pace, ikke puls |
+
+Pace-zonerne fra sub-threshold og hurtigere beregnes altid fra LT-pace efter definitionsfilerne: threshold LT-pace ±5″/km, sub-threshold LT-pace +5–10″/km, korte stykker LT-pace −10–15″/km (Training-Pyramid.md, Training-Tempo.md, Training-20x400.md).
 
 ## Styringsregler
 

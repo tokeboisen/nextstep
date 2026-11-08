@@ -36,6 +36,6 @@ Forventet testpace angives i programmet ud fra aktuelle værdier i Athlete-zones
 
 ## Vurdering af data
 - Notér tid, splits pr. 400 m, max- og gennemsnitspuls
-- Ny LT-pace estimeres som mile-pace + ~30″/km; sammenhold med threshold-pas fra de seneste uger, før Athlete-zones.md opdateres
+- Ny LT-pace beregnes med VDOT ud fra testtiden og foreslås atleten; sammenhold med threshold-pas fra de seneste uger. Athlete-zones.md opdateres først, når atleten har godkendt (Feature-007). LT-puls ændres ikke af en mile-test
 - Ændrer LT-pace sig, forskydes alle niveauer i Athlete-zones.md, og programmets paces genberegnes fra næste uge
 - Sammenlign med forrige test: jævnere splits ved samme eller bedre tid = bedre fartudholdenhed

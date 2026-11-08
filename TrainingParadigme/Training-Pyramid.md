@@ -30,12 +30,14 @@ Revideres LT-pace eller LT-puls i Athlete-zones.md, forskydes alle niveauer tils
 - Indpakning: opvarmning + pyramide + nedløb efter programmets faste elementer
 
 ## Varianter
-| Variant | Arbejde | Bruges |
-|---|---|---|
-| 2-4-6-4-2 | 18 min | Første uge / efter pause |
-| 2-5-8-5-2 | 22 min | Standard |
-| 2-5-5-2 | 14 min | Deload |
-| 3×3′, 2′ jog | 9 min | Race-uge – vedligehold, ikke stimulus |
+| Variant | Arbejde | Bruges | Ugens rolle |
+|---|---|---|---|
+| 2-4-6-4-2 | 18 min | Første uge / efter pause | Indkøring; belastning 1 i blok 1–3 |
+| 2-5-8-5-2 | 22 min | Standard | Belastning 1 fra blok 4 |
+| 2-5-5-2 | 14 min | Deload | Deload |
+| 3×3′, 2′ jog | 9 min | Race-uge – vedligehold, ikke stimulus | Race-uge |
+
+*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). Blok er blokkens nummer i planen.
 
 ## Dosering
 - Tilstræb samlet threshold-arbejde pr. pas ≤ ~10 % af ugevolumen

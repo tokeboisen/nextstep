@@ -1,0 +1,321 @@
+dsl_version: "0.7"
+product: Running Coach
+version: 12
+status: draft
+created: '2026-10-28'
+use_case:
+  name: Manage goals
+  bounded_context: Athlete Profile
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      The athlete sets a primary goal and plans test races, so the training plan is built towards the
+      goal and LT can be updated from the races along the way.
+elements:
+  - id: VIEW-01
+    type: view
+    name: Goals
+    col: 1
+    stack: 2
+    actors: [Athlete]
+    description: >-
+      Shows the primary goal, the planned test races and the length of the plan in weeks. Test races are
+      listed by date with the weeks between them and to the primary goal.
+    behavior: >-
+      The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon or a
+      distance in km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half
+      marathon) with a date. Dates that break the rules are shown with the reason before the athlete saves.
+      When the athlete saves, each command is performed if there are changes, and the athlete is told
+      that the training plan is being calculated.
+  - id: CMD-01
+    type: command
+    name: Set primary goal
+    col: 2
+    stack: 1
+    description: Set the default "Run longer" goal
+    story: >-
+      As an athlete I want to set my primary goal, so that my training plan is built towards the race
+      that matters most to me.
+  - id: CMD-02
+    type: command
+    name: Plan test races
+    col: 2
+    stack: 2
+    description: >-
+      Adds, moves or removes test races (One mile, 5 km, 10 km or Half marathon) with a date.
+    story: >-
+      As an athlete I want to plan test races before my primary goal, so that I can see my progress and
+      my LT can be updated from the results.
+  - id: AGG-01
+    type: aggregate
+    name: Goal
+    description: The athlete's primary goal and the test races towards it.
+    col: 3
+    stack: 1
+    fields:
+      - name: Primary goal
+        attributes:
+          - name: Distance
+          - name: Date
+          - name: Plan start
+          - name: Target time
+  - id: AGG-02
+    type: aggregate
+    name: Goal
+    description: The athlete's primary goal and the test races towards it.
+    col: 3
+    stack: 2
+    fields:
+      - name: Test races
+        many: true
+        attributes:
+          - name: Distance
+          - name: Date
+  - id: EVT-02
+    type: event
+    name: Primary goal set
+    col: 4
+    stack: 1
+  - id: EVT-03
+    type: event
+    name: Test races planned
+    col: 4
+    stack: 2
+  - id: CMD-03
+    type: command
+    name: Remove primary goal
+    col: 2
+    stack: 3
+    story: >-
+      As an athlete I want to remove my primary goal, so that I can keep training without a race when
+      my plans change.
+  - id: AGG-03
+    type: aggregate
+    name: Goal
+    description: The athlete's primary goal and the test races towards it.
+    col: 3
+    stack: 3
+    fields:
+      - name: Primary goal
+  - id: EVT-04
+    type: event
+    name: Primary goal removed
+    col: 4
+    stack: 3
+  - id: SVC-01
+    type: service
+    name: Set default goal
+    col: 5
+    stack: 3
+  - id: CMD-04
+    type: command
+    name: Set primary goal
+    col: 6
+    stack: 3
+    description: Set the default "Run longer" goal
+  - id: EVT-05
+    type: event
+    name: Primary goal set
+    col: 7
+    stack: 3
+flows:
+  - from: VIEW-01
+    to: CMD-01
+  - from: VIEW-01
+    to: CMD-02
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-02
+  - from: CMD-02
+    to: AGG-02
+  - from: AGG-02
+    to: EVT-03
+  - from: VIEW-01
+    to: CMD-03
+  - from: CMD-03
+    to: AGG-03
+  - from: AGG-03
+    to: EVT-04
+  - from: EVT-04
+    to: SVC-01
+  - from: SVC-01
+    to: CMD-04
+  - from: CMD-04
+    to: EVT-05
+rules:
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      The athlete has at most one primary goal. Its distance is One mile, 5 km, 10 km, Half marathon or
+      a distance in km entered by the athlete (Distance in km is then required and greater than 0). A
+      new primary goal replaces the old one.
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      The plan starts the Monday after the goal is first set (Plan start). A plan is at least 4 weeks:
+      the date of the primary goal is at least 28 days after Plan start. Otherwise CMD-01 is rejected
+      with the reason.
+  - applies_to:
+      - CMD-02
+      - AGG-02
+    text: >-
+      Test races can only be planned when there is a primary goal. A test race is One mile, 5 km, 10 km
+      or Half marathon, and its date is on or after Plan start.
+  - applies_to:
+      - CMD-02
+      - AGG-02
+    text: >-
+      There are at least 28 days between two test races, and at least 28 days from the last test race
+      to the primary goal. Otherwise CMD-02 is rejected with the reason.
+  - applies_to:
+      - CMD-01
+    text: >-
+      If a new date of the primary goal leaves less than 28 days after the last test race, CMD-01 is rejected;
+      the athlete moves or removes the test race first.
+  - applies_to:
+      - EVT-02
+      - EVT-03
+    text: >-
+      EVT-02 "Primary goal set" and EVT-03 "Test races planned" make the Training plan engine calculate
+      the training plan (Calculate training plan): it is created when the first goal is set and recalculated
+      when the primary goal or the test races change.
+  - applies_to:
+      - CMD-02
+    text: >-
+      A test race can be longer than the primary goal only if it is more than 8 weeks (56 days) before
+      the goal. In the last 8 weeks (the race-specific phase and the taper) a test race is the goal distance
+      or shorter, so it also works as race-specific training. Otherwise CMD-02 is rejected with the reason.
+  - applies_to:
+      - CMD-01
+      - VIEW-01
+    text: >-
+      The primary goal can have a target time. It is optional and only shown in VIEW-01 next to the predicted
+      time from the current LT pace. It is never used to calculate paces; they always come from the current
+      zones.
+  - applies_to:
+      - CMD-03
+      - EVT-04
+    text: >-
+      When the primary goal is removed, the standard goal "Run longer" becomes the primary goal. "Run
+      longer" is a generic goal without a race distance; it keeps the date of the removed goal, so the
+      timeframe is the same. The planned test races stay. "Run longer" cannot be removed; it is replaced
+      when the athlete sets a new primary goal with CMD-01.
+  - applies_to:
+      - EVT-04
+    text: >-
+      EVT-04 "Primary goal removed" makes the Training plan engine recalculate the plan towards "Run longer"
+      (Calculate training plan).
+  - applies_to:
+      - CMD-01
+    text: >-
+      The predicted time from the current LT pace is the time that gives that LT pace with the VDOT formula
+      in Approve LT after race (Feature-007), rounded to whole seconds.
+  - applies_to:
+      - VIEW-01
+    text: Goals is the tab "Goals" in the bottom menu. The UI is in English.
+scenarios:
+  - title: The athlete sets a primary goal
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete has no primary goal
+      When the athlete performs CMD-01 "Set primary goal" on Wednesday 28 October 2026 with 5 km on Saturday 23 January 2027
+      Then Plan start is Monday 2 November 2026
+      And EVT-02 "Primary goal set" is recorded
+  - title: A plan shorter than 4 weeks is rejected
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given Plan start is Monday 2 November 2026
+      When the athlete performs CMD-01 "Set primary goal" with 5 km on Saturday 21 November 2026
+      Then CMD-01 is rejected because the plan is shorter than 4 weeks
+      And no event is recorded
+  - title: The athlete plans a test race
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given EVT-02 "Primary goal set" has been recorded with 5 km on Saturday 23 January 2027
+      When the athlete performs CMD-02 "Plan test races" with One mile on Tuesday 3 November 2026 and One mile on Tuesday 1 December 2026
+      Then EVT-03 "Test races planned" is recorded
+  - title: Test races too close are rejected
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given EVT-02 "Primary goal set" has been recorded with 5 km on Saturday 23 January 2027
+      When the athlete performs CMD-02 "Plan test races" with 10 km on Sunday 3 January 2027
+      Then CMD-02 is rejected because there are less than 28 days to the primary goal
+      And no event is recorded
+  - title: A longer test race in the last 8 weeks is rejected
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given the primary goal is 5 km on 1 June
+      When the athlete performs CMD-02 "Plan test races" with a Half marathon on 1 May
+      Then no Event is recorded
+      And the reason is shown
+  - title: A longer test race early in the plan
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given the primary goal is 5 km on 1 June
+      When the athlete performs CMD-02 "Plan test races" with a Half marathon on 1 March
+      Then EVT-03 "Test races planned" is recorded
+  - title: The athlete removes the primary goal
+    applies_to:
+      - CMD-03
+    gherkin: |-
+      Given the primary goal is 10 km on 1 September
+      When the athlete performs CMD-03 "Remove primary goal"
+      Then EVT-04 "Primary goal removed" is recorded
+      And the primary goal is "Run longer" on 1 September
+open_questions:
+  - topic: Test race longer than the goal
+    question: >-
+      Can a test race be longer than the primary goal (e.g. a half marathon as a test race for a 5 km
+      goal), or must it be the same distance or shorter?
+    status: resolved
+    applies_to:
+      - CMD-02
+    resolution: >-
+      Version 4: yes, but only more than 8 weeks before the goal. In the race-specific phase and the taper
+      a test race is the goal distance or shorter.
+  - topic: Target time
+    question: >-
+      Should the primary goal also have a target time? Paces always come from the current zones, so a
+      target time would only be shown, not used for the training plan.
+    status: resolved
+    applies_to:
+      - AGG-01
+    resolution: >-
+      Version 4: yes, optional. It is only shown next to the predicted time from the current LT pace and
+      never used for paces.
+  - topic: Removing the primary goal
+    question: >-
+      What happens to the training plan and the test races if the athlete removes the primary goal without
+      setting a new one?
+    status: resolved
+    applies_to:
+      - CMD-01
+    resolution: >-
+      Version 4: the standard goal "Run longer" becomes the primary goal with the same date, and the plan
+      is recalculated with a progressive, realistic increase of endurance by that date (CMD-03, Feature-003).
+  - topic: Views the athlete opens
+    question: Does an Event lead to VIEW-01 "Goals"?
+    status: resolved
+    applies_to:
+      - VIEW-01
+    resolution: >-
+      No (version 5). The athlete opens VIEW-01 "Goals" and is not taken there by an Event, so it has
+      no incoming arrow. An Event only leads to a view when the athlete is taken there automatically.
+  - topic: Decisions for the first app
+    question: What does the first version of the app need that the model did not say?
+    status: resolved
+    applies_to:
+      - CMD-01
+      - VIEW-01
+    resolution: >-
+      Version 12: the predicted time with the VDOT formula (B12); the tab "Goals" and an English UI (B4).

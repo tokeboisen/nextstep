@@ -1,0 +1,20 @@
+# Kun til lokal udvikling. Brugernavn og password er lokale dev-værdier og bruges ikke andre steder.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: runningcoach
+      POSTGRES_USER: runningcoach
+      POSTGRES_PASSWORD: runningcoach
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U runningcoach -d runningcoach"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

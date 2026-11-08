@@ -10,9 +10,12 @@ NextStep er Tokes løbetræningsprojekt: træningsplaner og -definitioner, som C
   - `Training-20x400.md` – definition af 20 × 400 m (threshold)
   - `Training-Tempo.md` – definition af tempoløb (tempo)
   - `Training-LongRun.md` – definition af long run (long run)
-  - `Training-EasyRun.md` – definition af rolige løb (easy)
+  - `Training-EasyRun.md` – definition af rolige løb (easy), inkl. sekundært pas
+  - `Training-Recovery.md` – definition af recovery-dage: hvile eller valgfrit morgenløb (recovery)
   - `Training-MileTest.md` – definition af mile-test (speed-dag, opdaterer zoner)
   - `Training-5KTest.md` – definition af 5 km-test (race-uge)
+  - `Training-Race.md` – definition af testløb og målløb over 5 km, 10 km, halvmaraton og manuel distance (race) – *udkast*
+  - `Plan-regler.md` – præcise, nummererede regler og parametre, som plan-motoren i Running Coach (Feature-003) bygger planer efter – *udkast*
   - `Athlete.md` – personlige oplysninger: fødselsdato, køn, PR'er, skader, rammer for træning
   - `Athlete-zones.md` – atletens konkrete LT-værdier, puls- og pacezoner, Garmin-zoner
 - `WebApp/` – træningsprogrammer som statiske web apps
@@ -21,8 +24,7 @@ NextStep er Tokes løbetræningsprojekt: træningsplaner og -definitioner, som C
   - `<Programnavn>/` – ét program pr. mappe: `index.html` (single-page HTML-app) + `manifest.webmanifest`, `sw.js` og `icons/`, så det kan installeres som app (PWA)
   - **Begge filer læses altid, før et program laves eller opdateres.**
   - Deployment: push til `main` på github.com/tokeboisen/nextstep udgiver alle `WebApp/<Programnavn>/`-mapper til https://tokeboisen.github.io/nextstep/ (`.github/workflows/pages.yml`). Kun programmerne udgives, ikke `.md`-filerne.
-- `Features/` – app-features
-- `Templates/` – skabeloner
+- `ProducktOwner/` – Event Model-projektet Running Coach (EventModelling-værktøjet): `project.yaml` og én mappe pr. bounded context i `contexts/` med `context.yaml`, `models/` (DSL-modeller og diagrammer) og `features/` (features genereret fra modellerne)
 
 ## Kilder og prioritet
 1. `Athlete-zones.md` – aktuelle LT-værdier og konkrete zoner. Gælder altid.
@@ -49,6 +51,7 @@ Følg proceduren i `Training-paradigme.md`. Brug pastyper fra definitionsfilerne
 - **Threshold/tempo-dage:** kun træningspas af typen Threshold eller Tempo.
 - **Long run-dage:** kun træningspas af typen Long run.
 - **Easy-dage:** kun træningspas af typen Easy.
+- **Recovery-dage:** kun hvile eller pas af typen Recovery.
 - **Pace og puls overalt:** alle pas og alle trin – også i Garmin-opsætningen – har både pace og puls (fra `Athlete-zones.md`). Feltet, der sættes som mål i Garmin, markeres; det andet er kontrol.
 - Typen står øverst i hver definitionsfil (`**Type:** …`). Mangler der et egnet pas, foreslår Claude en ny definitionsfil til godkendelse i stedet for at improvisere.
 

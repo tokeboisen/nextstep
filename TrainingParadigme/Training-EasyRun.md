@@ -28,11 +28,14 @@ Puls styrer, ikke pace. Konkrete værdier står i Athlete-zones.md. Revideres LT
 - Distancen fastlægges i programmet ud fra ugevolumen
 
 ## Varianter
-| Variant | Indhold | Bruges |
-|---|---|---|
-| Standard | X km + 6 × 20″ strides | Normal uge |
-| Kort | Kortere distance + 4 × 20″ strides | Deload / race-uge |
-| Uden strides | X km | Træthed, ømhed eller dagen før et kvalitetspas |
+| Variant | Indhold | Bruges | Ugens rolle |
+|---|---|---|---|
+| Standard | X km + 6 × 20″ strides | Normal uge | Indkøring; belastning 1–3 |
+| Kort | Kortere distance + 4 × 20″ strides | Deload / race-uge | Deload; race-uge |
+| Uden strides | X km | Træthed, ømhed eller dagen før et kvalitetspas | – |
+| Sekundært pas | Kort distance i easy-zonen, uden strides – fx som morgenløb | Andet pas samme dag som et hovedpas; det første, der skæres ved træthed | – |
+
+*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). "–" betyder, at motoren ikke vælger varianten selv.
 
 ## Dosering
 - Easy-løb udgør hovedparten af ugens km (se Training-paradigme.md, Intensitetsfordeling)

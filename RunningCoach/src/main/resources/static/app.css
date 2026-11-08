@@ -1,0 +1,197 @@
+/* Kanonisk CSS fra WebApp/DesignSystem.md – kopieret uændret. */
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F3F5F4; --surface:#FFFFFF; --ink:#16232F; --muted:#5B6873; --line:#D6DCDF; --soft:#E9EDEE;
+  --speed:#C8372D; --thr:#D99612; --tempo:#B5651D; --long:#2E6E8E; --easy:#5C8F6B; --rest:#A7B0B6; --test:#7A3FA0; --morning:#8AA3B0;
+  --lane:#16232F; --laneText:#F3F5F4; --done:#2F8A55;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10181F; --surface:#18232C; --ink:#E6ECEF; --muted:#94A2AC; --line:#2A3843; --soft:#1F2C36;
+    --speed:#E5584D; --thr:#F0B63A; --tempo:#E08A4A; --long:#5AA0C4; --easy:#7DB38C; --rest:#5E6B74; --test:#B07BD6; --morning:#7F98A5;
+    --lane:#0A1016; --laneText:#E6ECEF; --done:#4CB47A;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10181F; --surface:#18232C; --ink:#E6ECEF; --muted:#94A2AC; --line:#2A3843; --soft:#1F2C36;
+  --speed:#E5584D; --thr:#F0B63A; --tempo:#E08A4A; --long:#5AA0C4; --easy:#7DB38C; --rest:#5E6B74; --test:#B07BD6; --morning:#7F98A5;
+  --lane:#0A1016; --laneText:#E6ECEF; --done:#4CB47A;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 1rem}
+main{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))}
+.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+
+/* hero */
+.hero{background:var(--lane);color:var(--laneText);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 38px,rgba(255,255,255,.08) 38px 40px);pointer-events:none}
+.hero .wrap{position:relative;padding-top:1.4rem;padding-bottom:1.3rem}
+.hero .kicker{font-size:.95rem;opacity:.8;margin:0}
+.hero h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(2.2rem,9vw,3.4rem);line-height:.98;margin:.15rem 0 0}
+.hero .meta{display:flex;flex-wrap:wrap;gap:1.4rem;margin-top:1rem}
+.hero .meta b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.6rem;line-height:1}
+.hero .meta span{font-size:.82rem;opacity:.75}
+.hero .bar{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c,transparent)}
+.back{background:none;border:0;padding:.2rem 0;margin:0 0 .4rem;color:var(--laneText);opacity:.85;cursor:pointer;font-size:.95rem}
+.back:focus-visible,.navbtn:focus-visible,.daycard:focus-visible,.wk:focus-visible,.donebtn:focus-visible,.tab:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
+
+h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.45rem;margin:1.7rem 0 .6rem}
+p{margin:.4rem 0}
+.muted{color:var(--muted)}
+
+/* ugestribe */
+.weekstrip{display:flex;gap:.4rem;overflow-x:auto;padding:.9rem 0 .2rem;scrollbar-width:none}
+.weekstrip::-webkit-scrollbar{display:none}
+.wk{flex:0 0 auto;min-width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-family:"Barlow Condensed",sans-serif;font-size:1.15rem;font-weight:500;position:relative}
+.wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wk.now::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--speed)}
+.wk.dl{border-style:dashed}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.8rem}
+.navbtn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:.45rem .8rem;cursor:pointer;min-width:3rem}
+.navbtn[disabled]{opacity:.35;cursor:default}
+.weektitle{text-align:center}
+.weektitle b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.7rem;line-height:1.05}
+.weektitle span{font-size:.9rem;color:var(--muted)}
+
+/* dagkort */
+.days{list-style:none;margin:1rem 0 0;padding:0}
+.days li+li{margin-top:.5rem}
+.daycard{display:grid;grid-template-columns:3.4rem 1fr auto;gap:.8rem;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--c,var(--rest));border-radius:0 8px 8px 0;padding:.75rem .85rem;cursor:pointer}
+.daycard.rest{cursor:default;background:transparent;border-color:var(--line) var(--line) var(--line) var(--rest)}
+.daycard .d b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.25rem;line-height:1}
+.daycard .d span{font-size:.85rem;color:var(--muted)}
+.daycard h3{margin:0;font-size:1.02rem;font-weight:600;line-height:1.25}
+.daycard .sum{margin:.15rem 0 0;font-size:.88rem;color:var(--muted);line-height:1.35}
+.daycard .t{font-family:"Barlow Condensed",sans-serif;font-size:1.2rem;text-align:right;white-space:nowrap}
+.daycard .t small{display:block;font-family:"Barlow",sans-serif;font-size:.75rem;color:var(--done);font-weight:600}
+.daycard.today{box-shadow:0 0 0 2px var(--ink)}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;border:1px solid var(--line);border-radius:3px;padding:0 .35rem;margin-left:.35rem;vertical-align:.1rem;color:var(--muted)}
+
+/* pas */
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;padding:0;list-style:none}
+.chips li{font-size:.85rem;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:.1rem .5rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+.steps{list-style:none;margin:0;padding:0}
+.step{display:grid;grid-template-columns:1.7rem 1fr;gap:.6rem;padding:.65rem 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step>.num{font-family:"Barlow Condensed",sans-serif;font-size:1.15rem;color:var(--muted);text-align:right;line-height:1.4}
+.srow{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+.stype{font-weight:600}
+.stype i{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;background:var(--k);vertical-align:.05rem}
+.sdur{font-family:"Barlow Condensed",sans-serif;font-size:1.25rem;line-height:1.1}
+.stgt{font-size:.92rem;margin-top:.1rem}
+.snote{font-size:.85rem;color:var(--muted);margin-top:.1rem}
+.rep{border:1px dashed var(--line);border-radius:6px;padding:.3rem .7rem;margin-top:.1rem;background:var(--soft)}
+.rep .step{grid-template-columns:1fr;padding:.5rem 0}
+.rephead{display:flex;justify-content:space-between;font-weight:600;padding:.3rem 0 .15rem}
+.k-warm{--k:var(--long)} .k-run{--k:var(--speed)} .k-rec{--k:var(--easy)} .k-rest{--k:var(--rest)} .k-cool{--k:var(--long)}
+.quality{margin-top:1.2rem}
+.quality summary{cursor:pointer}
+.quality h3{font-size:1rem;margin:1rem 0 .3rem}
+.qtable td{vertical-align:top;padding:.35rem .4rem;border-top:1px solid var(--line)}
+.qtable td small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3;margin-top:.1rem}
+.qbad{color:var(--test)}
+.rules{margin:0;padding-left:1.1rem}
+.rules li{margin:.3rem 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+td.n{white-space:nowrap}
+.donebtn{display:block;width:100%;margin-top:1.4rem;padding:.8rem;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.donebtn.is{background:var(--done);border-color:var(--done);color:#fff}
+.notice{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--rest);border-radius:0 8px 8px 0;padding:.9rem 1rem;margin-top:1rem}
+.notice h3{margin:0 0 .2rem;font-size:1.05rem}
+.splits{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;text-align:center;margin-top:.4rem}
+.splits div{background:var(--soft);border-radius:6px;padding:.35rem 0}
+.splits b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.2rem}
+.splits span{font-size:.75rem;color:var(--muted)}
+
+/* bundmenu */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.tabs .wrap{display:grid;grid-template-columns:1fr 1fr}
+.tab{background:none;border:0;padding:.75rem 0 .8rem;cursor:pointer;font-weight:600;color:var(--muted);border-top:3px solid transparent}
+.tab.on{color:var(--ink);border-top-color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.view{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
+
+/* ===== Running Coach: tilføjelser til designsystemet (ikke i DesignSystem.md) ===== */
+/* Bundmenuen har fire faner: Today, Plan, Profile og Goals (Feature-004, B4). */
+.tabs .wrap{grid-template-columns:repeat(4,1fr)}
+/* Formularfelter: login og VIEW-05 "Manual complete workout". */
+.field{display:block;font-weight:600;font-size:.9rem;margin-top:.8rem}
+.field:first-child{margin-top:0}
+.field input{display:block;width:100%;margin-top:.25rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-weight:400}
+.field input:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
+.field small{display:block;font-weight:400;color:var(--muted)}
+/* VIEW-06 "Manually completed activity": Duration og Distance som meta-tal. */
+.actmeta{display:flex;flex-wrap:wrap;gap:1.4rem}
+.actmeta b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.6rem;line-height:1}
+.actmeta span{font-size:.82rem;color:var(--muted)}
+/* Feature-002 VIEW-01 "Athlete running profile": valglister, afkrydsningsfelter og ugedagene. */
+.field select,.avdays select{display:block;width:100%;padding:.55rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.field input:disabled{color:var(--muted);background:var(--soft)}
+.field select:focus-visible,.avdays select:focus-visible,.check input:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
+.check{display:flex;align-items:center;gap:.55rem;font-weight:500;cursor:pointer}
+.check input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--ink);flex:0 0 auto}
+.check:has(input:disabled){color:var(--muted);cursor:default}
+.hint{font-size:.85rem;color:var(--muted);margin:.35rem 0 0}
+.avdays{list-style:none;margin:0;padding:0}
+.avdays li{display:grid;grid-template-columns:6.6rem 1fr;gap:.35rem .6rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.avdays li:first-child{padding-top:0}
+.avdays .day{font-weight:600}
+.avdays .check{grid-column:2}
+/* Zonetabellen: zonens navn med beskrivelsen under. */
+.zones td small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3;margin-top:.1rem}
+/* Dialogen under Save og beskeden bagefter. */
+.dialog{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:1rem 1.1rem;width:min(28rem,calc(100% - 2rem))}
+.dialog::backdrop{background:color-mix(in srgb,var(--lane) 55%,transparent)}
+.dialog h3{margin:0 0 .4rem;font-family:"Barlow Condensed",sans-serif;font-size:1.45rem}
+.dialog .donebtn{margin-top:1rem}
+.dlist{list-style:none;margin:0;padding:0}
+.dlist li{display:grid;grid-template-columns:1.4rem 1fr;gap:.4rem;padding:.45rem 0;border-bottom:1px solid var(--line)}
+.dlist li:last-child{border-bottom:0}
+.dlist li>span>span{display:block;font-size:.9rem}
+.dlist .st{font-weight:700;text-align:center}
+.dlist .st.ok{color:var(--done)}
+.dialog p{margin:.8rem 0 0}
+/* Feature-006 VIEW-01 "Goals": testløbenes rækker, begrundelser ved datoer, der bryder reglerne, og planen. */
+.races{list-style:none;margin:0;padding:0}
+.races li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:.4rem .5rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.races li:first-child{padding-top:0}
+.races select,.races input{width:100%;min-width:0;padding:.55rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.races select:focus-visible,.races input:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
+.races .reason{grid-column:1/-1;margin:0}
+.reason{font-size:.85rem;font-weight:600;margin:.5rem 0 0}
+.reason::before{content:"✗ "}
+.navbtn.wide{display:block;width:100%;margin-top:.8rem;font-weight:600}
+.goalplan .goalcard{cursor:default}
+.goalplan .gap{font-size:.85rem;color:var(--muted);padding-left:4.25rem}
+.goalplan .daycard .t{font-size:1.05rem}
+/* Feature-007 VIEW-01 "Race result" og VIEW-02 "LT proposal": beskeder om løb og LT-forslag (farven for Test race/Race),
+   løbene i Goals og knappen i en besked. */
+.notice.race{border-left-color:var(--test)}
+.notice .donebtn{margin-top:.8rem}
+.rlist{list-style:none;margin:0;padding:0}
+.rlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .8rem;padding:.5rem 0;border-bottom:1px solid var(--line)}
+.rlist li:first-child{padding-top:0}
+.rlist li span{font-size:.9rem}
+/* Feature-004 Garmin-listen i dialogen (CMD-03) og VIEW-04 "Completed activity"; Feature-008 VIEW-01 "Athlete Settings".
+   Garmin-rækkerne har farven for Long run (blå), og en forbundet Garmin Connect har farven for completed. */
+.dialog{max-height:calc(100dvh - 2rem);overflow-y:auto}
+.dialog .notice{margin-top:.8rem}
+.dialog .navbtn.wide{margin-top:.6rem}
+.glist{list-style:none;margin:.5rem 0 0;padding:0}
+.glist li+li{margin-top:.4rem}
+.garminrow{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--long);border-radius:0 8px 8px 0;padding:.55rem .75rem;cursor:pointer}
+.garminrow:focus-visible{outline:2px solid var(--thr);outline-offset:2px}
+.garminrow[disabled]{opacity:.5;cursor:default}
+.garminrow small{display:block;font-size:.8rem;color:var(--muted)}
+.garminrow b{display:block;font-weight:600;line-height:1.3}
+.garminrow span{display:block;font-size:.88rem;color:var(--muted)}
+.notice.ok{border-left-color:var(--done)}
+.field input[type="password"]{letter-spacing:.05em}

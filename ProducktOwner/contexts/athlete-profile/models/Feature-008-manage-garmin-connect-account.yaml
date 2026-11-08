@@ -1,0 +1,154 @@
+dsl_version: "0.7"
+product: Running Coach
+version: 16
+status: draft
+created: '2026-10-31'
+use_case:
+  name: Manage Garmin Connect Account
+  bounded_context: Athlete Profile
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: Manages Garmin Connect account
+elements:
+  - id: VIEW-01
+    type: view
+    name: Athlete Settings
+    col: 1
+    stack: 2
+    actors: [Athlete]
+    description: Athlete settings for the solution
+    behavior: User enters the Garmin Connect API Key
+  - id: CMD-01
+    type: command
+    name: Get userprofile/settings
+    col: 6
+    stack: 2
+    description: Used to verify that the connection works
+  - id: EVT-01
+    type: event
+    name: Garmin Connected
+    col: 8
+    stack: 2
+  - id: EXT-01
+    type: external_system
+    name: Garmin Connect
+    col: 7
+    stack: 2
+  - id: CMD-02
+    type: command
+    name: Set Garmin Connect API key
+    col: 2
+    stack: 2
+  - id: AGG-02
+    type: aggregate
+    name: Athlete Settings
+    col: 3
+    stack: 2
+    fields:
+      - name: Garmin Connect API Key
+  - id: EVT-02
+    type: event
+    name: Garmin Connect API key updated
+    col: 4
+    stack: 2
+  - id: SVC-02
+    type: service
+    name: Garmin Connect Service
+    col: 5
+    stack: 2
+    description: |-
+      Manages Garmin Connect communication
+
+      Anti corruption layer
+  - id: EVT-03
+    type: event
+    name: Garmin connection failed
+    col: 8
+    stack: 3
+  - id: SVC-03
+    type: service
+    name: Garmin Connect Service
+    col: 9
+    stack: 2
+    description: |-
+      Manages Garmin Connect communication
+
+      Anti corruption layer
+  - id: CMD-03
+    type: command
+    name: Update Athlete settings
+    col: 10
+    stack: 2
+  - id: AGG-03
+    type: aggregate
+    name: Athlete Settings
+    col: 11
+    stack: 2
+    fields:
+      - name: Garmin Connect
+        attributes:
+          - name: Key
+          - name: Expiry
+          - name: Connected
+  - id: EVT-04
+    type: event
+    name: Garmin Connect account connected
+    col: 12
+    stack: 2
+flows:
+  - from: CMD-01
+    to: EXT-01
+  - from: EXT-01
+    to: EVT-01
+  - from: VIEW-01
+    to: CMD-02
+  - from: CMD-02
+    to: AGG-02
+  - from: AGG-02
+    to: EVT-02
+  - from: EVT-02
+    to: SVC-02
+  - from: SVC-02
+    to: CMD-01
+  - from: EXT-01
+    to: EVT-03
+  - from: EVT-01
+    to: SVC-03
+  - from: SVC-03
+    to: CMD-03
+  - from: CMD-03
+    to: AGG-03
+  - from: AGG-03
+    to: EVT-04
+rules:
+  - applies_to:
+      - CMD-02
+      - SVC-02
+      - EVT-03
+    text: >-
+      The key is only used after Garmin Connect has accepted it (EVT-01). If Garmin rejects it (EVT-03),
+      the key is discarded, and VIEW-01 shows why. The key is stored encrypted and is never shown again.
+  - applies_to:
+      - CMD-02
+      - AGG-03
+    text: >-
+      The athlete enters the key's expiry date with the key, as Garmin does not return it. If Garmin later
+      rejects the key, e.g. because it has expired or been deleted, completing with a Garmin activity
+      shows "Connect Garmin again" (Feature-004).
+  - applies_to:
+      - VIEW-01
+    text: Athlete Settings is opened from the tab "Profile". The UI is in English.
+scenarios: []
+open_questions:
+  - topic: Decisions for the first app
+    question: What does the first version of the app need that the model did not say?
+    status: resolved
+    applies_to:
+      - CMD-02
+      - SVC-02
+      - AGG-03
+      - VIEW-01
+    resolution: >-
+      Version 16: the key is checked with Garmin before it is used and is stored encrypted (B13); the
+      expiry date is entered by the athlete (B14); opened from "Profile" with an English UI (B4).

@@ -1,0 +1,165 @@
+package dk.nextstep.runningcoach.eventstore
+
+import java.sql.ResultSet
+import java.time.OffsetDateTime
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.jdbc.core.RowMapper
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
+import tools.jackson.databind.json.JsonMapper
+
+/** Event store i tabellen `events` (V1__events.sql). */
+@Repository
+class JdbcEventStore(
+    private val jdbcClient: JdbcClient,
+    private val jsonMapper: JsonMapper,
+) : EventStore {
+
+    @Transactional
+    override fun append(streamId: String, expectedVersion: Long, events: List<NewEvent>): Long {
+        val currentVersion = currentVersion(streamId)
+        if (currentVersion != expectedVersion) {
+            throw WrongExpectedVersionException(streamId, expectedVersion, currentVersion)
+        }
+        var version = expectedVersion
+        try {
+            for (event in events) {
+                version++
+                jdbcClient.sql(
+                    """
+                    INSERT INTO events (stream_id, version, type, data)
+                    VALUES (:streamId, :version, :type, CAST(:data AS jsonb))
+                    """,
+                )
+                    .param("streamId", streamId)
+                    .param("version", version)
+                    .param("type", event.type)
+                    .param("data", jsonMapper.writeValueAsString(event.data))
+                    .update()
+            }
+        } catch (e: DuplicateKeyException) {
+            // En samtidig append nåede at skrive samme version først.
+            throw WrongExpectedVersionException(streamId, expectedVersion, null)
+        }
+        return version
+    }
+
+    override fun readStream(streamId: String): List<RecordedEvent> =
+        jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE stream_id = :streamId
+            ORDER BY version
+            """,
+        )
+            .param("streamId", streamId)
+            .query(ROW_MAPPER)
+            .list()
+
+    override fun readStreams(streamIds: Collection<String>): Map<String, List<RecordedEvent>> {
+        if (streamIds.isEmpty()) return emptyMap()
+        val events = jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE stream_id IN (:streamIds)
+            ORDER BY stream_id, version
+            """,
+        )
+            .param("streamIds", streamIds.distinct())
+            .query(ROW_MAPPER)
+            .list()
+            .groupBy { it.streamId }
+        return streamIds.associateWith { events[it].orEmpty() }
+    }
+
+    override fun lastEventOfType(type: String): RecordedEvent? =
+        jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE type = :type
+            ORDER BY position DESC
+            LIMIT 1
+            """,
+        )
+            .param("type", type)
+            .query(ROW_MAPPER)
+            .optional()
+            .orElse(null)
+
+    override fun firstEvent(streamId: String): RecordedEvent? = endOfStream(streamId, "ASC")
+
+    override fun lastEvent(streamId: String): RecordedEvent? = endOfStream(streamId, "DESC")
+
+    override fun lastEventOfTypeWithValue(type: String, path: List<String>, value: String): RecordedEvent? =
+        jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE type = :type AND data #>> CAST(:path AS text[]) = :value
+            ORDER BY position DESC
+            LIMIT 1
+            """,
+        )
+            .param("type", type)
+            .param("path", path.joinToString(",", "{", "}"))
+            .param("value", value)
+            .query(ROW_MAPPER)
+            .optional()
+            .orElse(null)
+
+    /** Første (ASC) eller seneste (DESC) Event i streamen. [order] er en konstant her i klassen, aldrig input. */
+    private fun endOfStream(streamId: String, order: String): RecordedEvent? =
+        jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE stream_id = :streamId
+            ORDER BY version $order
+            LIMIT 1
+            """,
+        )
+            .param("streamId", streamId)
+            .query(ROW_MAPPER)
+            .optional()
+            .orElse(null)
+
+    override fun eventsOfTypeWithValue(type: String, path: List<String>, values: Collection<String>): List<RecordedEvent> {
+        if (values.isEmpty()) return emptyList()
+        return jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE type = :type AND data #>> CAST(:path AS text[]) IN (:values)
+            ORDER BY position
+            """,
+        )
+            .param("type", type)
+            .param("path", path.joinToString(",", "{", "}"))
+            .param("values", values.distinct())
+            .query(ROW_MAPPER)
+            .list()
+    }
+
+    private fun currentVersion(streamId: String): Long =
+        jdbcClient.sql("SELECT COALESCE(MAX(version), 0) FROM events WHERE stream_id = :streamId")
+            .param("streamId", streamId)
+            .query(Long::class.javaObjectType)
+            .single()
+
+    private companion object {
+        val ROW_MAPPER = RowMapper { rs: ResultSet, _: Int ->
+            RecordedEvent(
+                position = rs.getLong("position"),
+                streamId = rs.getString("stream_id"),
+                version = rs.getLong("version"),
+                type = rs.getString("type"),
+                data = rs.getString("data"),
+                recordedAt = rs.getObject("recorded_at", OffsetDateTime::class.java).toInstant(),
+            )
+        }
+    }
+}

@@ -1,0 +1,6 @@
+dsl_version: '0.7'
+product: Running Coach
+bounded_context:
+  name: Athlete Profile
+  description: Manages athlete running profile.
+  lifecycle: as-is

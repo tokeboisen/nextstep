@@ -90,7 +90,7 @@ Rækkefølge:
 5. **Garmin-opsætning** – nummererede trin med type, varighed, **pace og puls** (Garmin-målet markeret) og note; gentagelser som stiplet blok "Gentag n× – note" med indlejrede trin; evt. Garmin-note under kortet
 6. **Styring** – regler fra definitionsfilen
 7. **Styrke A/B · 20 min** – kun når passet har styrke: belastning, øvelsestabel (øvelse, sæt × reps, fokus), noter
-8. **Gennemført-knap** – skifter mellem "Markér som gennemført" og "✓ Gennemført" (grøn)
+8. **Gennemført-knap** – skifter mellem "Markér som gennemført" og "✓ Gennemført" (grøn). Vises kun for dagens og tidligere pas – et fremtidigt pas kan ikke markeres som gennemført
 
 ## 4. UX-regler
 - **I dag først:** appen åbner altid på dagens pas; ingen forsider eller menuer at klikke sig igennem.
@@ -162,7 +162,7 @@ const PROGRAM = {
   split      // valgfri: {label, rows: [['400 m','1:33'], …]} – 4 rækker
 }
 ```
-`kind` følger definitionsfilens `**Type:**` (Speed → `speed`, Threshold → `thr`, Tempo → `tempo`, Long run → `long`, Easy → `easy`).
+`kind` følger definitionsfilens `**Type:**` (Speed → `speed`, Threshold → `thr`, Tempo → `tempo`, Long run → `long`, Easy → `easy`, Recovery → `morning`).
 
 ### Trin
 - `S(kind, dur, pace, hr, note, tgt)` – ét trin
@@ -178,7 +178,7 @@ const PROGRAM = {
 `PROGRAM.strength(type, uge)` returnerer `{name: 'Styrke A', load: 'tekst', ex: [[øvelse, 'sæt × reps', fokus], …], notes: ['…']}`.
 
 ## 7. Programindhold – sådan skrives det
-1. Ugestrukturen følger `TrainingParadigme/Athlete.md`; alle pas undtagen morgenløb kommer **kun** fra definitionsfilerne (`Training-*.md`).
+1. Ugestrukturen følger `TrainingParadigme/Athlete.md`; alle pas kommer **kun** fra definitionsfilerne (`Training-*.md`).
 2. Skriv én pas-bygger pr. definitionsfil (fx `t1020(...)`, `pyr(...)`, `tempo(...)`, `r400(...)`, `longRun(...)`, `easy(...)`) plus en bygger til morgenløb. `purpose`, `rules`, struktur og varianter tages fra definitionsfilen; pace og puls fra `Athlete-zones.md`.
 3. Udfyld `PROGRAM.weeks` med en byggerkald pr. dag.
 4. Al tekst på dansk; ingen henvisninger til filer, der ikke findes.
@@ -197,7 +197,7 @@ function t1020(blocks,p20,time){            // Training-10-20-30.md
   for(let i=0;i<blocks;i++){
     steps.push(R(5,[S('rec','0:30','6:30–7:00','Styres ikke på 30″','Let jog (≈30 %)'),
       S('run','0:20',p20,'Styres ikke på 20″','Moderat (≈60 %)'),
-      S('run','0:10','<4:20 – næsten maks','Over LT-puls (>169)','Næsten maksimal sprint','none')],'Blok '+(i+1)));
+      S('run','0:10','<4:14 – næsten maks','Over LT-puls (>169)','Næsten maksimal sprint','none')],'Blok '+(i+1)));
     if(i<blocks-1) steps.push(S('rest','2:00','Gang/stå','<130','Gang eller stående hvile','none'));
   }
   steps.push(...NL());
@@ -236,8 +236,8 @@ const PROGRAM={
   id:'eksempel',title:'Eksempelprogram',start:'2026-10-12',
   blocks:{1:'Genopbygning'},
   weeks:[
-    {n:1,b:1,km:27,days:[MORNING,()=>t1020(3,'5:00–5:15',49),()=>easy(5,29),()=>tempo(15,'4:40',45),MORNING,()=>longRun(8,45),()=>easy(4,24)]},
-    {n:2,b:1,km:30,dl:true,days:[null,()=>t1020(2,'5:00–5:15',42),()=>easy(5,29),()=>tempo(10,'4:40',40),null,()=>longRun(8,45),()=>easy(4,24)]}
+    {n:1,b:1,km:27,days:[MORNING,()=>t1020(3,'5:00–5:15',49),()=>easy(5,29),()=>tempo(15,'4:34–4:39',45),MORNING,()=>longRun(8,45),()=>easy(4,24)]},
+    {n:2,b:1,km:30,dl:true,days:[null,()=>t1020(2,'5:00–5:15',42),()=>easy(5,29),()=>tempo(10,'4:34–4:39',40),null,()=>longRun(8,45),()=>easy(4,24)]}
   ],
   strength:(t,w)=>({name:'Styrke '+t,load:w===1?'Kropsvægt':'Let vægt',
     ex:t==='A'?[['Excentriske tåhævninger','3 × 12','Achilles']]:[['Step-ups','3 × 10/ben','Afsæt']],
@@ -483,7 +483,8 @@ function detailHTML(wn,d,opts={}){
     ${s.str.ex.map(e=>`<tr><td>${esc(e[0])}</td><td class="n">${esc(e[1])}</td><td class="muted">${esc(e[2])}</td></tr>`).join('')}</table></div>`;
     if(s.str.notes&&s.str.notes.length)h+=`<ul class="rules" style="margin-top:.7rem">${s.str.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
   }
-  h+=`<button class="donebtn ${done?'is':''}" onclick="toggleDone(${wn},${d})">${done?'✓ Gennemført':'Markér som gennemført'}</button></div>`;
+  if(date<=todayDate()) h+=`<button class="donebtn ${done?'is':''}" onclick="toggleDone(${wn},${d})">${done?'✓ Gennemført':'Markér som gennemført'}</button>`;
+  h+=`</div>`;
   return h;
 }
 
@@ -578,7 +579,7 @@ function validate(){
 2. Siden åbner uden fejl i konsollen.
 3. "I dag" virker for en dag med pas, en hviledag, før start og efter slut (brug `?dato=`).
 4. Hver uge viser 7 dage; alle pas kan åbnes; "‹ Uge n" går tilbage.
-5. Hvert pas (undtagen morgenløb) har en definitionsfil, og typen passer til dagen (speed → Speed; threshold/tempo → Threshold eller Tempo; long run → Long run; easy → Easy).
+5. Hvert pas har en definitionsfil, og typen passer til dagen (speed → Speed; threshold/tempo → Threshold eller Tempo; long run → Long run; easy → Easy; recovery → Recovery).
 6. Gennemført-knappen gemmer og vises som "✓ Klaret" i ugen.
 7. Alle pas og trin har både pace og puls – konsollen viser ingen "Mangler pace/puls"-fejl.
 8. Lys og mørk tilstand ser rigtige ud; ingen vandret scroll ved 375px bredde.

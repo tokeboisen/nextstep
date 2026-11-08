@@ -30,12 +30,14 @@ Passet løbes aldrig i eller over LT. Garmin Z4 og konkrete værdier står i Ath
 - Alle 400 m-stykker løbes i samme pace; jog-pausen holdes rolig og uden stop
 
 ## Varianter
-| Variant | Arbejde | Bruges |
-|---|---|---|
-| 5 × (400 m + 200 m jog) | 2 km | Første uge / efter pause / race-uge |
-| 10 × (400 m + 200 m jog) | 4 km | Genopbygning / deload |
-| 15 × (400 m + 200 m jog) | 6 km | Progression mod standard |
-| 20 × (400 m + 200 m jog) | 8 km | Standard |
+| Variant | Arbejde | Bruges | Ugens rolle |
+|---|---|---|---|
+| 5 × (400 m + 200 m jog) | 2 km | Første uge / efter pause / race-uge | – |
+| 10 × (400 m + 200 m jog) | 4 km | Genopbygning / deload | Belastning 3 i blok 1–3 |
+| 15 × (400 m + 200 m jog) | 6 km | Progression mod standard | Belastning 3 i blok 4–5 |
+| 20 × (400 m + 200 m jog) | 8 km | Standard | Belastning 3 fra blok 6 |
+
+*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). Blok er blokkens nummer i planen. "–" betyder, at motoren ikke vælger varianten selv.
 
 ## Dosering
 - Følger doseringen i Training-Pyramid.md: samlet threshold-arbejde pr. pas ≤ ~10 % af ugevolumen

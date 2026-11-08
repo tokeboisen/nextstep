@@ -29,11 +29,13 @@ Puls styrer, ikke pace. Konkrete værdier står i Athlete-zones.md. Revideres LT
 - Distancen fastlægges i programmet ud fra ugevolumen og seneste long run
 
 ## Varianter
-| Variant | Indhold | Bruges |
-|---|---|---|
-| Standard | X km + 4 × 20″ strides | Normal uge |
-| Kort | ~75 % af seneste long run + 4 × 20″ strides | Deload / efter pause |
-| Uden strides | X km | Træthed, ømhed eller dagen efter et hårdt pas |
+| Variant | Indhold | Bruges | Ugens rolle |
+|---|---|---|---|
+| Standard | X km + 4 × 20″ strides | Normal uge | Belastning 1–3 |
+| Kort | ~75 % af seneste long run + 4 × 20″ strides | Deload / efter pause | Indkøring; deload |
+| Uden strides | X km | Træthed, ømhed eller dagen efter et hårdt pas | – |
+
+*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). "–" betyder, at motoren ikke vælger varianten selv. I race-ugen er der ingen long run; målløbet tager pladsen.
 
 ## Dosering
 - Long run øges med højst ~1 km pr. uge og holdes under ~2 timer (se Training-paradigme.md)

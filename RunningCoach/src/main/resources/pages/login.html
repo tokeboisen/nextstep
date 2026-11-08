@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Log in – Running Coach</title>
+<meta name="theme-color" content="#16232F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main class="view">
+<header class="hero"><div class="wrap">
+  <p class="kicker">Running Coach</p>
+  <h1>Log in</h1>
+</div></header>
+<div class="wrap">
+  {{error}}
+  <form class="card" method="post" action="/login" style="margin-top:1rem">
+    <label class="field">Username
+      <input name="username" type="email" autocomplete="username" required autofocus>
+    </label>
+    <label class="field">Password
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <input type="hidden" name="{{csrfParameter}}" value="{{csrfToken}}">
+    <button class="donebtn" type="submit">Log in</button>
+  </form>
+</div>
+</main>
+</body>
+</html>

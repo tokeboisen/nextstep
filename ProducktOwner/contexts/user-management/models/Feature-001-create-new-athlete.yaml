@@ -1,0 +1,216 @@
+dsl_version: "0.7"
+product: Running Coach
+version: 24
+status: draft
+created: '2026-10-26'
+use_case:
+  name: Create new athlete
+  bounded_context: User Management
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: Creates a new athlete
+elements:
+  - id: VIEW-01
+    type: view
+    name: New user
+    col: 1
+    stack: 1
+    actors: [User]
+    description: The user enters user information
+    behavior: Default view if no athlete exists.
+  - id: CMD-01
+    type: command
+    name: Create athlete
+    col: 6
+    stack: 1
+  - id: AGG-01
+    type: aggregate
+    name: Athlete
+    description: Athlete is the main user.
+    col: 7
+    stack: 1
+    fields:
+      - name: Username
+      - name: Password
+      - name: Name
+      - name: Gender
+      - name: Birthdate
+  - id: EVT-01
+    type: event
+    name: Athlete created
+    col: 8
+    stack: 1
+  - id: CMD-02
+    type: command
+    name: Create user
+    col: 2
+    stack: 1
+    description: A user is created
+    story: >-
+      As a user I want to create a user, so that an athlete is created for me and I can get a running
+      profile and a training plan.
+  - id: AGG-02
+    type: aggregate
+    name: User
+    description: A user is created when a new athlete is created
+    col: 3
+    stack: 1
+    fields:
+      - name: Username
+      - name: Password
+      - name: Name
+      - name: Gender
+      - name: Age
+  - id: EVT-02
+    type: event
+    name: User created
+    col: 4
+    stack: 1
+  - id: SVC-01
+    type: service
+    name: Create athlete
+    col: 5
+    stack: 1
+    description: Creates a new athlete. Relates the user aggregate to the new athlete aggregate.
+  - id: EVT-03
+    type: event
+    name: Create user failed
+    col: 4
+    stack: 2
+    description: |-
+      - If username is not unique
+      - If password is invalid
+flows:
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-01
+  - from: VIEW-01
+    to: CMD-02
+  - from: CMD-02
+    to: AGG-02
+  - from: AGG-02
+    to: EVT-02
+  - from: EVT-02
+    to: SVC-01
+  - from: SVC-01
+    to: CMD-01
+  - from: AGG-02
+    to: EVT-03
+rules:
+  - applies_to:
+      - AGG-01
+    text: >-
+      Age is not stored. It is always calculated from Birthdate, and it is used for the default LT HR
+      in Feature-002 (CMD-01) and when dosing training.
+  - applies_to:
+      - SVC-01
+    text: >-
+      SVC-01 creates the athlete as soon as the user has been created and relates the User to the new
+      Athlete.
+  - applies_to:
+      - VIEW-01
+      - CMD-02
+      - AGG-01
+    text: >-
+      Create user is disabled for now, so VIEW-01 "New user" and CMD-02 "Create user" are not available.
+      Until it is enabled, the app has one predefined user with a static login: the username toke@loenbro.dk
+      and the athlete Toke Boisen, Male, born 23 March 1978. The password is kept outside the model.
+  - applies_to:
+      - CMD-02
+      - AGG-02
+    text: >-
+      The athlete stays logged in with a cookie. The password exists only as a hash outside the model
+      and the code.
+  - applies_to:
+      - AGG-01
+    text: >-
+      The predefined athlete starts with LT HR 169, LT pace 4:29/km, max HR 189 and a weekly distance
+      of 25 km (Athlete.md and Athlete-zones.md). The current training plan 5k-2026 is imported as the
+      first training plan until the Training plan engine (Feature-003) can build one.
+scenarios:
+  - title: A user is created
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given no athlete exists
+      When the user performs CMD-02 "Create user" with Username and Password
+      Then EVT-02 "User created" is recorded
+  - title: The athlete is created for the new user
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given EVT-02 "User created" has been recorded
+      When SVC-01 "Create athlete" reacts
+      Then CMD-01 "Create athlete" is performed
+      And EVT-01 "Athlete created" is recorded
+open_questions:
+  - topic: Where are Name, Gender and Birthdate entered
+    question: >-
+      VIEW-01 lets the user enter user information, and CMD-02 creates a User with Username and Password.
+      Athlete gets Name, Gender and Birthdate from CMD-01, which SVC-01 performs. Where does the user
+      enter them?
+    status: resolved
+    applies_to:
+      - VIEW-01
+      - CMD-01
+      - CMD-02
+    resolution: >-
+      Entered in VIEW-01 in the same form as Username and Password. CMD-02 creates the User, and SVC-01
+      passes Name, Gender and Birthdate on to CMD-01.
+  - topic: More about the athlete
+    question: >-
+      Training also uses height, weight, resting HR, max HR, VO2max, PRs (half marathon, marathon, 10
+      km, 5 km, mile), years of training, injuries and the frame for training (equipment, track access,
+      time per weekday). Which of them are fields on Athlete, and which belong to the running profile
+      (Feature-002)?
+    status: resolved
+    applies_to:
+      - AGG-01
+    resolution: >-
+      Athlete holds the fixed personal data (as in Athlete.md): name, gender, birthdate, height, weight,
+      PRs, years of training and injuries. The running profile (Feature-002) holds what changes the zones
+      or the training plan: LT HR, LT pace, LT1, max and resting HR, VO2max, weekly distance, available
+      days, time per weekday, equipment and track access.
+  - topic: Spelling in descriptions
+    question: >-
+      The descriptions "Ahtlete is the main user." and "A user is created when a new athlete is cread"
+      have spelling errors. Should they be "Athlete" and "created"? Athlete has the same description in
+      Feature-002, so a change applies there too.
+    status: resolved
+    applies_to:
+      - AGG-01
+      - AGG-02
+    resolution: Corrected to "Athlete" and "created" in Feature-001 and Feature-002.
+  - topic: Users in the current app
+    question: >-
+      The current app has one athlete, no users and no login; completion is stored on the device (Feature-004).
+      When should users and login be introduced?
+    status: resolved
+    applies_to:
+      - CMD-02
+    resolution: >-
+      Users and login are introduced only when there is more than one athlete or data must be synchronised
+      between devices. Until then the app has one athlete and no login, and Feature-001 is on hold. Changed
+      in version 23: the app has a static login (Static login).
+  - topic: Static login
+    question: How does the user log in while Create user is disabled?
+    status: resolved
+    applies_to:
+      - VIEW-01
+      - CMD-02
+      - AGG-01
+    resolution: >-
+      Version 23: with a static login for one predefined user, toke@loenbro.dk, whose athlete is Toke
+      Boisen, Male, born 23 March 1978. Create user is disabled until users can be created. Login with
+      Google can come later.
+  - topic: Decisions for the first app
+    question: What does the first version of the app need that the model did not say?
+    status: resolved
+    applies_to:
+      - CMD-02
+      - AGG-01
+    resolution: >-
+      Version 24: login with a cookie and the password only as a hash outside the code (B3); the predefined
+      athlete's start values and the imported training plan 5k-2026 (B5).

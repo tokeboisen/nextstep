@@ -26,3 +26,12 @@
 | 30″ | ≈ 30 % af maks – let jog | Pace (typisk 6:30–7:00) |
 | 20″ | ≈ 60 % af maks – normalt træningstempo | Pace (typisk 4:50–5:15, ikke threshold) |
 | 10″ | > 90 % – hurtigst muligt med god form | Følelse |
+
+## Varianter
+| Variant | Arbejde | Bruges | Ugens rolle |
+|---|---|---|---|
+| 2 blokke | 10 min | Første uge / efter pause, deload og race-uge | Indkøring; belastning 1; belastning 2 i blok 1; deload; race-uge |
+| 3 blokke | 15 min | Progression | Belastning 3 i blok 1; belastning 2 i blok 2 |
+| 4 blokke | 20 min | Etableret form | Belastning 3 fra blok 2; belastning 2 fra blok 3 |
+
+*Ugens rolle* bruges af plan-motoren til at vælge variant (Plan-regler.md, R-52). Blok er blokkens nummer i planen. Har ugen et testløb på speed-dagen (f.eks. mile-testen), erstatter det passet.

@@ -31,7 +31,7 @@
 | `tempo` | `--tempo` | #B5651D | #E08A4A | Tempo | Tempo |
 | `long` | `--long` | #2E6E8E | #5AA0C4 | Long run | Long run |
 | `easy` | `--easy` | #5C8F6B | #7DB38C | Rolig | Easy |
-| `morning` | `--morning` | #8AA3B0 | #7F98A5 | Morgenløb | – |
+| `morning` | `--morning` | #8AA3B0 | #7F98A5 | Morgenløb | Recovery |
 | `test` / `race` | `--test` | #7A3FA0 | #B07BD6 | Testløb / Race | – |
 | hvile | `--rest` | #A7B0B6 | #5E6B74 | Hvile | – |
 

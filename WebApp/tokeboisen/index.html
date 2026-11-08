@@ -236,7 +236,8 @@ function detailHTML(wn,d,opts={}){
     ${s.str.ex.map(e=>`<tr><td>${esc(e[0])}</td><td class="n">${esc(e[1])}</td><td class="muted">${esc(e[2])}</td></tr>`).join('')}</table></div>`;
     if(s.str.notes&&s.str.notes.length)h+=`<ul class="rules" style="margin-top:.7rem">${s.str.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
   }
-  h+=`<button class="donebtn ${done?'is':''}" onclick="toggleDone(${wn},${d})">${done?'✓ Gennemført':'Markér som gennemført'}</button></div>`;
+  if(date<=todayDate()) h+=`<button class="donebtn ${done?'is':''}" onclick="toggleDone(${wn},${d})">${done?'✓ Gennemført':'Markér som gennemført'}</button>`;
+  h+=`</div>`;
   return h;
 }
 
@@ -344,7 +345,7 @@ function mileTest(){                         // Training-MileTest.md
       'Sidste 400 m må gerne være hurtigst.',
       'Varme, stærk vind eller glat underlag: udskyd testen nogle dage.',
       'Afbryd ved smerte i sener eller led.',
-      'Efter testen: ny LT-pace ≈ mile-pace + ~30″/km. Sammenhold med threshold-passene, opdatér zonerne, og genberegn programmets paces fra næste uge.']};
+      'Efter testen beregnes ny LT-pace med VDOT ud fra testtiden. Sammenhold med threshold-passene; zonerne opdateres først, når du har godkendt den nye LT, og programmets paces genberegnes fra næste mandag.']};
 }
 
 function t1020(blocks){                      // Training-10-20-30.md
@@ -352,7 +353,7 @@ function t1020(blocks){                      // Training-10-20-30.md
   for(let i=0;i<blocks;i++){
     steps.push(R(5,[S('rec','0:30','6:30–7:00','Styres ikke på 30″','Let jog (≈30 %)'),
       S('run','0:20','4:50–5:15','Styres ikke på 20″','Moderat (≈60 %)'),
-      S('run','0:10','<4:20 – næsten maks','Over LT-puls (>169)','Næsten maksimal sprint','none')],'Blok '+(i+1)));
+      S('run','0:10','<4:14 – næsten maks','Over LT-puls (>169)','Næsten maksimal sprint','none')],'Blok '+(i+1)));
     if(i<blocks-1) steps.push(S('rest','2:00','Gang/stå','<130','Gang eller stående hvile','none'));
   }
   steps.push(...NL());
@@ -366,7 +367,7 @@ function t1020(blocks){                      // Training-10-20-30.md
 }
 
 function pyr(v,lvl,pause){                   // Training-Pyramid.md
-  const sub=lvl==='Sub-threshold', P=sub?'4:40–4:45':'4:30–4:35', H=sub?'159–164':'162–169', P2=sub?'4:28–4:32':'4:20–4:25';
+  const sub=lvl==='Sub-threshold', P=sub?'4:34–4:39':'4:24–4:34', H=sub?'159–164':'162–169', P2='4:14–4:19';
   const race=v==='3×3′', mins=race?[3,3,3]:v.split('-').map(Number), steps=[...OP()];
   mins.forEach((m,i)=>{
     steps.push(m===2?S('run','2:00',P2,'Når ikke LT-puls på 2′','Kort stykke – hurtigere end de lange')
@@ -387,7 +388,7 @@ function pyr(v,lvl,pause){                   // Training-Pyramid.md
 }
 
 function r400(n,lvl){                        // Training-20x400.md
-  const gen=lvl==='Genopbygning', P=gen?'4:40':'4:35–4:40', H=gen?'159–164':'159–168';
+  const gen=lvl==='Genopbygning', P=gen?'4:39':'4:34–4:39', H=gen?'159–164':'159–168';
   return {kind:'thr',title:n+' × 400 m',time:Math.round(25+n*3.15),km:+(4.1+n*.6).toFixed(1),level:gen?'Sub-threshold – genopbygning':'Sub-threshold',
     strength:'B',pace:P,hr:H,
     sum:`OP + ${n}×(400 m @${P} + 200 m jog), puls ${H} + NL`,
@@ -401,7 +402,7 @@ function r400(n,lvl){                        // Training-20x400.md
 }
 
 function tempo(min,lvl){                     // Training-Tempo.md
-  const rol=lvl==='Rolig tempo', P=rol?'4:40–4:45':'4:35–4:40', H=rol?'159–164':'159–168';
+  const rol=lvl==='Rolig tempo', P=rol?'4:39–4:44':'4:34–4:39', H=rol?'159–164':'159–168';
   return {kind:'tempo',title:`Tempo ${min} min`,time:25+min,km:+(4.1+min/4.65).toFixed(1),level:lvl,strength:'B',pace:P,hr:H,
     sum:`OP + ${min} min @${P}, puls ${H} + NL`,
     purpose:'Hæve LT2 og evnen til at holde et højt, kontrolleret tempo sammenhængende uden pauser.',
@@ -443,7 +444,7 @@ function fiveK(){                            // Training-5KTest.md
     garmin:'Auto-lap pr. km. Ved en hurtigere mile-test i uge 9 sættes 5K-pace til LT-pace −10–15″/km ud fra de nye zoner.',
     rules:['Pace styrer de første 3 km, derefter følelse; pulsen bruges ikke til styring.',
       'Varme, stærk vind eller kuperet rute: justér forventet tid i stedet for at presse pacen.',
-      'Efter testen: ny LT-pace ≈ 5K-pace + ~10–15″/km – opdatér zonerne.']};
+      'Efter testen beregnes ny LT-pace med VDOT ud fra testtiden; zonerne opdateres først, når du har godkendt den nye LT.']};
 }
 
 const MORNING={kind:'morning',title:'Morgenløb (valgfrit)',time:15,pace:'6:15–6:45',hr:'<130',

@@ -1,0 +1,246 @@
+dsl_version: "0.7"
+product: Running Coach
+version: 7
+status: draft
+created: '2026-10-28'
+use_case:
+  name: Approve LT after race
+  bounded_context: Athlete Profile
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      After a test race or the primary goal the athlete records the result, the system calculates a new
+      LT with a standard algorithm, and the athlete approves it before it is set, so zones and paces follow
+      the current form.
+elements:
+  - id: VIEW-01
+    type: view
+    name: Race result
+    col: 1
+    actors: [Athlete]
+    stack: 1
+    description: >-
+      Shows the test races and the primary goal that have been run and lets the athlete enter the result.
+    behavior: >-
+      The athlete chooses the race and enters the finishing time and the average HR. The view is shown
+      on the day after a test race or the primary goal until a result has been recorded.
+  - id: CMD-01
+    type: command
+    name: Record race result
+    col: 2
+    stack: 1
+    story: >-
+      As an athlete I want to record the result of a test race or my primary goal, so that my LT can be
+      calculated from it.
+  - id: AGG-01
+    type: aggregate
+    name: Race
+    description: A test race or the primary goal and its result.
+    col: 3
+    stack: 1
+    fields:
+      - name: Distance
+      - name: Date
+      - name: Finishing time
+      - name: Average HR
+  - id: EVT-01
+    type: event
+    name: Race result recorded
+    col: 4
+    stack: 1
+  - id: SVC-01
+    type: service
+    name: LT estimator
+    col: 5
+    stack: 1
+  - id: CMD-02
+    type: command
+    name: Estimate LT
+    col: 6
+    stack: 1
+  - id: AGG-02
+    type: aggregate
+    name: Athlete
+    description: Athlete is the main user.
+    col: 7
+    stack: 1
+    fields:
+      - name: Proposed LT HR
+      - name: Proposed LT Pace
+  - id: EVT-02
+    type: event
+    name: LT proposed
+    col: 8
+    stack: 1
+  - id: VIEW-02
+    type: view
+    name: LT proposal
+    col: 9
+    actors: [Athlete]
+    stack: 1
+    description: >-
+      Shows the current and the proposed LT HR and LT pace, the change, the race it comes from and how
+      the zones will change.
+    behavior: >-
+      The athlete approves or rejects the proposal. Nothing changes before the athlete approves.
+  - id: CMD-03
+    type: command
+    name: Approve LT
+    col: 10
+    stack: 1
+    story: >-
+      As an athlete I want to approve a new LT before it is set, so that my zones only change when I agree
+      with the result.
+  - id: CMD-04
+    type: command
+    name: Reject LT
+    col: 10
+    stack: 2
+    story: >-
+      As an athlete I want to reject a proposed LT, for example after a race in heat or with a bad day,
+      so that my zones stay as they are.
+  - id: AGG-03
+    type: aggregate
+    name: Athlete
+    description: Athlete is the main user.
+    col: 11
+    stack: 1
+    fields:
+      - name: LT HR
+      - name: LT Pace
+  - id: EVT-04
+    type: event
+    name: LT rejected
+    col: 11
+    stack: 2
+  - id: EVT-03
+    type: event
+    name: LT approved
+    col: 12
+    stack: 1
+flows:
+  - from: VIEW-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-01
+  - from: EVT-01
+    to: SVC-01
+  - from: SVC-01
+    to: CMD-02
+  - from: CMD-02
+    to: AGG-02
+  - from: AGG-02
+    to: EVT-02
+  - from: EVT-02
+    to: VIEW-02
+  - from: VIEW-02
+    to: CMD-03
+  - from: VIEW-02
+    to: CMD-04
+  - from: CMD-03
+    to: AGG-03
+  - from: AGG-03
+    to: EVT-03
+  - from: CMD-04
+    to: EVT-04
+rules:
+  - applies_to:
+      - CMD-02
+    text: >-
+      LT pace is calculated with Jack Daniels' VDOT. With v = distance / time in m/min and t = time in
+      minutes: VO2 = −4.60 + 0.182258·v + 0.000104·v²; %VO2max = 0.8 + 0.1894393·e^(−0.012778·t) + 0.2989558·e^(−0.1932605·t);
+      VDOT = VO2 / %VO2max. LT pace is the pace whose VO2 is 88 % of VDOT (solve the VO2 equation for
+      v).
+  - applies_to:
+      - CMD-02
+    text: >-
+      LT HR is only proposed from a 10 km race (LT HR = average HR) or a half marathon (LT HR = average
+      HR / 0.96). One mile and 5 km are run above LT, so they do not change LT HR. Without an average
+      HR the proposal has LT pace only.
+  - applies_to:
+      - VIEW-02
+      - CMD-03
+    text: >-
+      LT is never set without the athlete's approval. The proposal is shown next to the threshold activities
+      of the last weeks, so the athlete can compare before approving.
+  - applies_to:
+      - EVT-03
+    text: >-
+      EVT-03 "LT approved" makes the Athlete zones calculator calculate the zones (Manage athlete running
+      profile), and the training plan is recalculated from the next Monday (Calculate training plan).
+  - applies_to:
+      - CMD-01
+      - CMD-02
+      - CMD-03
+    text: >-
+      LT is always updated from races and test races, including the primary goal race: every recorded
+      result gives an LT proposal (CMD-02). LT is not revised from threshold activities. The proposal
+      is only set when the athlete approves it (CMD-03).
+  - applies_to:
+      - CMD-02
+      - AGG-02
+    text: >-
+      Proposed LT pace is rounded to whole seconds per km and proposed LT HR to whole beats.
+scenarios:
+  - title: The athlete records a 5 km test
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given a 5 km test race was planned on Saturday 23 January 2027
+      When the athlete performs CMD-01 "Record race result" with 5 km in 21:15
+      Then EVT-01 "Race result recorded" is recorded
+  - title: LT pace is estimated from the result
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given EVT-01 "Race result recorded" has been recorded with 5 km in 21:15
+      When SVC-01 "LT estimator" reacts
+      Then CMD-02 "Estimate LT" is performed
+      And EVT-02 "LT proposed" is recorded with LT pace 4:31 and no LT HR
+  - title: The athlete approves the new LT
+    applies_to:
+      - CMD-03
+    gherkin: |-
+      Given EVT-02 "LT proposed" has been recorded with LT pace 4:31
+      When the athlete performs CMD-03 "Approve LT"
+      Then LT Pace is 4:31
+      And EVT-03 "LT approved" is recorded
+  - title: The athlete rejects the new LT
+    applies_to:
+      - CMD-04
+    gherkin: |-
+      Given EVT-02 "LT proposed" has been recorded with LT pace 4:31 and the current LT pace is 4:29
+      When the athlete performs CMD-04 "Reject LT"
+      Then LT Pace is still 4:29
+      And EVT-04 "LT rejected" is recorded
+open_questions:
+  - topic: LT HR from a race
+    status: resolved
+    applies_to:
+      - CMD-02
+    question: >-
+      The proposed LT HR uses rules of thumb (10 km average HR ≈ LT HR, half marathon average HR ≈ 96
+      % of LT HR). Should LT HR instead only be revised from threshold activities?
+    resolution: >-
+      Version 4: no. LT is always updated from races and test races, and the athlete must approve it.
+      Threshold activities are not used.
+  - topic: Result from Garmin
+    status: resolved
+    applies_to:
+      - VIEW-01
+    question: >-
+      The result is entered by hand. When completion comes from Garmin (Feature-004), should the race
+      result also come from Garmin?
+    resolution: >-
+      Version 4: yes, in the long run. Result and average HR come from Garmin as an External System once
+      there is a backend with a Garmin integration, like completion and "Send to Garmin" in Feature-004.
+      Until then they are entered by hand.
+  - topic: Decisions for the first app
+    question: What does the first version of the app need that the model did not say?
+    status: resolved
+    applies_to:
+      - CMD-02
+    resolution: 'Version 7: rounding of the proposed LT pace and LT HR (B12).'
