@@ -15,13 +15,15 @@ data class Athlete(val username: String, val name: String, val gender: String, v
 }
 
 /**
- * The athletes. Create user is disabled (Feature-001), so there is only the predefined athlete that belongs to
- * static login.
+ * The athletes: the predefined athlete that belongs to the static login, and the athletes created with Create user
+ * (Feature-001 EVT-01 "Athlete created").
  */
 @Component
-class Athletes {
+class Athletes(private val users: Users) {
 
-    fun find(username: String): Athlete? = PREDEFINED.takeIf { it.username == username }
+    fun find(username: String): Athlete? =
+        PREDEFINED.takeIf { it.username == username }
+            ?: users.athlete(username)?.let { Athlete(it.username, it.name, it.gender, it.birthdate) }
 
     companion object {
         /** Feature-001: "the athlete Toke Boisen, Male, born 23 March 1978". */

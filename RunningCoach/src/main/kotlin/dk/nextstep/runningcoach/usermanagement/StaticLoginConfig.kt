@@ -14,7 +14,7 @@ import org.springframework.security.core.userdetails.User
 import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
-import org.springframework.security.provisioning.InMemoryUserDetailsManager
+import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
@@ -25,9 +25,10 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.web.filter.OncePerRequestFilter
 
 /**
- * Static login from Feature-001 "Create new athlete" (bounded context User Management): Create user
- * (VIEW-01, CMD-02) is disabled, and the app has one predefined user. The password is not in the repo,
- * only as a BCrypt hash in the environment variable RUNNINGCOACH_LOGIN_PASSWORD_HASH.
+ * Login from Feature-001 "Create new athlete" (bounded context User Management): the predefined user with the static
+ * login, whose password is not in the repo, only as a BCrypt hash in the environment variable
+ * RUNNINGCOACH_LOGIN_PASSWORD_HASH, and the users created with Create user (VIEW-01 "New user", CMD-02), whose password
+ * hash is in EVT-02 "User created".
  *
  * The athlete logs in on the login page (/login) and stays logged in with a cookie (Feature-001, B3):
  * the remember-me cookie is signed with the key in RUNNINGCOACH_REMEMBER_ME_KEY and the password's hash, so it
@@ -42,12 +43,21 @@ class StaticLoginConfig(
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
+    /** The predefined user from the environment, otherwise a created user from the event store (EVT-02). */
     @Bean
-    fun userDetailsService(): UserDetailsService {
+    fun userDetailsService(users: Users): UserDetailsService {
         require(BCRYPT_HASH.matches(passwordHash)) {
             "RUNNINGCOACH_LOGIN_PASSWORD_HASH must be a BCrypt hash (\$2a\$, \$2b\$ or \$2y\$)"
         }
-        return InMemoryUserDetailsManager(User.withUsername(USERNAME).password(passwordHash).build())
+        val predefined = User.withUsername(USERNAME).password(passwordHash).build()
+        return UserDetailsService { username ->
+            if (username == USERNAME) {
+                User.withUserDetails(predefined).build()
+            } else {
+                val user = users.user(username) ?: throw UsernameNotFoundException("No user")
+                User.withUsername(user.username).password(user.passwordHash).build()
+            }
+        }
     }
 
     /**
@@ -64,6 +74,7 @@ class StaticLoginConfig(
         http {
             authorizeHttpRequests {
                 authorize("/login", permitAll)
+                authorize("/new-user", permitAll)
                 authorize("/app.css", permitAll)
                 authorize("/favicon.svg", permitAll)
                 authorize("/manifest.webmanifest", permitAll)

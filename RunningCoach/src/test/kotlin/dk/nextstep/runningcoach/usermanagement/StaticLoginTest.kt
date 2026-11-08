@@ -19,8 +19,8 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 /**
- * Feature-001, the rules about static login: one predefined user, Create user is disabled, and the athlete
- * stays logged in with a cookie (B3). The password only exists as a hash outside the code.
+ * Feature-001, the rules about login: the predefined user with the static login, whose password only exists as a hash
+ * outside the code, and the athlete stays logged in with a cookie (B3). Create user is tested in CreateUserTest.
  */
 class StaticLoginTest : IntegrationTest() {
 
@@ -43,7 +43,7 @@ class StaticLoginTest : IntegrationTest() {
     }
 
     @Test
-    fun `The login page is in English and has no Create user`() {
+    fun `The login page is in English and links to Create user`() {
         mockMvc.get("/login").andExpect {
             status { isOk() }
             content { contentType("text/html;charset=UTF-8") }
@@ -51,7 +51,7 @@ class StaticLoginTest : IntegrationTest() {
             content { string(containsString("Username")) }
             content { string(containsString("Password")) }
             content { string(containsString("name=\"_csrf\"")) }
-            content { string(not(containsString("Create"))) }
+            content { string(containsString("href=\"/new-user\"")) }
             content { string(not(containsString("Wrong username or password."))) }
         }
     }

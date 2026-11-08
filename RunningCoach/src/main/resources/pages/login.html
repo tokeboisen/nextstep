@@ -20,7 +20,7 @@
   <h1>Log in</h1>
 </div></header>
 <div class="wrap">
-  {{error}}
+  {{error}}{{created}}
   <form class="card" method="post" action="/login" style="margin-top:1rem">
     <label class="field">Username
       <input name="username" type="email" autocomplete="username" required autofocus>
@@ -31,6 +31,7 @@
     <input type="hidden" name="{{csrfParameter}}" value="{{csrfToken}}">
     <button class="donebtn" type="submit">Log in</button>
   </form>
+  <p class="muted" style="margin-top:1rem">No user yet? <a href="/new-user">Create user</a></p>
 </div>
 </main>
 </body>

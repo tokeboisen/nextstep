@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 25
+version: 26
 status: draft
 created: '2026-10-26'
 use_case:
@@ -18,7 +18,10 @@ elements:
     stack: 1
     actors: [User]
     description: The user enters user information
-    behavior: Default view if no athlete exists.
+    behavior: >-
+      Opened from the login page with "Create user". Shows why EVT-03 "Create user failed" happened and
+      keeps what the user entered, except the password. After EVT-01 "Athlete created" the user is taken
+      to the login page with the message that the user has been created.
   - id: CMD-01
     type: command
     name: Create athlete
@@ -32,7 +35,6 @@ elements:
     stack: 1
     fields:
       - name: Username
-      - name: Password
       - name: Name
       - name: Gender
       - name: Birthdate
@@ -47,6 +49,12 @@ elements:
     col: 2
     stack: 1
     description: A user is created
+    fields:
+      - name: Username
+      - name: Password
+      - name: Name
+      - name: Gender
+      - name: Birthdate
     story: >-
       As a user I want to create a user, so that an athlete is created for me and I can get a running
       profile and a training plan.
@@ -61,7 +69,7 @@ elements:
       - name: Password
       - name: Name
       - name: Gender
-      - name: Age
+      - name: Birthdate
   - id: EVT-02
     type: event
     name: User created
@@ -81,6 +89,7 @@ elements:
     description: |-
       - If username is not unique
       - If password is invalid
+      - If name, gender or birthdate is invalid
 flows:
   - from: CMD-01
     to: AGG-01
@@ -114,15 +123,23 @@ rules:
       - CMD-02
       - AGG-01
     text: >-
-      Create user is disabled for now, so VIEW-01 "New user" and CMD-02 "Create user" are not available.
-      Until it is enabled, the app has one predefined user with a static login: the username toke@loenbro.dk
-      and the athlete Toke Boisen, Male, born 23 March 1978. The password is kept outside the model.
+      Anyone who can open the app can create a user with VIEW-01 "New user". The predefined user with
+      the static login stays: the username toke@loenbro.dk and the athlete Toke Boisen, Male, born 23
+      March 1978; its password is kept outside the model.
   - applies_to:
       - CMD-02
       - AGG-02
     text: >-
-      The athlete stays logged in with a cookie. The password exists only as a hash outside the model
-      and the code.
+      The athlete stays logged in with a cookie. A password is only ever stored as a hash: the predefined
+      user's outside the model and the code, a created user's in EVT-02 "User created".
+  - applies_to:
+      - CMD-02
+      - EVT-03
+    text: >-
+      The username is an email address and is unique, regardless of upper and lower case; the predefined
+      username is taken. The password is 12 to 128 characters. Name is required, gender is Male, Female
+      or Other, and birthdate is a date before today. Otherwise EVT-03 "Create user failed" is the answer
+      with the reasons, and nothing is created.
   - applies_to:
       - AGG-01
     text: >-
@@ -130,6 +147,22 @@ rules:
       of 25 km (Athlete.md and Athlete-zones.md). No training plan is imported; the Training plan engine
       (Feature-003) builds the first training plan.
 scenarios:
+  - title: Create user fails when the username is taken
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given a user with the username "runner@example.com" exists
+      When the user performs CMD-02 "Create user" with Username "Runner@example.com"
+      Then EVT-03 "Create user failed" is the answer with the reason that the username is taken
+      And no user is created
+  - title: Create user fails when the password is too short
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given no user with the username "new@example.com" exists
+      When the user performs CMD-02 "Create user" with a password of 11 characters
+      Then EVT-03 "Create user failed" is the answer with the reason that the password must be 12 to 128 characters
+      And no user is created
   - title: A user is created
     applies_to:
       - CMD-02
@@ -215,3 +248,19 @@ open_questions:
       Version 24: login with a cookie and the password only as a hash outside the code (B3); the predefined
       athlete's start values (B5). Version 25: the imported training plan 5k-2026 has been removed; the
       Training plan engine (Feature-003) builds the first training plan.
+  - topic: Creating users
+    question: >-
+      Version 26: Create user is enabled. How are users stored, what is a valid user, and what happens
+      with EVT-03 "Create user failed"?
+    status: resolved
+    applies_to:
+      - CMD-02
+      - AGG-02
+      - EVT-03
+      - SVC-01
+    resolution: >-
+      EVT-02 "User created" is stored in the user's own stream with the password as a BCrypt hash, and
+      EVT-01 "Athlete created" in the athlete's stream; both are keyed by the username in lower case. The
+      username is an email address; the password is 12 to 128 characters (B16). EVT-03 changes no state,
+      so it is not stored: it is the answer CMD-02 gives VIEW-01. SVC-01 performs CMD-01 right after
+      EVT-02 in the same request. A new athlete has no running profile; it is set in Feature-002.

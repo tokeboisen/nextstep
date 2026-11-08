@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.util.HtmlUtils
 
 /**
- * The login page for static login (Feature-001). It has only username and password: Create user (VIEW-01
- * "New user", CMD-02) is disabled. The texts are in English (Feature-004, B4).
+ * The login page (Feature-001): username and password, and a link to VIEW-01 "New user" (Create user). After a user has
+ * been created (EVT-01 "Athlete created"), it says so. The texts are in English (Feature-004, B4).
  */
 @Controller
 class LoginPageController {
@@ -25,8 +25,11 @@ class LoginPageController {
             .replace("{{csrfToken}}", HtmlUtils.htmlEscape(csrfToken.token))
             // /login?error: login failed (failureUrl in StaticLoginConfig).
             .replace("{{error}}", if (request.parameterMap.containsKey("error")) ERROR else "")
+            // /login?created: VIEW-01 "New user" has created the user.
+            .replace("{{created}}", if (request.parameterMap.containsKey("created")) CREATED else "")
 
     private companion object {
         const val ERROR = """<div class="notice" role="alert"><h3>Wrong username or password.</h3></div>"""
+        const val CREATED = """<div class="notice ok" role="status"><h3>Your user has been created. Log in.</h3></div>"""
     }
 }
