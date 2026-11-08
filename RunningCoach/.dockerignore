@@ -1,0 +1,8 @@
+# Only the sources and the Gradle wrapper go into the image; build output, caches and local files stay out.
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.env
+README.md

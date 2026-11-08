@@ -16,5 +16,25 @@ services:
       timeout: 5s
       retries: 10
 
+  # The app itself, only with the profile "app": docker compose --profile app up -d --build. Without the profile, compose
+  # starts only Postgres, for running the app with ./gradlew bootRun. The three secrets come from the environment and are
+  # never written in the repository.
+  app:
+    profiles: ["app"]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/runningcoach
+      # The athlete's time zone, so "today" on the server is the athlete's date.
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Copenhagen
+      RUNNINGCOACH_LOGIN_PASSWORD_HASH: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH:?Set RUNNINGCOACH_LOGIN_PASSWORD_HASH (see README.md)}
+      RUNNINGCOACH_REMEMBER_ME_KEY: ${RUNNINGCOACH_REMEMBER_ME_KEY:?Set RUNNINGCOACH_REMEMBER_ME_KEY (see README.md)}
+      RUNNINGCOACH_GARMIN_ENCRYPTION_KEY: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY:?Set RUNNINGCOACH_GARMIN_ENCRYPTION_KEY (see README.md)}
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
 volumes:
   postgres-data:

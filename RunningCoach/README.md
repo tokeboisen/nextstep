@@ -100,6 +100,18 @@ In Git Bash: `./gradlew bootRun`. Another port: `.\gradlew.bat bootRun --args='-
 
 No training plan is imported. Set a primary goal (Goals) and available days (Profile), and the engine builds the plan.
 
+## Run in Docker
+
+The app can also run as a container next to Postgres. The `Dockerfile` builds the jar with the Gradle wrapper (without the tests) and runs it on a Java 21 JRE as a non-root user. In `docker-compose.yml` the service `app` has the profile `app`, so `docker compose up -d` still starts only Postgres for `bootRun`.
+
+Set the three environment variables (see above) in the shell, then build and start:
+
+```bash
+docker compose --profile app up -d --build
+```
+
+The app answers on http://localhost:8080 and uses the same database as `bootRun` (the volume `postgres-data`). The server runs in the time zone Europe/Copenhagen. Follow the log with `docker compose --profile app logs -f app`, and stop it with `docker compose --profile app stop app`. Do not run `bootRun` on port 8080 at the same time.
+
 ## Log in
 
 Open http://localhost:8080. Without login you are sent to the login page (`/login`). Log in as `toke@loenbro.dk` with the password. The athlete stays logged in for a year with the cookie `remember-me` (HttpOnly), also after restarting the browser and the app.
