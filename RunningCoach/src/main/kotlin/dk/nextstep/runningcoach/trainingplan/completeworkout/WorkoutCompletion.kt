@@ -2,6 +2,7 @@ package dk.nextstep.runningcoach.trainingplan.completeworkout
 
 import dk.nextstep.runningcoach.eventstore.RecordedEvent
 import dk.nextstep.runningcoach.garminconnect.GarminActivity
+import dk.nextstep.runningcoach.trainingplan.coachfeedback.CoachFeedbackWritten
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepKind
 import java.math.BigDecimal
 import java.time.LocalDateTime
@@ -28,22 +29,25 @@ data class WorkoutCompletionUndone(val trainingPlan: String, val workout: String
 }
 
 /**
- * EVT-05 "Workout completed manually": AGG-04 "Completed activity" with Duration (seconds) and Distance (km),
- * which the athlete has entered after CMD-01.
+ * EVT-05 "Workout completed manually": AGG-04 "Completed activity" with Duration (seconds) and Distance (km), and the
+ * optional Effort (RPE 1–10) and Feel (0, 25, 50, 75 or 100 as in Garmin: Very weak to Very strong), which the athlete has
+ * entered after CMD-01.
  */
 data class WorkoutCompletedManually(
     val trainingPlan: String,
     val workout: String,
     val duration: Long,
     val distance: BigDecimal,
+    val effort: Int? = null,
+    val feel: Int? = null,
 ) {
     companion object {
         const val TYPE = "WorkoutCompletedManually"
     }
 }
 
-/** AGG-04 "Completed activity": Duration in seconds and Distance in km. */
-data class CompletedActivity(val duration: Long, val distance: BigDecimal)
+/** AGG-04 "Completed activity": Duration in seconds, Distance in km, Effort (RPE 1–10) and Feel (0–100 in steps of 25). */
+data class CompletedActivity(val duration: Long, val distance: BigDecimal, val effort: Int? = null, val feel: Int? = null)
 
 /**
  * EVT-04 "Workout completed with Garmin activity": the workout is completed with the Garmin activity the athlete chose
@@ -152,6 +156,8 @@ data class WorkoutCompletion(
     val completedActivity: CompletedActivity?,
     /** AGG-03 from Garmin Connect (EVT-04). */
     val garminActivity: GarminCompletedActivity? = null,
+    /** Feature-012: the latest coach feedback on the Completed activity since it was completed; all feedback stays in the stream. */
+    val coachFeedback: CoachFeedbackWritten? = null,
 ) {
     companion object {
         const val STREAM_PREFIX = "workout:"
@@ -161,16 +167,17 @@ data class WorkoutCompletion(
         fun from(workout: String, events: List<RecordedEvent>, jsonMapper: JsonMapper): WorkoutCompletion =
             events.fold(WorkoutCompletion(workout, 0L, completed = false, completedActivity = null)) { state, event ->
                 when (event.type) {
-                    WorkoutCompleted.TYPE -> state.copy(completed = true, completedActivity = null, garminActivity = null)
+                    WorkoutCompleted.TYPE -> state.copy(completed = true, completedActivity = null, garminActivity = null, coachFeedback = null)
                     WorkoutCompletedWithGarminActivity.TYPE -> {
                         val data = jsonMapper.readValue(event.data, WorkoutCompletedWithGarminActivity::class.java)
-                        state.copy(completed = true, completedActivity = null, garminActivity = data.completedActivity)
+                        state.copy(completed = true, completedActivity = null, garminActivity = data.completedActivity, coachFeedback = null)
                     }
                     WorkoutCompletedManually.TYPE -> {
                         val data = jsonMapper.readValue(event.data, WorkoutCompletedManually::class.java)
-                        state.copy(completedActivity = CompletedActivity(data.duration, data.distance))
+                        state.copy(completedActivity = CompletedActivity(data.duration, data.distance, data.effort, data.feel))
                     }
-                    WorkoutCompletionUndone.TYPE -> state.copy(completed = false, completedActivity = null, garminActivity = null)
+                    WorkoutCompletionUndone.TYPE -> state.copy(completed = false, completedActivity = null, garminActivity = null, coachFeedback = null)
+                    CoachFeedbackWritten.TYPE -> state.copy(coachFeedback = jsonMapper.readValue(event.data, CoachFeedbackWritten::class.java))
                     else -> state
                 }.copy(version = event.version)
             }

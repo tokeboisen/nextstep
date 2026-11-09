@@ -8,6 +8,10 @@ spring:
     password: ${RUNNINGCOACH_DB_PASSWORD:runningcoach}
 
 server:
+  # In production the app runs behind Caddy (deploy/compose.prod.yml). Tomcat reads X-Forwarded-Proto and
+  # X-Forwarded-For from a proxy on a private network, so the app sees https: cookies get Secure and redirects go to
+  # https. Without a proxy (bootRun, the tests) nothing changes.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:

@@ -65,7 +65,8 @@ class PlanRulesTest {
         assertEquals(12, plan.weeks.size)
         val race = plan.workouts.maxBy { plan.dateOf(it.week, it.day) }
         assertEquals(WorkoutType.RACE to JANUARY_23_2027, race.type to plan.dateOf(race.week, race.day))
-        assertEquals(Sessions.FIVE_KM_TEST, race.title)
+        assertEquals("Goal race: 5 km", race.title)
+        assertEquals("Training-Race.md" to "5 km", race.definition to race.variant)
         // Each workout records its definition and variant (AGG-02).
         assertTrue(plan.workouts.all { it.definition != null && it.variant != null })
         // The rotation on the threshold/tempo day (Thursday) in block 1: pyramid, tempo, 20 × 400 and the deload pyramid.
@@ -166,6 +167,34 @@ class PlanRulesTest {
             if (tests.all { abs(ChronoUnit.DAYS.between(it.date, date)) >= 21 }) tests += TestRace(TEST_DISTANCES.random(random), date)
         }
         return tests
+    }
+
+    // R-70 and R-73: a distance in whole km is built for that distance, with the variant of its distance group (Training-Race.md).
+    @Test
+    fun `A goal of 12 km is a 12 km race with the variant 10 km and the recovery of the 10 km group - R-73`() {
+        val (plan, _) = build(PlanGoal(GoalDistance.DISTANCE_IN_KM, 12.0, JANUARY_23_2027))
+
+        val race = plan.workouts.maxBy { plan.dateOf(it.week, it.day) }
+        assertEquals("Goal race: 12 km", race.title)
+        assertEquals("Training-Race.md" to "10 km", race.definition to race.variant)
+        assertTrue(race.steps.any { it.duration == "12 km" })
+        assertEquals(PlanRules.Recovery(3, 5), PlanRules.recovery(GoalDistance.DISTANCE_IN_KM, 12.0))
+    }
+
+    // Training-Race.md: the marathon is a variant of its own with a short warm-up and no strides.
+    @Test
+    fun `A marathon goal ends with the marathon race from Training-Race - variant Marathon without strides`() {
+        val (plan, _) = build(PlanGoal(GoalDistance.MARATHON, 42.195, LocalDate.of(2027, 4, 18)), weeklyKm = 45)
+
+        val race = plan.workouts.maxBy { plan.dateOf(it.week, it.day) }
+        assertEquals(WorkoutType.RACE, race.type)
+        assertEquals("Training-Race.md" to "Marathon", race.definition to race.variant)
+        assertTrue(race.steps.none { it.repeat != null })
+        assertEquals(PlanRules.Recovery(7, 15), PlanRules.recovery(GoalDistance.MARATHON, null))
+        assertEquals(GoalDistance.MARATHON, GoalDistance.group(GoalDistance.DISTANCE_IN_KM, 35.0))
+        // 43–100 km is the Ultra group, with its own variant and recovery (Training-Race.md, Training-Recovery.md).
+        assertEquals(GoalDistance.ULTRA, GoalDistance.group(GoalDistance.DISTANCE_IN_KM, 100.0))
+        assertEquals(PlanRules.Recovery(10, 22), PlanRules.recovery(GoalDistance.DISTANCE_IN_KM, 100.0))
     }
 
     private fun build(

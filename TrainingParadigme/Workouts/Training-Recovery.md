@@ -39,15 +39,18 @@ Heart rate controls, not pace. Concrete values are in Athlete-zones.md. If the L
 *Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). "–" means that the engine does not choose the variant by itself. After a test race or goal race, Dosing below applies, regardless of the week role.
 
 ## Dosing
-After a test race and after the goal race, recovery depends on the distance:
+After a test race and after the goal race, recovery depends on the race's distance group (Training-Race.md):
 
-| Distance | Recovery days right after the race | First quality workout at the earliest |
+| Distance group | Recovery days right after the race | First quality workout at the earliest |
 |---|---|---|
-| One mile | 1 | Day 3 after the race |
+| Mile | 1 | Day 3 after the race |
 | 5 km | 2 | Day 4 after the race |
 | 10 km | 3 | Day 5 after the race |
 | Half marathon | 5 | Day 8 after the race |
-| Manual distance | As the nearest distance above, rounded up | As the nearest distance above, rounded up |
+| Marathon | 7 *(initial value)* | Day 15 after the race *(initial value)* |
+| Ultra | 10 *(initial value)* | Day 22 after the race *(initial value)* |
+
+A distance in km follows its distance group, e.g. 12 km as 10 km and 25 km as Half marathon.
 
 - Between the recovery days and the first quality workout there are easy runs
 - After the goal race, the plan ends with the recovery period

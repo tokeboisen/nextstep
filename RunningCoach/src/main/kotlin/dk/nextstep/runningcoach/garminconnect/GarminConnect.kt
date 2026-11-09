@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-// EXT-01 "Garmin Connect" in Feature-004 "Complete workout" and Feature-008 "Manage Garmin Connect Account": the Garmin
+// EXT-01 "Garmin Connect" in Feature-004 "Complete workout" and Feature-008 "Manage app settings": the Garmin
 // Connect Personal API, which can only read (the athlete's activities, the workouts performed in them, and the heart
 // rate zones).
 //

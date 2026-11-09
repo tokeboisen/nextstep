@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-006-manage-goals.drawio
 semantics: event-modeling-semantik.md
-version: 13
+version: 16
 status: draft
 created: 2026-10-28
 ```
@@ -139,6 +139,22 @@ Scenario: A plan shorter than 4 weeks is rejected
   When the athlete performs CMD-01 "Set primary goal" with 5 km on Saturday 21 November 2026
   Then CMD-01 is rejected because the plan is shorter than 4 weeks
   And no event is recorded
+
+Scenario: A distance in km must be whole km
+  Given the athlete has no primary goal
+  When the athlete performs CMD-01 "Set primary goal" with a distance in km of 7.5 on Saturday 23 January 2027
+  Then CMD-01 is rejected because the distance must be a whole number of km from 1 to 100
+  And no event is recorded
+
+Scenario: The athlete sets an ultra race as the primary goal
+  Given the athlete has no primary goal
+  When the athlete performs CMD-01 "Set primary goal" with a distance in km of 100 on Saturday 12 June 2027
+  Then EVT-02 "Primary goal set" is recorded with 100 km
+
+Scenario: The athlete sets a marathon as the primary goal
+  Given the athlete has no primary goal
+  When the athlete performs CMD-01 "Set primary goal" with Marathon on Sunday 18 April 2027
+  Then EVT-02 "Primary goal set" is recorded with Marathon
 ```
 
 ### US-02: Plan test races (CMD-02 → EVT-03)
@@ -213,7 +229,7 @@ Scenario: Plan start that makes the plan shorter than 4 weeks is rejected
 
 ### Rules
 
-- The athlete has at most one primary goal. Its distance is One mile, 5 km, 10 km, Half marathon or a distance in km entered by the athlete (Distance in km is then required and greater than 0). A new primary goal replaces the old one. (CMD-01, AGG-01)
+- The athlete has at most one primary goal. Its distance is One mile, 5 km, 10 km, Half marathon, Marathon or a distance in km entered by the athlete (Distance in km is then required and a whole number of km from 1 to 100, so ultra races are included). The plan is built for that distance; the definition of the race and its distance group are in TrainingParadigme/Workouts/Training-Race.md. A new primary goal replaces the old one. (CMD-01, AGG-01)
 - The plan starts the Monday after the goal is first set (Plan start), unless the athlete has set Plan start with CMD-05. A plan is at least 4 weeks: the date of the primary goal is at least 28 days after Plan start. Otherwise CMD-01 is rejected with the reason. (CMD-01, AGG-01)
 - Test races can only be planned when there is a primary goal. A test race is One mile, 5 km, 10 km or Half marathon, and its date is on or after Plan start. (CMD-02, AGG-02)
 - There are at least 28 days between two test races, and at least 28 days from the last test race to the primary goal. Otherwise CMD-02 is rejected with the reason. (CMD-02, AGG-02)
@@ -240,11 +256,11 @@ Scenario: Plan start that makes the plan shorter than 4 weeks is rejected
 |---|---|---|---|
 | VIEW-01 | Goals | (starting point) | CMD-01, CMD-02, CMD-03, CMD-05 |
 
-**VIEW-01:** The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon or a distance in km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half marathon) with a date, and chooses Plan start: a Monday from today on. Dates that break the rules are shown with the reason before the athlete saves. When the athlete saves, each command is performed if there are changes, and the athlete is told that the training plan is being calculated.
+**VIEW-01:** The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon, Marathon or a distance in whole km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half marathon) with a date, and chooses Plan start: a Monday from today on. Dates that break the rules are shown with the reason before the athlete saves. The button "Generate new plan" saves: each command is performed if there are changes, and the athlete is told that the training plan is being calculated.
 
 ## 10. Validation and open questions
 
-### Resolved in version 13
+### Resolved in version 16
 
 | # | Question | Resolution |
 |---|---|---|

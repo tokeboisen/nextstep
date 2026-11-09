@@ -38,6 +38,8 @@ class LtEstimationTest {
     fun `A primary goal with a distance in km gives LT pace only - CMD-02`() {
         assertEquals(LtEstimate(ltHr = null, ltPace = 275), LtEstimation.estimate(race(GoalDistance.DISTANCE_IN_KM, BigDecimal("7.5")), 1980, averageHr = 170))
         assertEquals(LtEstimate(ltHr = null, ltPace = 271), LtEstimation.estimate(race(GoalDistance.DISTANCE_IN_KM, BigDecimal(10)), 2640, averageHr = 172))
+        // Feature-007: a race longer than a marathon (the Ultra group) gives no LT proposal.
+        assertEquals(null, LtEstimation.estimate(race(GoalDistance.DISTANCE_IN_KM, BigDecimal(100)), 36000, averageHr = 140))
     }
 
     // Rule: "Proposed LT pace is rounded to whole seconds per km and proposed LT HR to whole beats."

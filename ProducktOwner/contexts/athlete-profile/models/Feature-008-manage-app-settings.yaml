@@ -1,15 +1,17 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 16
+version: 18
 status: draft
 created: '2026-10-31'
 use_case:
-  name: Manage Garmin Connect Account
+  name: Manage app settings
   bounded_context: Athlete Profile
   lifecycle: as-is
   purpose:
     derived: false
-    text: Manages Garmin Connect account
+    text: >-
+      For the athlete: connect the Garmin Connect account, so completed activities can be imported, and
+      choose whether coach feedback on completed workouts is written with AI.
 elements:
   - id: VIEW-01
     type: view
@@ -18,7 +20,9 @@ elements:
     stack: 2
     actors: [Athlete]
     description: Athlete settings for the solution
-    behavior: User enters the Garmin Connect API Key
+    behavior: >-
+      User enters the Garmin Connect API Key. User chooses coach feedback with or without AI and enters
+      the AI API key when AI is chosen.
   - id: CMD-01
     type: command
     name: Get userprofile/settings
@@ -96,6 +100,32 @@ elements:
     name: Garmin Connect account connected
     col: 12
     stack: 2
+  - id: CMD-04
+    type: command
+    name: Set coach feedback
+    col: 2
+    stack: 4
+    fields:
+      - name: AI feedback
+      - name: AI API key
+    story: >-
+      As an athlete I want to choose whether my coach feedback is written with AI, so that I decide if
+      it is worth the cost of an AI API key.
+  - id: AGG-04
+    type: aggregate
+    name: Athlete Settings
+    col: 3
+    stack: 4
+    fields:
+      - name: Coach feedback
+        attributes:
+          - name: AI feedback
+          - name: AI API key
+  - id: EVT-05
+    type: event
+    name: Coach feedback set
+    col: 4
+    stack: 4
 flows:
   - from: CMD-01
     to: EXT-01
@@ -121,6 +151,12 @@ flows:
     to: AGG-03
   - from: AGG-03
     to: EVT-04
+  - from: VIEW-01
+    to: CMD-04
+  - from: CMD-04
+    to: AGG-04
+  - from: AGG-04
+    to: EVT-05
 rules:
   - applies_to:
       - CMD-02
@@ -137,9 +173,37 @@ rules:
       rejects the key, e.g. because it has expired or been deleted, completing with a Garmin activity
       shows "Connect Garmin again" (Feature-004).
   - applies_to:
+      - CMD-04
+      - AGG-04
+    text: >-
+      Coach feedback is without AI until the athlete chooses AI. AI feedback requires an AI API key, which
+      is stored encrypted and is never shown again; to change it, the athlete enters a new one. When the
+      athlete chooses without AI, the key is kept, so AI can be chosen again without entering it.
+  - applies_to:
+      - CMD-04
+    text: >-
+      The key is not checked when it is set. If the AI service later rejects it, the coach feedback is
+      written from templates and says that the AI API key was rejected (Coach feedback on completed workout).
+  - applies_to:
       - VIEW-01
     text: Athlete Settings is opened from the tab "Profile". The UI is in English.
-scenarios: []
+scenarios:
+  - title: The athlete chooses coach feedback with AI
+    applies_to:
+      - CMD-04
+    gherkin: |-
+      Given coach feedback is without AI
+      When the athlete performs CMD-04 "Set coach feedback" with AI feedback on and an AI API key
+      Then EVT-05 "Coach feedback set" is recorded
+      And the key is stored encrypted and is not shown again
+  - title: AI feedback without a key is rejected
+    applies_to:
+      - CMD-04
+    gherkin: |-
+      Given no AI API key has been set
+      When the athlete performs CMD-04 "Set coach feedback" with AI feedback on and no AI API key
+      Then CMD-04 is rejected because AI feedback requires an AI API key
+      And no event is recorded
 open_questions:
   - topic: Decisions for the first app
     question: What does the first version of the app need that the model did not say?
@@ -152,3 +216,13 @@ open_questions:
     resolution: >-
       Version 16: the key is checked with Garmin before it is used and is stored encrypted (B13); the
       expiry date is entered by the athlete (B14); opened from "Profile" with an English UI (B4).
+  - topic: The name of the use case
+    question: >-
+      The use case also sets coach feedback, so "Manage Garmin Connect Account" no longer covers it. What
+      is it called?
+    status: resolved
+    applies_to:
+      - VIEW-01
+    resolution: >-
+      Version 18: "Manage app settings" – the athlete's technical settings for the app in Athlete Settings:
+      the Garmin Connect account and coach feedback with or without AI.

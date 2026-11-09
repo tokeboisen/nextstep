@@ -1,8 +1,8 @@
 package dk.nextstep.runningcoach.trainingplan.completeworkout
 
 import dk.nextstep.runningcoach.IntegrationTest
-import dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount.ManageGarminConnectAccountService
-import dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount.SetGarminConnectApiKey
+import dk.nextstep.runningcoach.athleteprofile.manageappsettings.ManageGarminConnectAccountService
+import dk.nextstep.runningcoach.athleteprofile.manageappsettings.SetGarminConnectApiKey
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
 import dk.nextstep.runningcoach.garminconnect.FakeGarminConnect
@@ -402,7 +402,7 @@ class CompleteWorkoutTest : IntegrationTest() {
                 event(WorkoutCompleted.TYPE, """{"trainingPlan":"${plan.id}","workout":"${workout.id}","week":2,"day":2}"""),
                 event(
                     WorkoutCompletedManually.TYPE,
-                    """{"trainingPlan":"${plan.id}","workout":"${workout.id}","duration":2730,"distance":7.25}""",
+                    """{"trainingPlan":"${plan.id}","workout":"${workout.id}","duration":2730,"distance":7.25,"effort":null,"feel":null}""",
                 ),
             ),
             recordedEvents(workout),

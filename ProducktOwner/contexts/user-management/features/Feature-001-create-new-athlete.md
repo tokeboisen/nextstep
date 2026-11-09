@@ -5,7 +5,7 @@ bounded_context: User Management
 product: Running Coach
 source: models/Feature-001-create-new-athlete.drawio
 semantics: event-modeling-semantik.md
-version: 26
+version: 27
 status: draft
 created: 2026-10-26
 ```
@@ -130,6 +130,7 @@ Scenario: A user is created
 
 ### Rules
 
+- VIEW-01 "New user" has the link "Privacy policy", which opens the privacy policy (Read privacy policy) before the user creates the user. (VIEW-01)
 - Age is not stored. It is always calculated from Birthdate, and it is used for the default LT HR in Feature-002 (CMD-01) and when dosing training. (AGG-01)
 - SVC-01 creates the athlete as soon as the user has been created and relates the User to the new Athlete. (SVC-01)
 - Anyone who can open the app can create a user with VIEW-01 "New user". The predefined user with the static login stays: the username toke@loenbro.dk and the athlete Toke Boisen, Male, born 23 March 1978; its password is kept outside the model. (VIEW-01, CMD-02, AGG-01)
@@ -161,7 +162,7 @@ Scenario: The athlete is created for the new user
 
 ## 10. Validation and open questions
 
-### Resolved in version 26
+### Resolved in version 27
 
 | # | Question | Resolution |
 |---|---|---|

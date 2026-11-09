@@ -5,7 +5,7 @@ bounded_context: Training Plan
 product: Running Coach
 source: models/Feature-004-complete-workout.drawio
 semantics: event-modeling-semantik.md
-version: 24
+version: 26
 status: draft
 created: 2026-10-28
 ```
@@ -138,12 +138,23 @@ For the athlete: see the training plan – today, a week or a single workout wit
 | Week |
 | Day |
 
+### CMD-04 Set completed activity details (VIEW-05 → AGG-04)
+
+| Field |
+|---|
+| Duration |
+| Distance |
+| Effort |
+| Feel |
+
 ### AGG-04 Completed activity (CMD-04 → EVT-05)
 
 | Field |
 |---|
 | Duration |
 | Distance |
+| Effort |
+| Feel |
 
 ## 6. User stories
 
@@ -210,6 +221,13 @@ Scenario: Undo makes the Garmin activity available again
 
 ### US-04: Set completed activity details (CMD-04 → EVT-05)
 
+```gherkin
+Scenario: The athlete enters Effort and Feel
+  Given EVT-02 "Workout completed" has been recorded for a Tempo workout without a Garmin activity
+  When the athlete performs CMD-04 "Set completed activity details" with Duration 40 minutes, Distance 8.2 km, Effort 7 and Feel "Normal"
+  Then EVT-05 "Workout completed manually" is recorded with Effort 7 and Feel "Normal"
+```
+
 ## 7. Automation
 
 | Application Service | Triggered by | Performs | Results in |
@@ -234,8 +252,9 @@ Scenario: Undo makes the Garmin activity available again
 - A Garmin activity that has already been chosen is not shown in the list and cannot be chosen; its Garmin activity ID marks it as chosen. A Garmin activity completes at most one workout. (CMD-03, AGG-03)
 - Choosing a Garmin activity fetches it from Garmin Connect (EXT-01) and records it as a Completed activity for the workout, which is then completed. NextStep does not match Garmin activities to workouts by itself; the athlete chooses. (CMD-03, EXT-01, AGG-03)
 - The athlete can still complete a workout without a Garmin activity (CMD-01), e.g. when the watch was not used. VIEW-05 then lets the athlete enter Duration and Distance, and CMD-04 records them as a Completed activity (EVT-05). (AGG-04, CMD-01, CMD-04)
+- With Duration and Distance the athlete can enter Effort and Feel, as in Garmin. Both are optional. Effort is the rating of perceived exertion (RPE) from 1 to 10. Feel is Very weak, Weak, Normal, Strong or Very strong. A Completed activity from Garmin (AGG-03) always uses Garmin's Effort and Feel. (CMD-04, AGG-04)
 - Undoing a completion also removes its Completed activity, so the Garmin activity can be chosen again. (CMD-02, AGG-03)
-- The UI is in English. The bottom menu has the tabs "Today", "Plan", "Profile" and "Goals"; Garmin Connect is connected from "Profile" (Feature-008). (VIEW-01, VIEW-03)
+- The UI is in English. The bottom menu has the tabs "Today", "Plan", "Profile", "Goals" and "Statistics" (Feature-011); Garmin Connect is connected from "Profile" (Feature-008). (VIEW-01, VIEW-03)
 - The fields of AGG-03 are read from the Garmin activity's summary and its intervals in the Personal API. Effort and Feel are the athlete's own rating in Garmin, and Compliance is Garmin's rating of how well the workout was followed. Fields that Garmin does not provide are left empty. (EXT-01, AGG-03)
 - If Garmin Connect is not connected, or Garmin rejects the key, the Garmin list shows "Connect Garmin again", and the athlete can still complete the workout by hand (CMD-01). (CMD-03, EXT-01)
 - The solution covers running only for now. Workouts have no strength training. (VIEW-01)
@@ -324,10 +343,10 @@ Scenario: There is no week after the last week
   Then the button "›" is disabled
 
 Scenario: A race week
-  Given week 12 has a 5 km test with the target time "~21:15" and no total time
+  Given week 12 has the 5 km goal race with the target time "~21:15" and no total time
   When the athlete opens VIEW-01 "Training plan" with the filter Week for week 12
   Then the heading "Week 12 – race" is shown
-  And the running time does not include the 5 km test
+  And the running time does not include the 5 km goal race
 
 Scenario: A deload week
   Given week 4 is a deload week
@@ -338,7 +357,7 @@ Scenario: A deload week
 
 ## 10. Validation and open questions
 
-### Resolved in version 24
+### Resolved in version 26
 
 | # | Question | Resolution |
 |---|---|---|

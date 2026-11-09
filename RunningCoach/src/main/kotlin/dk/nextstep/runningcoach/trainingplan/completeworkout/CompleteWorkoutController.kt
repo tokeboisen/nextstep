@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-/** Body for CMD-04: Duration in seconds and Distance in km (AGG-04 "Completed activity"). */
-data class CompletedActivityDetails(val duration: Long? = null, val distance: BigDecimal? = null)
+/** Body for CMD-04: Duration in seconds, Distance in km, and the optional Effort (RPE 1–10) and Feel (AGG-04 "Completed activity"). */
+data class CompletedActivityDetails(val duration: Long? = null, val distance: BigDecimal? = null, val effort: Int? = null, val feel: Int? = null)
 
 /** Body for CMD-03: the Garmin activity the athlete has chosen in the Garmin list. */
 data class CompleteWithGarminActivity(val garminActivityId: Long? = null)
@@ -77,7 +77,7 @@ class CompleteWorkoutController(
     ) {
         val duration = details.duration ?: throw InvalidCompletedActivityException("Duration is missing")
         val distance = details.distance ?: throw InvalidCompletedActivityException("Distance is missing")
-        service.setCompletedActivityDetails(trainingPlan, workout, CompletedActivity(duration, distance))
+        service.setCompletedActivityDetails(trainingPlan, workout, CompletedActivity(duration, distance, details.effort, details.feel))
     }
 }
 

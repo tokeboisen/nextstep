@@ -1,0 +1,361 @@
+dsl_version: "0.7"
+product: Running Coach
+version: 4
+status: draft
+created: '2026-11-09'
+use_case:
+  name: Coach feedback on completed workout
+  bounded_context: Training Plan
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      For the athlete: get feedback like an expert coach on each completed workout – whether it was run
+      as planned, what went well, what to adjust and what it means for the next workouts – so the athlete
+      learns to execute the training plan and sees early signs of fatigue.
+elements:
+  - id: EVT-01
+    type: event
+    name: Workout completed with Garmin activity
+    col: 1
+    stack: 1
+    stimulus:
+      bounded_context: Training Plan
+      use_case: Complete workout
+      event: EVT-04
+  - id: EVT-02
+    type: event
+    name: Workout completed manually
+    col: 1
+    stack: 2
+    stimulus:
+      bounded_context: Training Plan
+      use_case: Complete workout
+      event: EVT-05
+  - id: VIEW-01
+    type: view
+    name: Coach feedback
+    col: 1
+    stack: 3
+    actors: [Athlete]
+    description: >-
+      The coach feedback on a completed workout, shown on the workout below its Completed activity.
+    behavior: >-
+      Without feedback, e.g. after the athlete has changed the coach feedback settings, the athlete can
+      ask for feedback with the button "Get coach feedback".
+  - id: SVC-01
+    type: service
+    name: Coach
+    col: 2
+    stack: 1
+    description: >-
+      Assesses each completed workout against its plan, the athlete's zones and the training paradigm.
+  - id: CMD-01
+    type: command
+    name: Assess workout
+    col: 3
+    stack: 1
+    fields:
+      - name: Workout
+    story: >-
+      As an athlete I want to get coach feedback on a completed workout, so that I know how well I executed
+      it.
+  - id: AGG-01
+    type: aggregate
+    name: Completed activity
+    col: 4
+    stack: 1
+    description: >-
+      A run the athlete has completed for a workout, either chosen from Garmin or entered by hand.
+    fields:
+      - name: Workout
+      - name: Coach feedback
+        many: true
+        attributes:
+          - name: Verdict
+          - name: Findings
+          - name: Not assessed
+          - name: Data basis
+          - name: Feedback rules
+  - id: EVT-03
+    type: event
+    name: Workout assessed
+    col: 5
+    stack: 1
+  - id: SVC-02
+    type: service
+    name: Feedback writer
+    col: 6
+    stack: 1
+    description: >-
+      Writes the coach feedback from the assessment, with AI or from templates as the athlete has chosen.
+  - id: CMD-02
+    type: command
+    name: Write feedback with AI
+    col: 7
+    stack: 1
+  - id: CMD-03
+    type: command
+    name: Write feedback from templates
+    col: 7
+    stack: 2
+  - id: EXT-01
+    type: external_system
+    name: Claude
+    col: 8
+    stack: 1
+    description: >-
+      Anthropic's Claude API, called with the athlete's AI API key. It formulates the feedback from the
+      assessment.
+  - id: AGG-02
+    type: aggregate
+    name: Completed activity
+    col: 8
+    stack: 2
+    description: >-
+      A run the athlete has completed for a workout, either chosen from Garmin or entered by hand.
+    fields:
+      - name: Workout
+      - name: Coach feedback
+        many: true
+        attributes:
+          - name: Summary
+          - name: Went well
+          - name: Adjust
+          - name: Next workouts
+          - name: Feedback model
+          - name: Written at
+  - id: AGG-03
+    type: aggregate
+    name: Completed activity
+    col: 9
+    stack: 1
+    description: >-
+      A run the athlete has completed for a workout, either chosen from Garmin or entered by hand.
+    fields:
+      - name: Workout
+      - name: Coach feedback
+        many: true
+        attributes:
+          - name: Summary
+          - name: Went well
+          - name: Adjust
+          - name: Next workouts
+          - name: Feedback model
+          - name: AI model
+          - name: Written at
+  - id: EVT-05
+    type: event
+    name: Coach feedback written
+    col: 9
+    stack: 2
+  - id: EVT-04
+    type: event
+    name: Coach feedback written
+    col: 10
+    stack: 1
+  - id: VIEW-02
+    type: view
+    name: Coach feedback
+    col: 11
+    stack: 1
+    actors: [Athlete]
+    description: >-
+      The coach feedback on a completed workout, shown on the workout below its Completed activity.
+    behavior: >-
+      Shows the verdict as a heading, then "Went well", "Adjust" and "Next workouts", and at the bottom the
+      data basis and the feedback model: with AI (and the AI model) or from templates.
+flows:
+  - from: EVT-01
+    to: SVC-01
+  - from: EVT-02
+    to: SVC-01
+  - from: SVC-01
+    to: CMD-01
+  - from: VIEW-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-03
+  - from: EVT-03
+    to: SVC-02
+  - from: SVC-02
+    to: CMD-02
+  - from: SVC-02
+    to: CMD-03
+  - from: CMD-02
+    to: EXT-01
+  - from: EXT-01
+    to: AGG-03
+  - from: AGG-03
+    to: EVT-04
+  - from: CMD-03
+    to: AGG-02
+  - from: AGG-02
+    to: EVT-05
+  - from: EVT-04
+    to: VIEW-02
+  - from: EVT-05
+    to: VIEW-02
+rules:
+  - applies_to:
+      - SVC-01
+      - CMD-01
+    text: >-
+      SVC-01 assesses a workout automatically when it is completed with a Garmin activity (EVT-01) or when
+      the athlete has entered the details of a manual completion (EVT-02). The athlete can also ask for
+      feedback on a completed workout in VIEW-01. Only completed workouts are assessed; after "Workout
+      completion undone" (Complete workout) the feedback is not shown, and a new completion gets new feedback.
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      The assessment uses only the data that Complete workout has imported or the athlete has entered. Data
+      basis is "Garmin summary" (the Completed activity from the Garmin Personal API: the activity's summary
+      and its intervals summed per kind) or "Entered by the athlete" (Duration, Distance, Effort and Feel).
+      What cannot be assessed from the data is listed in Not assessed, e.g. "HR" for a manual completion or
+      "each repetition" for intervals, and the feedback says so.
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      CMD-01 assesses the workout by TrainingParadigme/Feedback-rules.md: the verdict (As planned, Too hard,
+      Too easy or Incomplete, F-10 – F-13), the criteria per workout type (F-20 – F-47) and for every
+      workout (F-50 – F-56), with the parameters FP-01 – FP-24. The rules there take precedence over any
+      example in this model.
+  - applies_to:
+      - SVC-02
+      - CMD-02
+      - CMD-03
+    text: >-
+      SVC-02 writes with AI (CMD-02) when the athlete has chosen AI feedback in Athlete Settings, otherwise
+      from templates (CMD-03). Both write from the same assessment, so the verdict and the findings are the
+      same; only the wording differs. The feedback has a summary with the verdict, one or two things that
+      went well, one or two things to adjust, what it means for the next workouts, and the data basis
+      (Feedback-rules.md, F-60 – F-65).
+  - applies_to:
+      - CMD-02
+      - EXT-01
+    text: >-
+      CMD-02 sends EXT-01 the assessment, the planned workout and the athlete's zones, never the athlete's
+      name, email or other personal data. If EXT-01 does not answer or rejects the AI API key, the feedback
+      is written from templates, and the feedback model says why, e.g. "Templates – the AI API key was rejected".
+  - applies_to:
+      - AGG-01
+      - AGG-02
+      - AGG-03
+    text: >-
+      All coach feedback is kept on the Completed activity as the entity Coach feedback (many), in the
+      same stream as the completion (Complete workout); a new assessment or a new feedback never replaces
+      an earlier one. Each Coach feedback has metadata: Feedback model ("Templates" or "AI", and the reason
+      when AI was chosen but not used), AI model (the AI model's ID, only with AI), Feedback rules (the
+      version of Feedback-rules.md), Data basis and Written at. VIEW-02 shows the latest. When the completion
+      is undone, the Completed activity and its feedback are no longer shown.
+  - applies_to:
+      - VIEW-01
+      - VIEW-02
+    text: The feedback is shown on the workout in the tab "Plan" and "Today". The UI is in English.
+scenarios:
+  - title: Feedback on a threshold workout run as planned
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given the workout is the threshold pyramid with 5 active intervals at LT pace 4:30 and LT HR 165
+      And EVT-01 "Workout completed with Garmin activity" has been recorded with 5 active intervals, average pace 4:31, average HR 162 and max HR 168
+      When SVC-01 "Coach" reacts
+      Then CMD-01 "Assess workout" is performed
+      And EVT-03 "Workout assessed" is recorded with the verdict "As planned"
+  - title: A threshold workout run too hard
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the workout is the threshold pyramid at LT pace 4:30 and LT HR 165
+      And EVT-01 "Workout completed with Garmin activity" has been recorded with average active pace 4:22 and max HR 176
+      When SVC-01 "Coach" reacts
+      Then EVT-03 "Workout assessed" is recorded with the verdict "Too hard"
+      And the findings say that the pace was 8 s/km faster than the target and max HR 11 bpm above LT HR
+  - title: An incomplete workout
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the workout has 5 active intervals
+      And EVT-01 "Workout completed with Garmin activity" has been recorded with 3 active intervals
+      When SVC-01 "Coach" reacts
+      Then EVT-03 "Workout assessed" is recorded with the verdict "Incomplete"
+  - title: Feedback from templates
+    applies_to:
+      - SVC-02
+    gherkin: |-
+      Given the athlete has chosen coach feedback without AI
+      And EVT-03 "Workout assessed" has been recorded
+      When SVC-02 "Feedback writer" reacts
+      Then CMD-03 "Write feedback from templates" is performed
+      And EVT-05 "Coach feedback written" is recorded with the feedback model "Templates"
+  - title: Feedback with AI
+    applies_to:
+      - SVC-02
+    gherkin: |-
+      Given the athlete has chosen coach feedback with AI and has an AI API key
+      And EVT-03 "Workout assessed" has been recorded
+      When SVC-02 "Feedback writer" reacts
+      Then CMD-02 "Write feedback with AI" is performed
+      And EVT-04 "Coach feedback written" is recorded with the feedback model "AI" and the AI model
+  - title: The AI API key is rejected
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given the athlete has chosen coach feedback with AI
+      When CMD-02 "Write feedback with AI" is performed and EXT-01 rejects the AI API key
+      Then the feedback is written from templates
+      And the feedback model is "Templates – the AI API key was rejected"
+  - title: Feedback on a manual completion
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given EVT-02 "Workout completed manually" has been recorded for an easy run with Duration 45 minutes, Distance 8.0 km and Effort 3
+      When SVC-01 "Coach" reacts
+      Then EVT-03 "Workout assessed" is recorded with the data basis "Entered by the athlete"
+      And Not assessed includes "HR"
+  - title: The athlete asks for feedback
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given a completed workout has no coach feedback
+      When the athlete performs CMD-01 "Assess workout" from VIEW-01 "Coach feedback"
+      Then EVT-03 "Workout assessed" is recorded
+open_questions:
+  - topic: Who writes the feedback
+    question: Is the feedback written by rules in the code or by AI?
+    status: resolved
+    applies_to:
+      - SVC-02
+      - CMD-02
+      - CMD-03
+    resolution: >-
+      Both, as the athlete chooses in Athlete Settings (Manage app settings). The rules always
+      assess the workout (CMD-01); AI only formulates the feedback from the assessment, so the two never
+      assess differently.
+  - topic: Data for the assessment
+    question: >-
+      Should the feedback assess each repetition from the activity file (FIT), or only the data the Garmin
+      Personal API import already has?
+    status: resolved
+    applies_to:
+      - CMD-01
+      - AGG-01
+    resolution: >-
+      Version 1 only uses the Garmin summary from Complete workout and the athlete's own entries. Assessing
+      each repetition, HR drift and HR recovery from the FIT file is a later version: Complete workout then
+      imports the file, and CMD-01 gets more criteria, while the writing (SVC-02) is unchanged.
+  - topic: Where the feedback is stored
+    question: Is the coach feedback an aggregate of its own or an entity on the Completed activity?
+    status: resolved
+    applies_to:
+      - AGG-01
+      - AGG-02
+      - AGG-03
+    resolution: >-
+      Version 3: an entity, Coach feedback (many), on the Completed activity (Complete workout), so all
+      feedback is stored on the activity with metadata about the feedback model used, and it follows the
+      completion when it is undone.

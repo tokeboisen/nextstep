@@ -59,11 +59,13 @@ object PlanRules {
     /** K-07: the long run is kept under 2 hours (Training-Paradigme.md, Long run). */
     const val MAX_LONG_RUN_MINUTES = 120
 
-    /** P-15: cap on the long run per distance in km (open decision 3; the proposed values). Null: no cap. */
-    fun longRunCapKm(distance: GoalDistance?): Int? = when (distance) {
+    /** P-15: cap on the long run per distance group in km (open decision 3; the proposed values). Null: no cap. */
+    fun longRunCapKm(distance: GoalDistance, km: Double?): Int? = when (GoalDistance.group(distance, km)) {
         GoalDistance.ONE_MILE, GoalDistance.FIVE_KM -> 14
         GoalDistance.TEN_KM -> 16
         GoalDistance.HALF_MARATHON -> 20
+        GoalDistance.MARATHON -> 32
+        GoalDistance.ULTRA -> 35
         else -> null
     }
 
@@ -71,24 +73,16 @@ object PlanRules {
     data class Recovery(val recoveryDays: Int, val firstQualityDay: Int)
 
     /**
-     * The table in Training-Recovery.md, Dosing. A manual distance counts as the nearest distance above, rounded up; "Run
-     * longer" is not a race and gives null.
+     * The table in Training-Recovery.md, Dosing, by the race's distance group (Training-Race.md); a distance in km follows
+     * its group. "Run longer" is not a race and gives null.
      */
-    fun recovery(distance: GoalDistance, km: Double?): Recovery? {
-        val nearest = when {
-            distance != GoalDistance.DISTANCE_IN_KM -> distance
-            km == null -> return null
-            km <= 1.7 -> GoalDistance.ONE_MILE
-            km <= 5.0 -> GoalDistance.FIVE_KM
-            km <= 10.0 -> GoalDistance.TEN_KM
-            else -> GoalDistance.HALF_MARATHON
-        }
-        return when (nearest) {
-            GoalDistance.ONE_MILE -> Recovery(1, 3)
-            GoalDistance.FIVE_KM -> Recovery(2, 4)
-            GoalDistance.TEN_KM -> Recovery(3, 5)
-            GoalDistance.HALF_MARATHON -> Recovery(5, 8)
-            else -> null
-        }
+    fun recovery(distance: GoalDistance, km: Double?): Recovery? = when (GoalDistance.group(distance, km)) {
+        GoalDistance.ONE_MILE -> Recovery(1, 3)
+        GoalDistance.FIVE_KM -> Recovery(2, 4)
+        GoalDistance.TEN_KM -> Recovery(3, 5)
+        GoalDistance.HALF_MARATHON -> Recovery(5, 8)
+        GoalDistance.MARATHON -> Recovery(7, 15)
+        GoalDistance.ULTRA -> Recovery(10, 22)
+        else -> null
     }
 }

@@ -1,0 +1,13 @@
+# Backs up the Running Coach database to the Storage Box (backup.sh). Started by runningcoach-backup.timer.
+# backup.env is optional and can set BACKUP_PING_URL, RESTIC_REPOSITORY and RESTIC_PASSWORD_FILE.
+[Unit]
+Description=Running Coach: back up the database
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+EnvironmentFile=-/opt/runningcoach/backup.env
+ExecStart=/usr/bin/bash /opt/runningcoach/backup.sh

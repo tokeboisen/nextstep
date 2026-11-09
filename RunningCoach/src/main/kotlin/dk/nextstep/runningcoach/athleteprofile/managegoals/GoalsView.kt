@@ -81,7 +81,7 @@ class GoalsViews(
             },
             ltPace = ltPace,
             predictedTimes = ltPace?.let { pace ->
-                GoalDistance.entries.filter { it.testRace }.associateWith { Vdot.predictedTime(pace, checkNotNull(it.km).toDouble()) }
+                GoalDistance.entries.filter { it.km != null }.associateWith { Vdot.predictedTime(pace, checkNotNull(it.km).toDouble()) }
             }.orEmpty(),
         )
     }

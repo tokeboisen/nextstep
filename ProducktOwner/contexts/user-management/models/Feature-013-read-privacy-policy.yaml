@@ -1,0 +1,82 @@
+dsl_version: "0.7"
+product: Running Coach
+version: 1
+status: draft
+created: '2026-11-09'
+use_case:
+  name: Read privacy policy
+  bounded_context: User Management
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      For the user and the athlete: read how Running Coach processes personal data – including heart rate
+      and LT values, which are likely health data under GDPR – before creating a user and at any time
+      after, so the athlete knows what is stored, why, with whom it is shared and which rights apply.
+elements:
+  - id: VIEW-01
+    type: view
+    name: Privacy policy
+    col: 1
+    stack: 1
+    actors: [User, Athlete]
+    description: >-
+      The privacy policy of Running Coach: the data controller, the personal data and health data that are
+      processed, the purposes and legal bases, recipients (Garmin Connect and, with AI feedback, Anthropic),
+      storage and deletion, cookies, security and the user's rights.
+    behavior: >-
+      Opened with the link "Privacy policy" on the page "New user" (Create new athlete) and at the bottom
+      of the tab "Profile". It can be read without logging in. The page only shows information.
+flows: []
+rules:
+  - applies_to:
+      - VIEW-01
+    text: >-
+      The privacy policy is the page /privacy. It is open to everyone, also before the user has an account,
+      and loads nothing from third parties. The UI is in English.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      Heart rate, LT HR, LT pace, max HR, the zones, race results with heart rate, Effort, Feel and the
+      completed activities are treated as health data (GDPR article 9). The policy names explicit consent
+      (article 9(2)(a)) as the legal basis for them and the contract (article 6(1)(b)) for the account.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      The policy is changed when the processing changes, e.g. a new recipient or new data, and states the
+      date of the latest change.
+scenarios:
+  - title: The user reads the privacy policy before creating a user
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given the user is on the page "New user" and is not logged in
+      When the user opens VIEW-01 "Privacy policy" with the link "Privacy policy"
+      Then the privacy policy is shown
+  - title: The athlete reads the privacy policy from Profile
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given the athlete is logged in and on the tab "Profile"
+      When the athlete opens VIEW-01 "Privacy policy" with the link at the bottom of the page
+      Then the privacy policy is shown
+open_questions:
+  - topic: Consent to health data
+    question: >-
+      The policy names explicit consent as the legal basis for health data, but Create user has no consent
+      step. Should the athlete give explicit consent (e.g. a checkbox) when creating a user?
+    status: open
+    applies_to:
+      - VIEW-01
+  - topic: Erasure in an append-only event store
+    question: >-
+      The athlete has the right to erasure, but the event store is append-only. How are the athlete's data
+      deleted (e.g. deleting the athlete's streams, or crypto-shredding with a key per athlete)?
+    status: open
+    applies_to:
+      - VIEW-01
+  - topic: The data controller
+    question: Who is the data controller, with name, address and email, as the policy must state?
+    status: open
+    applies_to:
+      - VIEW-01

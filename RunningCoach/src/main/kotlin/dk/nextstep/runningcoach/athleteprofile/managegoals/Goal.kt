@@ -18,20 +18,45 @@ enum class GoalDistance(val km: BigDecimal?, val label: String) {
     FIVE_KM(BigDecimal(5), "5 km"),
     TEN_KM(BigDecimal(10), "10 km"),
     HALF_MARATHON(BigDecimal("21.0975"), "Half marathon"),
+    MARATHON(BigDecimal("42.195"), "Marathon"),
 
     /** "A distance in km entered by the athlete" (CMD-01); the distance is in `distanceInKm`. */
     DISTANCE_IN_KM(null, "Distance in km"),
+
+    /** The distance group Ultra (Training-Race.md): a distance in km above the marathon. Not a distance the athlete chooses. */
+    ULTRA(null, "Ultra"),
 
     /** The default goal "Run longer" without a race distance, which SVC-01 sets when the primary goal is removed (CMD-04). */
     RUN_LONGER(null, "Run longer"),
     ;
 
     /** A test race is One mile, 5 km, 10 km or Half marathon (CMD-02). */
-    val testRace: Boolean get() = km != null
+    val testRace: Boolean get() = this in TEST_RACES
 
     companion object {
         /** The distances the athlete can choose for the primary goal with CMD-01. "Run longer" is only set by SVC-01. */
-        val PRIMARY_GOAL: List<GoalDistance> = listOf(ONE_MILE, FIVE_KM, TEN_KM, HALF_MARATHON, DISTANCE_IN_KM)
+        val PRIMARY_GOAL: List<GoalDistance> = listOf(ONE_MILE, FIVE_KM, TEN_KM, HALF_MARATHON, MARATHON, DISTANCE_IN_KM)
+
+        private val TEST_RACES = setOf(ONE_MILE, FIVE_KM, TEN_KM, HALF_MARATHON)
+
+        /** A distance in km is a whole number of km in this range, ultra races included (Feature-006, Training-Race.md). */
+        val DISTANCE_IN_KM_RANGE = 1..100
+
+        /**
+         * The distance group (Training-Race.md): a standard distance is its own group; a distance in km belongs to Mile
+         * (1–3 km), 5 km (4–7), 10 km (8–15), Half marathon (16–29), Marathon (30–42) or Ultra (43–100). Null for "Run longer".
+         */
+        fun group(distance: GoalDistance, km: Double?): GoalDistance? = when {
+            distance == RUN_LONGER -> null
+            distance != DISTANCE_IN_KM -> distance
+            km == null -> null
+            km < 4 -> ONE_MILE
+            km < 8 -> FIVE_KM
+            km < 16 -> TEN_KM
+            km < 30 -> HALF_MARATHON
+            km < 43 -> MARATHON
+            else -> ULTRA
+        }
     }
 }
 

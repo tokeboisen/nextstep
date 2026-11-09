@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy – Running Coach</title>
+<meta name="theme-color" content="#16232F">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- Feature-013: this page loads nothing from third parties (no Google Fonts), so it can be read before any consent. -->
+<link rel="stylesheet" href="/app.css">
+<style>
+  .policy h2{margin-top:1.6rem}
+  .policy h3{font-size:1rem;margin:1rem 0 .3rem}
+  .policy p,.policy li{max-width:68ch}
+  .policy table{margin:.4rem 0 1rem}
+  .policy td,.policy th{vertical-align:top;text-align:left}
+</style>
+</head>
+<body>
+<main class="view">
+<header class="hero"><div class="wrap">
+  <p class="kicker">Running Coach</p>
+  <h1>Privacy policy</h1>
+</div></header>
+<div class="wrap policy">
+  <p class="muted" style="margin-top:1rem">Last changed 9 November 2026.</p>
+
+  <p>Running Coach builds your training plan, shows your progress and gives feedback on your workouts. To do that it processes personal data about you – including data about your heart rate and fitness, which are likely <b>health data</b> under the General Data Protection Regulation (GDPR, article 9). This policy explains what we process, why, who receives it, how long it is kept and which rights you have.</p>
+
+  <h2>1. Data controller</h2>
+  <p>The data controller is the operator of this Running Coach installation:</p>
+  <div class="card"><p style="margin:0"><b>[Name of the data controller]</b><br>[Address]<br>[Email for privacy questions]</p></div>
+  <p class="hint">The data controller's details must be filled in before the app is used by others.</p>
+
+  <h2>2. The data we process</h2>
+  <div class="card tablewrap"><table>
+    <thead><tr><th>Data</th><th>Examples</th><th>Health data</th></tr></thead>
+    <tbody>
+      <tr><td><b>Account</b></td><td>Username (your email), name, gender, date of birth, password (stored only as a BCrypt hash)</td><td>No</td></tr>
+      <tr><td><b>Running profile</b></td><td>LT HR, LT pace, max HR, the zones calculated from them, weekly distance, available days</td><td>Yes</td></tr>
+      <tr><td><b>Goals</b></td><td>Primary goal, test races, Plan start, target time</td><td>No</td></tr>
+      <tr><td><b>Training plan</b></td><td>The workouts built for you, with pace and heart rate per step</td><td>Yes</td></tr>
+      <tr><td><b>Completed workouts</b></td><td>Completion; duration, distance, Effort and Feel you enter; or the activity you choose from Garmin Connect: distance, time, pace, average and max heart rate, cadence, training load, training effect, Effort, Feel, compliance, Garmin's LT estimate and the intervals</td><td>Yes</td></tr>
+      <tr><td><b>Race results and LT</b></td><td>Race time and average heart rate, LT proposals and the LT values you approve</td><td>Yes</td></tr>
+      <tr><td><b>Coach feedback</b></td><td>The assessment of each completed workout and the feedback written from it</td><td>Yes</td></tr>
+      <tr><td><b>Keys</b></td><td>Your Garmin Connect Personal API key and, if you choose AI feedback, your AI API key – both stored encrypted (AES-256-GCM) and never shown again</td><td>No</td></tr>
+    </tbody>
+  </table></div>
+  <p>We do not use your data for advertising, and we do not sell it.</p>
+
+  <h2>3. Purposes and legal basis</h2>
+  <ul>
+    <li><b>Your account and the app's functions</b> (log in, goals, training plan, statistics): the contract between you and the data controller – GDPR article 6(1)(b).</li>
+    <li><b>Health data</b> (heart rate, LT, zones, completed workouts, race results, coach feedback): your <b>explicit consent</b> – GDPR article 9(2)(a). You can withdraw your consent at any time (section 8); the app then cannot build or adjust a training plan for you.</li>
+    <li><b>Security</b> (encrypted keys, login cookies): our legitimate interest in protecting your account – GDPR article 6(1)(f).</li>
+  </ul>
+
+  <h2>4. Who receives your data</h2>
+  <h3>Garmin Connect</h3>
+  <p>When you connect Garmin Connect, Running Coach uses your own Personal API key to <b>read</b> your activities, the workouts performed in them and your heart rate zones from Garmin. Running Coach does not send your data to Garmin. Garmin's own privacy policy applies to the data in your Garmin account.</p>
+  <h3>Anthropic (only with AI feedback)</h3>
+  <p>If you choose coach feedback with AI, the assessment of a completed workout, the planned workout and your zones are sent to Anthropic's Claude API with <b>your own AI API key</b>, so Claude can write the feedback. Your name, email and other account data are never sent. Anthropic may process the data outside the EU/EEA (in the USA); the transfer is covered by Anthropic's terms and their safeguards for international transfers. Anthropic's privacy policy and the terms of your Anthropic account apply. Without AI feedback, nothing is sent to Anthropic.</p>
+  <h3>Fonts</h3>
+  <p>The app's pages load the Barlow fonts from Google Fonts, which gives Google your IP address. This page does not.</p>
+  <h3>Others</h3>
+  <p>No one else receives your data, unless the law requires it.</p>
+
+  <h2>5. How long we keep your data</h2>
+  <p>Your data are kept as long as you have a user in Running Coach, so your training history, statistics and feedback stay complete. The app stores changes as a history (an append-only event store): a new value never overwrites the old one, it is added after it. When you ask to have your user deleted, all your data are deleted (section 8). Keys that Garmin rejects are deleted at once, and a replaced AI API key is deleted when the new one is stored.</p>
+
+  <h2>6. Cookies and storage on your device</h2>
+  <ul>
+    <li><b>Session cookie</b> – keeps you logged in while you use the app.</li>
+    <li><b>remember-me</b> – keeps you logged in for up to a year, also after you close the browser. It stops working when your password is changed.</li>
+    <li><b>XSRF-TOKEN</b> – protects your account against forged requests.</li>
+    <li><b>Local storage</b> – remembers which week you looked at last in the tab "Plan". It never leaves your device.</li>
+  </ul>
+  <p>These are all necessary for the app to work. Running Coach uses no analytics or advertising cookies.</p>
+
+  <h2>7. Security</h2>
+  <p>Passwords are stored only as BCrypt hashes. API keys are encrypted with AES-256-GCM and are never shown again. Only you – and the admin of the installation, who can reset your password – can access your user. Access to the app requires logging in.</p>
+
+  <h2>8. Your rights</h2>
+  <p>You have the right to:</p>
+  <ul>
+    <li><b>access</b> the personal data we have about you,</li>
+    <li>have incorrect data <b>corrected</b> – most of it you can change yourself in Profile and Goals,</li>
+    <li>have your data <b>deleted</b> (the right to erasure),</li>
+    <li>have the processing <b>restricted</b>, and <b>object</b> to processing based on legitimate interest,</li>
+    <li>receive your data in a structured, machine-readable format (<b>data portability</b>),</li>
+    <li><b>withdraw your consent</b> to the processing of health data at any time, without affecting the processing before you withdrew it.</li>
+  </ul>
+  <p>Write to the data controller (section 1) to use your rights. You will get an answer within one month.</p>
+  <p>You can complain to the Danish Data Protection Agency (Datatilsynet), <a href="https://www.datatilsynet.dk" rel="noopener">datatilsynet.dk</a>, or to the data protection authority in the EU country where you live.</p>
+
+  <h2>9. Changes</h2>
+  <p>This policy is changed when Running Coach starts processing new data or shares data with new recipients. The date at the top shows the latest change.</p>
+
+  <p class="muted" style="margin:2rem 0"><a href="/">Back to the app</a> · <a href="/new-user">Create user</a> · <a href="/login">Log in</a></p>
+</div>
+</main>
+</body>
+</html>

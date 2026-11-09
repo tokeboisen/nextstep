@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, FakeFeedbackAiConfiguration::class)
 abstract class IntegrationTest {
 
     @Autowired
@@ -61,6 +61,8 @@ abstract class IntegrationTest {
             registry.add("runningcoach.login.remember-me-key") { rememberMeKey }
             registry.add("runningcoach.garmin.encryption-key") { garminEncryptionKey }
             registry.add("runningcoach.garmin.base-url") { FakeGarminConnect.baseUrl }
+            // Feature-012: the tests give coach feedback themselves, so it does not run in the background during other tests.
+            registry.add("runningcoach.coach-feedback.automatic") { "false" }
         }
     }
 }

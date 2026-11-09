@@ -187,13 +187,13 @@ class CalculateTrainingPlanTest : IntegrationTest() {
         assertTrue(engine.reactToStimuli(athlete, NOVEMBER_1_2026))
 
         val updated = updated(plan)
-        // Then Tuesday 1 December 2026 is the mile test instead of the Speed workout
-        assertEquals(listOf(WorkoutType.TEST_RACE to Sessions.MILE_TEST), updated.allOn(DECEMBER_1_2026).map { it.type to it.title })
+        // Then Tuesday 1 December 2026 is the one-mile test race (Training-Race.md) instead of the Speed workout
+        assertEquals(listOf(WorkoutType.TEST_RACE to "Test race: One mile"), updated.allOn(DECEMBER_1_2026).map { it.type to it.title })
         // And Wednesday 2 December 2026 is a recovery day (rest the day after the test)
         assertEquals(emptyList(), updated.allOn(DECEMBER_1_2026.plusDays(1)))
         // Training-Recovery.md: the first quality workout on day 3 after (Friday) at the earliest, so Thursday's threshold workout is an easy run.
         assertEquals(listOf(WorkoutType.EASY), updated.allOn(DECEMBER_1_2026.plusDays(2)).map { it.type })
-        assertEquals("Mile test", updated.weeks[4].label)
+        assertEquals("Test race: One mile", updated.weeks[4].label)
     }
 
     // Rules: "A recalculation starts the next Monday; the current week is not changed … Completed and past workouts are never

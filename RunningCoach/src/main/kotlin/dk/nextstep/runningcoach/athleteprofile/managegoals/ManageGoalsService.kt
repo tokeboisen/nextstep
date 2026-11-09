@@ -61,10 +61,10 @@ class ManageGoalsService(
     fun setPrimaryGoal(athlete: Athlete, command: SetPrimaryGoal, today: LocalDate = LocalDate.now(clock)) {
         val goal = goals.load(athlete)
         val distance = GoalDistance.PRIMARY_GOAL.firstOrNull { it.name == command.distance }
-            ?: throw invalid("Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon or a distance in km.")
+            ?: throw invalid("Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon, Marathon or a distance in km.")
         val distanceInKm = if (distance == GoalDistance.DISTANCE_IN_KM) {
-            command.distanceInKm?.takeIf { it.signum() > 0 }?.let { plain(it) }
-                ?: throw invalid("Distance in km is required and must be greater than 0.")
+            command.distanceInKm?.takeIf { wholeKm(it) }?.let { plain(it) }
+                ?: throw invalid(DISTANCE_IN_KM)
         } else {
             null
         }
@@ -204,6 +204,12 @@ class ManageGoalsService(
 
         private fun parseDate(value: String?): LocalDate? =
             value?.let { try { LocalDate.parse(it.trim()) } catch (e: DateTimeParseException) { null } }
+
+        /** The reason when a distance in km is not a whole number of km from 1 to 100. */
+        const val DISTANCE_IN_KM = "Distance in km is required and must be a whole number of km from 1 to 100."
+
+        private fun wholeKm(value: BigDecimal): Boolean =
+            value.stripTrailingZeros().scale() <= 0 && runCatching { value.intValueExact() in GoalDistance.DISTANCE_IN_KM_RANGE }.getOrDefault(false)
 
         private fun wholeNumberAboveZero(value: BigDecimal): Int? =
             value.takeIf { it.signum() > 0 && it.stripTrailingZeros().scale() <= 0 }?.let { runCatching { it.intValueExact() }.getOrNull() }

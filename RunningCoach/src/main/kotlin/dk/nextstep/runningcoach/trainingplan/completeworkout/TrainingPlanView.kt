@@ -3,6 +3,7 @@ package dk.nextstep.runningcoach.trainingplan.completeworkout
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Block
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.ClosingMessage
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepTarget
+import dk.nextstep.runningcoach.trainingplan.coachfeedback.CoachFeedbackWritten
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Phase
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.QualityReport
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Splits
@@ -95,6 +96,8 @@ data class WorkoutView(
     val completed: Boolean,
     val completedActivity: CompletedActivity?,
     val garminActivity: GarminCompletedActivity?,
+    /** Feature-012 VIEW-02 "Coach feedback": the latest feedback with its feedback model; null without feedback. */
+    val coachFeedback: CoachFeedbackWritten?,
 )
 
 /** An activity step. [paceRange] is the pace range when pace is the target and is a number or a range. */
@@ -209,6 +212,7 @@ class TrainingPlanViews(
         completed = completion?.completed ?: false,
         completedActivity = completion?.completedActivity,
         garminActivity = completion?.garminActivity,
+        coachFeedback = completion?.coachFeedback?.takeIf { completion.completed },
     )
 
     private fun view(step: Step): StepView = StepView(

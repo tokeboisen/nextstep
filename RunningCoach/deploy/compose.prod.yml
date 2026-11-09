@@ -1,0 +1,62 @@
+# Running Coach in production on one server (README.md, "Deploy to Hetzner"). Caddy takes HTTPS on ports 80 and 443 and
+# forwards to the app; the app and Postgres are only reachable on the internal network. The values come from .env next
+# to this file (see .env.example), which is never written in the repository.
+
+# Docker's default log driver never deletes anything; "local" keeps at most 100 MB per container.
+x-logging: &logging
+  driver: local
+
+services:
+  caddy:
+    image: caddy:2
+    environment:
+      RUNNINGCOACH_DOMAIN: ${RUNNINGCOACH_DOMAIN:?Set RUNNINGCOACH_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+    restart: unless-stopped
+
+  # The image GitHub Actions builds from main (.github/workflows/running-coach.yml). deploy.sh sets the tag.
+  app:
+    image: ${RUNNINGCOACH_IMAGE:-ghcr.io/tokeboisen/running-coach}:${RUNNINGCOACH_IMAGE_TAG:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/runningcoach
+      RUNNINGCOACH_DB_PASSWORD: ${RUNNINGCOACH_DB_PASSWORD:?Set RUNNINGCOACH_DB_PASSWORD in .env}
+      # The athlete's time zone, so "today" on the server is the athlete's date.
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Copenhagen
+      RUNNINGCOACH_LOGIN_PASSWORD_HASH: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH:?Set RUNNINGCOACH_LOGIN_PASSWORD_HASH in .env}
+      RUNNINGCOACH_REMEMBER_ME_KEY: ${RUNNINGCOACH_REMEMBER_ME_KEY:?Set RUNNINGCOACH_REMEMBER_ME_KEY in .env}
+      RUNNINGCOACH_GARMIN_ENCRYPTION_KEY: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY:?Set RUNNINGCOACH_GARMIN_ENCRYPTION_KEY in .env}
+    logging: *logging
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: runningcoach
+      POSTGRES_USER: runningcoach
+      # Only used when the volume is created; changing it later does not change the database user's password.
+      POSTGRES_PASSWORD: ${RUNNINGCOACH_DB_PASSWORD:?Set RUNNINGCOACH_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U runningcoach -d runningcoach"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

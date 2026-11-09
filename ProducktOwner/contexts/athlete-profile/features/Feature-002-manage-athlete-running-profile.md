@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-002-manage-athlete-running-profile.drawio
 semantics: event-modeling-semantik.md
-version: 39
+version: 40
 status: draft
 created: 2026-10-27
 ```
@@ -146,6 +146,7 @@ Scenario: The athlete sets the available days
 
 ### Rules
 
+- At the bottom of VIEW-01 "Athlete running profile" (the tab "Profile") is the link "Privacy policy", which opens the privacy policy (Read privacy policy). (VIEW-01)
 - The HR zones are calculated as percentages of LT HR: Recovery under 77 %, Easy/long 77–86 %, Grey zone 86–88 %, LT1 ceiling 89–92 %, Grey zone (steady) 92–93 %, Sub-threshold 94–97 %, Threshold 96–100 % and Over LT2 above 100 %. The Grey zones are not target zones. LT1 HR is also a value of its own (see the open question "LT1 and max HR"). (SVC-01, CMD-04)
 - The HR zones Z1–Z5 are set from the zones: Z1 Recovery, Z2 Easy/long, Z3 Grey zone and LT1 ceiling, Z4 Sub-threshold and Threshold, and Z5 Over LT2 up to max HR. (CMD-04)
 - LT is only changed after a race (Approve LT after race): it is calculated with VDOT and set only when the athlete approves it; EVT-07 "LT approved" then makes SVC-01 calculate the zones. LT is never revised from threshold workouts. (CMD-01)
@@ -182,7 +183,7 @@ Then user is shown a dialog which tells the user what is being updated. When upd
 
 ## 10. Validation and open questions
 
-### Resolved in version 39
+### Resolved in version 40
 
 | # | Question | Resolution |
 |---|---|---|

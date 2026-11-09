@@ -1,0 +1,8 @@
+# HTTPS for Running Coach (compose.prod.yml). Caddy gets the certificate from Let's Encrypt for the domain in
+# RUNNINGCOACH_DOMAIN and renews it itself; the domain's DNS record must point at the server, and ports 80 and 443 must
+# be open. Caddy sends X-Forwarded-Proto and X-Forwarded-For, which the app reads (forward-headers-strategy in
+# application.yml).
+{$RUNNINGCOACH_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

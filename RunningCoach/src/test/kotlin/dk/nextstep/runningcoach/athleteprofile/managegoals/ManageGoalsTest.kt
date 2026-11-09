@@ -212,9 +212,9 @@ class ManageGoalsTest : IntegrationTest() {
             setPrimaryGoal(athlete, distance, JANUARY_23_2027, today = OCTOBER_28_2026)
             assertEquals(GoalDistance.valueOf(distance), goals.load(athlete).primaryGoal?.distance)
         }
-        service.setPrimaryGoal(athlete, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("7.50"), "2027-02-14", BigDecimal(2700)), OCTOBER_28_2026)
+        service.setPrimaryGoal(athlete, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("8.0"), "2027-02-14", BigDecimal(2700)), OCTOBER_28_2026)
 
-        assertEquals(PrimaryGoalSet(GoalDistance.DISTANCE_IN_KM, BigDecimal("7.5"), LocalDate.of(2027, 2, 14), NOVEMBER_2_2026, 2700), goals.load(athlete).primaryGoal)
+        assertEquals(PrimaryGoalSet(GoalDistance.DISTANCE_IN_KM, BigDecimal(8), LocalDate.of(2027, 2, 14), NOVEMBER_2_2026, 2700), goals.load(athlete).primaryGoal)
         assertEquals(listOf(PrimaryGoalSet.TYPE), eventsAfter(athlete, 0).map { it.first }.distinct())
     }
 
@@ -223,15 +223,15 @@ class ManageGoalsTest : IntegrationTest() {
         val athlete = testAthlete()
         setPrimaryGoal(athlete, "FIVE_KM", JANUARY_23_2027, today = OCTOBER_28_2026)
         val before = version(athlete)
-        val choose = "Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon or a distance in km."
+        val choose = "Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon, Marathon or a distance in km."
         val rejected = listOf(
             SetPrimaryGoal(null, null, "2027-01-23") to choose,
-            SetPrimaryGoal("MARATHON", null, "2027-01-23") to choose,
+            SetPrimaryGoal("ULTRA", null, "2027-01-23") to choose,
             // "Run longer" is only set by SVC-01 (CMD-04) when the primary goal is removed.
             SetPrimaryGoal("RUN_LONGER", null, "2027-01-23") to choose,
-            SetPrimaryGoal("DISTANCE_IN_KM", null, "2027-01-23") to "Distance in km is required and must be greater than 0.",
-            SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal.ZERO, "2027-01-23") to "Distance in km is required and must be greater than 0.",
-            SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("-7.5"), "2027-01-23") to "Distance in km is required and must be greater than 0.",
+            SetPrimaryGoal("DISTANCE_IN_KM", null, "2027-01-23") to ManageGoalsService.DISTANCE_IN_KM,
+            SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal.ZERO, "2027-01-23") to ManageGoalsService.DISTANCE_IN_KM,
+            SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("-7.5"), "2027-01-23") to ManageGoalsService.DISTANCE_IN_KM,
             SetPrimaryGoal("FIVE_KM", null, null) to "Enter the date of the primary goal.",
             SetPrimaryGoal("FIVE_KM", null, "2027-02-30") to "Enter the date of the primary goal.",
             SetPrimaryGoal("FIVE_KM", null, "2027-01-23", BigDecimal.ZERO) to "Target time must be a whole number of seconds greater than 0.",
@@ -374,9 +374,9 @@ class ManageGoalsTest : IntegrationTest() {
 
         // With a distance in km, the test race is compared with that distance.
         val custom = testAthlete()
-        service.setPrimaryGoal(custom, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("7.5"), JUNE_1_2027.toString()), OCTOBER_28_2026)
+        service.setPrimaryGoal(custom, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal(8), JUNE_1_2027.toString()), OCTOBER_28_2026)
         assertEquals(
-            "The test race 10 km on Saturday 1 May 2027 is longer than the primary goal, 7.5 km, and only 31 days before it. " +
+            "The test race 10 km on Saturday 1 May 2027 is longer than the primary goal, 8 km, and only 31 days before it. " +
                 "A test race can be longer than the primary goal only if it is more than 8 weeks (56 days) before the goal. " +
                 "In the last 8 weeks it is the goal distance or shorter, so it also works as race-specific training.",
             assertFailsWith<InvalidGoalException> { planTestRaces(custom, "TEN_KM" to LocalDate.of(2027, 5, 1)) }.message,
@@ -442,7 +442,7 @@ class ManageGoalsTest : IntegrationTest() {
         assertEquals(1260, view.primaryGoal?.targetTime)
         assertEquals(1274, view.primaryGoal?.predictedTime)
         assertEquals(271, view.ltPace)
-        assertEquals(mapOf(GoalDistance.ONE_MILE to 374, GoalDistance.FIVE_KM to 1274, GoalDistance.TEN_KM to 2642, GoalDistance.HALF_MARATHON to 5855), view.predictedTimes)
+        assertEquals(mapOf(GoalDistance.ONE_MILE to 374, GoalDistance.FIVE_KM to 1274, GoalDistance.TEN_KM to 2642, GoalDistance.HALF_MARATHON to 5855, GoalDistance.MARATHON to 12175), view.predictedTimes)
 
         // "Run longer" has no race distance and therefore no predicted time.
         service.removePrimaryGoal(athlete)
@@ -553,7 +553,7 @@ class ManageGoalsTest : IntegrationTest() {
         }
         command("set-primary-goal", """{"distance":"RUN_LONGER","date":"$goalDate"}""").andExpect {
             status { isBadRequest() }
-            jsonPath("$.detail") { value("Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon or a distance in km.") }
+            jsonPath("$.detail") { value("Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon, Marathon or a distance in km.") }
         }
         command("plan-test-races", """{"testRaces":[{"distance":"FIVE_KM","date":"not a date"}]}""").andExpect {
             status { isBadRequest() }
@@ -585,6 +585,45 @@ class ManageGoalsTest : IntegrationTest() {
             status { isOk() }
             content { string(containsString("Plan test races")) }
         }
+    }
+
+    // Scenario: A distance in km must be whole km
+    @Test
+    fun `A distance in km must be whole km - CMD-01 with 7_5 km is rejected`() {
+        val athlete = testAthlete()
+
+        val e = assertFailsWith<InvalidGoalException> {
+            service.setPrimaryGoal(athlete, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal("7.5"), JANUARY_23_2027.toString()), OCTOBER_28_2026)
+        }
+
+        assertEquals(ManageGoalsService.DISTANCE_IN_KM, e.message)
+        assertFailsWith<InvalidGoalException> {
+            service.setPrimaryGoal(athlete, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal(101), JANUARY_23_2027.toString()), OCTOBER_28_2026)
+        }
+        assertEquals(0L, version(athlete))
+        service.setPrimaryGoal(athlete, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal(12), JANUARY_23_2027.toString()), OCTOBER_28_2026)
+        assertEquals(BigDecimal(12), goals.load(athlete).primaryGoal?.distanceInKm)
+    }
+
+    // Scenario: The athlete sets an ultra race as the primary goal
+    @Test
+    fun `The athlete sets an ultra race as the primary goal - CMD-01 with 100 km records EVT-02`() {
+        val athlete = testAthlete()
+
+        service.setPrimaryGoal(athlete, SetPrimaryGoal("DISTANCE_IN_KM", BigDecimal(100), LocalDate.of(2027, 6, 12).toString()), OCTOBER_28_2026)
+
+        assertEquals(BigDecimal(100), goals.load(athlete).primaryGoal?.distanceInKm)
+    }
+
+    // Scenario: The athlete sets a marathon as the primary goal
+    @Test
+    fun `The athlete sets a marathon as the primary goal - CMD-01 records EVT-02 with Marathon`() {
+        val athlete = testAthlete()
+
+        setPrimaryGoal(athlete, "MARATHON", LocalDate.of(2027, 4, 18), today = OCTOBER_28_2026)
+
+        assertEquals(GoalDistance.MARATHON, goals.load(athlete).primaryGoal?.distance)
+        assertEquals(true, views.view(athlete).primaryGoal?.predictedTime != null || profiles.load(athlete).zones == null)
     }
 
     // US-04, Scenario: The athlete sets Plan start

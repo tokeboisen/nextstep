@@ -4,7 +4,7 @@
 
 *Implemented in Running Coach (Feature-003, version 32) 2026-11-08. The engine always builds the plan by these rules; the earlier 5 km program (5k-2026) was only an example and has been removed from the solution, so it affects neither the rules nor the engine. Open decisions use the proposed values: `P-02` (2 blocks of sharpening from 12 weeks), `P-15` (caps for the long run), `P-50` (80 %). `P-03`, `P-04` and `P-11` (shorter blocks and conservative progression) are not in use until the decision has been made. Without a primary goal, zones, available days and a weekly distance (Feature-002 and Feature-006), no plan is built.*
 
-The training paradigm (Training-Paradigme.md) describes *why* the plan looks the way it does. This file describes *what* the engine does. The definition files (Training-*.md) describe *how* each individual workout is run.
+The training paradigm (Training-Paradigme.md) describes *why* the plan looks the way it does. This file describes *what* the engine does. The definition files (Workouts/Training-*.md) describe *how* each individual workout is run. Feedback-rules.md describes how a completed workout is assessed.
 
 ## Conventions
 - **Every rule has an ID** (`R-01`, `R-02` …). IDs are never reused. The code and the tests refer to them, just as they refer to the element IDs in the Event Model.
@@ -24,7 +24,8 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 | Block | A series of weeks that ends with a deload week or the race week |
 | Phase | **General** or **sharpening** (Training-Paradigme.md, Phases). "Run longer" has only the general phase |
 | Week role | **Run-in**, **load 1–3**, **deload** or **race week** |
-| Quality workout | A workout of type Speed, Threshold, Tempo, Race or Speed (test) |
+| Quality workout | A workout of type Speed, Threshold, Tempo or Race |
+| Distance group | Mile, 5 km, 10 km, Half marathon, Marathon or Ultra (Workouts/Training-Race.md). A distance in whole km belongs to a distance group; a standard distance is its own group |
 | Weekly volume | The sum of the week's distances excluding recovery runs, rounded to whole km |
 | Start volume | The athlete's weekly distance from the running profile (Feature-002) |
 
@@ -84,9 +85,11 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 
 | ID | Distance | Cap for weekly volume | Cap for long run |
 |---|---|---|---|
-| P-15a | Mile and 5 km | **Decide** | 14 km. **Decide** |
-| P-15b | 10 km | **Decide** | 16 km. **Decide** |
-| P-15c | Half marathon | **Decide** | 20 km. **Decide** |
+| P-15a | Distance group Mile and 5 km | **Decide** | 14 km. **Decide** |
+| P-15b | Distance group 10 km | **Decide** | 16 km. **Decide** |
+| P-15c | Distance group Half marathon | **Decide** | 20 km. **Decide** |
+| P-15e | Distance group Marathon | **Decide** | 32 km. **Decide** |
+| P-15f | Distance group Ultra | **Decide** | 35 km. **Decide** |
 | P-15d | Run longer | **Decide** | **Decide** |
 
 ## 4. Days of the week
@@ -149,14 +152,15 @@ The variants per role and block are in the definition files and are initial valu
 |---|---|---|---|
 | Speed | 15 min | – | 10 min |
 | Threshold and Tempo | 15 min | – | 10 min |
-| Speed (test) and Race | 15 min | 4 × 20″ | 15 min |
+| Race | As the variant for the distance group (Workouts/Training-Race.md) | As the variant | As the variant |
 | Long run, Easy and Recovery | None. Strides are given in the definition | – | None |
 
 All times are *(initial value)*.
 
 ## 8. Test races, goal race and recovery
 
-- **R-70** Test races and goal races are built according to Training-Race.md, Training-MileTest.md or Training-5KTest.md.
+- **R-70** Test races and goal races are built according to Workouts/Training-Race.md, with the variant for the race's distance group.
+- **R-73** A goal or test race with a distance in whole km is built for that distance: the race, its expected time and the plan's horizon are for the entered km. Parameters that depend on the distance (`P-15`, recovery and the variant) use its distance group.
 - **R-71** After a test race and after the goal race, recovery follows Training-Recovery.md (Dosing): recovery days first, then no quality workout before the day the table specifies. A quality workout before that day becomes the week's first easy run.
 - **R-72** The goal race is the plan's last workout. The days after it are rest, and the plan ends with the race week.
 
@@ -279,6 +283,7 @@ Quality assurance is also part of developing the engine:
 1. **P-02:** Sharpening of 1 or 2 blocks? Proposal: follow the paradigm (6–8 weeks), i.e. 2 blocks when the plan is at least 12 weeks.
 2. **P-03:** At what age are shorter blocks used? Proposal: make the conservative profile a choice in the running profile instead of deriving it from age.
 3. **P-13 and P-15:** Cap for weekly volume and long run. Proposal: a field "Max. weekly volume" in the running profile instead of fixed caps per distance.
+   **Marathon and Ultra:** The long run is under 2 hours (R-41, K-07), but marathon and ultra plans need longer long runs (and for ultra, back-to-back long runs and time on feet). Decide whether the 2-hour limit is lifted for these groups, and write race-specific definitions (marathon pace, ultra long runs with fuelling and walking) before such plans are built.
 4. **P-40:** Start volume when returning to training.
 5. **P-50:** Minimum share of the week's km below LT1.
 6. **K-04:** Is "volume and intensity do not increase in the same week" a requirement or a goal?

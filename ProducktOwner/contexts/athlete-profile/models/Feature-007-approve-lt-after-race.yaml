@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 8
+version: 9
 status: draft
 created: '2026-10-28'
 use_case:
@@ -154,6 +154,11 @@ rules:
       minutes: VO2 = −4.60 + 0.182258·v + 0.000104·v²; %VO2max = 0.8 + 0.1894393·e^(−0.012778·t) + 0.2989558·e^(−0.1932605·t);
       VDOT = VO2 / %VO2max. LT pace is the pace whose VO2 is 88 % of VDOT (solve the VO2 equation for
       v).
+  - applies_to:
+      - SVC-01
+    text: >-
+      A race longer than a marathon (a distance in km above 42.195 km, the Ultra group in Training-Race.md)
+      gives no LT proposal: VDOT is not valid beyond the marathon, and terrain and walking decide the time.
   - applies_to:
       - CMD-02
     text: >-

@@ -19,7 +19,7 @@
 <body>
 <!-- Feature-004 VIEW-01/VIEW-03 "Training plan" (Today, Plan), Feature-002 VIEW-01 "Athlete running profile" (Profile),
      Feature-006 VIEW-01 "Goals" (Goals), Feature-007 VIEW-01 "Race result" and VIEW-02 "LT proposal" (under Goals) and
-     Feature-008 VIEW-01 "Athlete Settings" (under Profile). -->
+     Feature-008 VIEW-01 "Athlete Settings" (under Profile) and Feature-011 VIEW-01 "Statistics". -->
 <div id="app"></div>
 <!-- Feature-002, Feature-006, Feature-007 and Feature-008: the dialog that shows what is being saved, and then a message
      about the changes. Feature-004: the choice between a Garmin activity (CMD-03) and completing without one (CMD-01). -->
@@ -29,6 +29,7 @@
   <button class="tab" id="tab-plan" onclick="go('#/week/'+lastWeek())">Plan</button>
   <button class="tab" id="tab-profile" onclick="go('#/profile')">Profile</button>
   <button class="tab" id="tab-goals" onclick="go('#/goals')">Goals</button>
+  <button class="tab" id="tab-stats" onclick="go('#/statistics')">Statistics</button>
 </div></nav>
 <script src="/app.js"></script>
 </body>

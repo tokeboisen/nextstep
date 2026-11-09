@@ -1,6 +1,6 @@
 package dk.nextstep.runningcoach.trainingplan.completeworkout
 
-import dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount.GarminConnectAccounts
+import dk.nextstep.runningcoach.athleteprofile.manageappsettings.GarminConnectAccounts
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.garminconnect.GarminConnect

@@ -1,6 +1,6 @@
 package dk.nextstep.runningcoach.trainingplan.completeworkout
 
-import dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount.GarminConnectAccounts
+import dk.nextstep.runningcoach.athleteprofile.manageappsettings.GarminConnectAccounts
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
 import dk.nextstep.runningcoach.garminconnect.GarminConnect
@@ -11,6 +11,7 @@ import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Workout
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 
@@ -27,6 +28,12 @@ class CompletedActivityAlreadySetException(workout: String) :
     RuntimeException("Workout '$workout' already has a Completed activity")
 
 class InvalidCompletedActivityException(message: String) : RuntimeException(message)
+
+/**
+ * Published when EVT-04 "Workout completed with Garmin activity" or EVT-05 "Workout completed manually" has been stored, so
+ * Feature-012 SVC-01 "Coach" can react (stimuli EVT-01 and EVT-02).
+ */
+data class CompletedActivityRecorded(val trainingPlan: String, val workout: String)
 
 // Rejections of CMD-03 "Complete with Garmin activity". The messages are shown to the athlete.
 
@@ -55,6 +62,7 @@ class CompleteWorkoutService(
     private val garminConnect: GarminConnect,
     private val garminConnectAccounts: GarminConnectAccounts,
     private val chosenGarminActivities: ChosenGarminActivities,
+    private val publisher: ApplicationEventPublisher,
 ) {
 
     /**
@@ -111,6 +119,7 @@ class CompleteWorkoutService(
                 listOf(NewEvent(WorkoutCompletedWithGarminActivity.TYPE, event)),
             )
         }
+        publisher.publishEvent(CompletedActivityRecorded(trainingPlan, workout))
     }
 
     /**
@@ -142,6 +151,8 @@ class CompleteWorkoutService(
     fun setCompletedActivityDetails(trainingPlan: String, workout: String, details: CompletedActivity) {
         if (details.duration <= 0) throw InvalidCompletedActivityException("Duration must be greater than 0")
         if (details.distance <= BigDecimal.ZERO) throw InvalidCompletedActivityException("Distance must be greater than 0")
+        if (details.effort != null && details.effort !in 1..10) throw InvalidCompletedActivityException("Effort must be from 1 to 10")
+        if (details.feel != null && details.feel !in FEEL) throw InvalidCompletedActivityException("Feel must be Very weak, Weak, Normal, Strong or Very strong")
         plannedWorkout(trainingPlan, workout)
         val completion = completion(workout)
         if (!completion.completed) throw WorkoutNotCompletedException(workout)
@@ -152,10 +163,11 @@ class CompleteWorkoutService(
             listOf(
                 NewEvent(
                     WorkoutCompletedManually.TYPE,
-                    WorkoutCompletedManually(trainingPlan, workout, details.duration, details.distance),
+                    WorkoutCompletedManually(trainingPlan, workout, details.duration, details.distance, details.effort, details.feel),
                 ),
             ),
         )
+        publisher.publishEvent(CompletedActivityRecorded(trainingPlan, workout))
     }
 
     fun completion(workout: String): WorkoutCompletion =
@@ -172,3 +184,6 @@ class CompleteWorkoutService(
         return plan.workout(workout) ?: throw WorkoutNotFoundException(trainingPlan, workout)
     }
 }
+
+/** Feel as Garmin stores it: Very weak 0, Weak 25, Normal 50, Strong 75 and Very strong 100 (Feature-004). */
+private val FEEL = setOf(0, 25, 50, 75, 100)

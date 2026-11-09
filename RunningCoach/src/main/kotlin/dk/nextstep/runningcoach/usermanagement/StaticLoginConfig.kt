@@ -76,6 +76,7 @@ class StaticLoginConfig(
             authorizeHttpRequests {
                 authorize("/login", permitAll)
                 authorize("/new-user", permitAll)
+                authorize("/privacy", permitAll)
                 authorize("/admin/**", hasRole(ADMIN))
                 authorize("/app.css", permitAll)
                 authorize("/favicon.svg", permitAll)

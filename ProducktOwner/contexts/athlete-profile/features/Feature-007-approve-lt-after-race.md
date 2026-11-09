@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-007-approve-lt-after-race.drawio
 semantics: event-modeling-semantik.md
-version: 8
+version: 9
 status: draft
 created: 2026-10-28
 ```
@@ -146,6 +146,7 @@ Scenario: The athlete rejects the new LT
 ### Rules
 
 - LT pace is calculated with Jack Daniels' VDOT. With v = distance / time in m/min and t = time in minutes: VO2 = −4.60 + 0.182258·v + 0.000104·v²; %VO2max = 0.8 + 0.1894393·e^(−0.012778·t) + 0.2989558·e^(−0.1932605·t); VDOT = VO2 / %VO2max. LT pace is the pace whose VO2 is 88 % of VDOT (solve the VO2 equation for v). (CMD-02)
+- A race longer than a marathon (a distance in km above 42.195 km, the Ultra group in Training-Race.md) gives no LT proposal: VDOT is not valid beyond the marathon, and terrain and walking decide the time. (SVC-01)
 - LT HR is only proposed from a 10 km race (LT HR = average HR) or a half marathon (LT HR = average HR / 0.96). One mile and 5 km are run above LT, so they do not change LT HR. Without an average HR the proposal has LT pace only. (CMD-02)
 - LT is never set without the athlete's approval. The proposal is shown next to the threshold activities of the last weeks, so the athlete can compare before approving. (VIEW-02, CMD-03)
 - EVT-03 "LT approved" makes the Athlete zones calculator calculate the zones (Manage athlete running profile), and the training plan is recalculated from the next Monday (Calculate training plan). (EVT-03)
@@ -179,7 +180,7 @@ Scenario: LT pace is estimated from the result
 
 ## 10. Validation and open questions
 
-### Resolved in version 8
+### Resolved in version 9
 
 | # | Question | Resolution |
 |---|---|---|

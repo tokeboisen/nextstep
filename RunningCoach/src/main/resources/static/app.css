@@ -120,8 +120,10 @@ td.n{white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){.view{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
 
 /* ===== Running Coach: additions to the design system (not in DesignSystem.md) ===== */
-/* The bottom menu has four tabs: Today, Plan, Profile and Goals (Feature-004, B4). */
-.tabs .wrap{grid-template-columns:repeat(4,1fr)}
+/* The bottom menu has five tabs: Today, Plan, Profile, Goals and Statistics (Feature-004, B4; Feature-011). */
+.tabs .wrap{grid-template-columns:repeat(5,1fr)}
+.tab{font-size:.92rem}
+@media (max-width:360px){.tab{font-size:.78rem}}
 /* Form fields: login and VIEW-05 "Manual complete workout". */
 .field{display:block;font-weight:600;font-size:.9rem;margin-top:.8rem}
 .field:first-child{margin-top:0}
@@ -195,3 +197,33 @@ td.n{white-space:nowrap}
 .garminrow span{display:block;font-size:.88rem;color:var(--muted)}
 .notice.ok{border-left-color:var(--done)}
 .field input[type="password"]{letter-spacing:.05em}
+
+/* Feature-011 "Statistics": charts. The series colours are the validated categorical slots 1–4 for each surface. */
+:root{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500}}
+:root[data-theme="dark"]{--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500}
+.s1{fill:var(--s1);background:var(--s1)} .s2{fill:var(--s2);background:var(--s2)} .s3{fill:var(--s3);background:var(--s3)} .s4{fill:var(--s4);background:var(--s4)}
+.chart{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.5rem .4rem .2rem}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .base{stroke:var(--muted);stroke-width:1}
+.chart .axis{fill:var(--muted);font-size:11px;font-family:"Barlow",system-ui,sans-serif}
+.chart .axis.strong{fill:var(--ink);font-weight:600}
+.chart .now{fill:var(--soft)}
+.chart .hit{fill:transparent;cursor:pointer;outline:none}
+.chart .hit:focus-visible{stroke:var(--ink);stroke-width:1}
+.chart .tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.35rem .55rem;font-size:.82rem;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12);white-space:nowrap;z-index:2}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin:.2rem 0 .5rem;padding:0;font-size:.85rem;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:.4rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.notice.warn{border-left-color:var(--ink)}
+details summary{cursor:pointer;font-weight:600}
+td small{display:block;color:var(--muted);font-size:.75rem}
+
+/* Feature-012 "Coach feedback": the verdict marks the card's left edge (with the verdict as text, never colour alone). */
+.card.coach{border-left:5px solid var(--done)}
+.card.coach.v-too_hard{border-left-color:var(--speed)}
+.card.coach.v-too_easy{border-left-color:var(--thr)}
+.card.coach.v-incomplete{border-left-color:var(--rest)}
+.card.coach h3{font-size:.95rem;margin:.6rem 0 .2rem}
+.card.coach ul.rules{margin:0}

@@ -1,4 +1,4 @@
-package dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount
+package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.usermanagement.Athlete
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 /**
- * What VIEW-01 "Athlete Settings" shows about Garmin Connect. The key is never shown again, so it is not included.
+ * What VIEW-01 "Athlete Settings" shows about Garmin Connect (AGG-03). The key is never shown again, so it is not included.
  *
  * [connected] is true when a key is connected (EVT-04), with its [expiry] and the time [connectedAt]. [expired] is
  * true when the expiry date has passed and Garmin Connect must be connected again. [failure] is the reason when Garmin
@@ -39,7 +39,10 @@ data class GarminConnectView(
     val checking: Boolean,
 )
 
-data class AthleteSettingsView(val today: LocalDate, val garminConnect: GarminConnectView)
+/** AGG-04 Coach feedback: [aiFeedback] and whether an AI API key has been set. The key is never shown again. */
+data class CoachFeedbackView(val aiFeedback: Boolean, val aiApiKeySet: Boolean)
+
+data class AthleteSettingsView(val today: LocalDate, val garminConnect: GarminConnectView, val coachFeedback: CoachFeedbackView)
 
 @Service
 class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
@@ -59,6 +62,7 @@ class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
                 failedAt = latest?.failed,
                 checking = latest != null && !latest.accepted && latest.failure == null,
             ),
+            coachFeedback = CoachFeedbackView(current.coachFeedback.aiFeedback, current.coachFeedback.aiKey != null),
         )
     }
 }
@@ -76,6 +80,7 @@ class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
 class AthleteSettingsController(
     private val athletes: Athletes,
     private val service: ManageGarminConnectAccountService,
+    private val coachFeedback: CoachFeedbackSettingsService,
     private val views: AthleteSettingsViews,
     private val clock: Clock,
 ) {
@@ -96,6 +101,13 @@ class AthleteSettingsController(
         service.setGarminConnectApiKey(athlete(principal), command, date ?: LocalDate.now(clock))
     }
 
+    /** CMD-04 "Set coach feedback" → EVT-05 "Coach feedback set". */
+    @PostMapping("/set-coach-feedback")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun setCoachFeedback(principal: Principal, @RequestBody command: SetCoachFeedback) {
+        coachFeedback.setCoachFeedback(athlete(principal), command)
+    }
+
     private fun athlete(principal: Principal): Athlete = athletes.find(principal.name) ?: throw AthleteNotFoundException(principal.name)
 }
 
@@ -105,4 +117,7 @@ class AthleteSettingsExceptionHandler {
 
     @ExceptionHandler(InvalidGarminConnectApiKeyException::class)
     fun badRequest(e: InvalidGarminConnectApiKeyException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
+
+    @ExceptionHandler(InvalidCoachFeedbackException::class)
+    fun badRequest(e: InvalidCoachFeedbackException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
 }

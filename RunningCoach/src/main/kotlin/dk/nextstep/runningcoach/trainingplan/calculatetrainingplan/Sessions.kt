@@ -1,6 +1,7 @@
 package dk.nextstep.runningcoach.trainingplan.calculatetrainingplan
 
 import dk.nextstep.runningcoach.athleteprofile.Vdot
+import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.HrRange
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.ZoneName
 import java.math.BigDecimal
@@ -374,78 +375,69 @@ class Sessions(private val planId: String, private val levels: Levels) {
         )
     }
 
-    // --- Test races and goal races: Training-MileTest.md, Training-5KTest.md and Training-Race.md --------------------
-
-    fun mileTest(week: Int, day: Int, goal: Boolean): Workout {
-        val km = 1.609344
-        val race = levels.race(km, "Not controlled – towards max")
-        return workout(
-            week, day, if (goal) WorkoutType.RACE else WorkoutType.TEST_RACE, "Training-MileTest.md", "Standard",
-            title = MILE_TEST,
-            level = "Test",
-            purpose = "Measure current form with a maximal run over 1 mile and provide the basis for updating LT pace.",
-            summary = "WU + 4×20″ strides + 1609 m maximal (~${Levels.time(levels.predictedTime(km))}, @${race.pace}), HR not controlled + CD",
-            pace = race.pace,
-            hr = race.hr,
-            rules = listOf(
-                "Pace controls at the start (splits per 400 m), then feel; HR is not used for control.",
-                "Stop if tendons or joints hurt – a test is not worth an injury.",
-            ),
-            items = listOf(
-                warmUp(),
-                strides(4),
-                Part(StepKind.RUN, race, "Maximal and even – first 400 m no faster than planned", StepTarget.NONE, meters = 1609),
-                coolDown(15),
-            ),
-            targetTime = "~${Levels.time(levels.predictedTime(km))}",
-        )
-    }
+    // --- Test races and goal races: Training-Race.md --------------------------------------------------------------------
 
     /**
-     * A race over [km] (test race or goal race). The 5 km goal race follows Training-5KTest.md; other races follow
-     * Training-Race.md with the variant for the distance.
+     * A race over [km] (test race or goal race), built from Training-Race.md with the variant for its distance [group]
+     * (R-70, R-73). A distance in km is run over the entered km; warm-up, strides, HR and control follow the group.
      */
-    fun race(week: Int, day: Int, km: Double, name: String, goal: Boolean): Workout {
-        val halfMarathon = km > 15
-        val hr = when {
-            km <= 5.0 -> "Not controlled"
-            halfMarathon -> "Slightly below LT HR ($ltHr) – check"
-            else -> "Around LT HR ($ltHr) – check"
+    fun race(week: Int, day: Int, km: Double, name: String, goal: Boolean, group: GoalDistance): Workout {
+        val hr = when (group) {
+            GoalDistance.ONE_MILE, GoalDistance.FIVE_KM -> "Not controlled"
+            GoalDistance.TEN_KM -> "Around LT HR ($ltHr) – check"
+            GoalDistance.HALF_MARATHON -> "Slightly below LT HR ($ltHr) – check"
+            GoalDistance.MARATHON -> "Grey zone (steady) or below – check"
+            else -> "Easy/long zone, at most the LT1 ceiling – controls"
         }
         val race = levels.race(km, hr)
-        val fiveKmTest = goal && km == 5.0
-        val definition = if (fiveKmTest) "Training-5KTest.md" else "Training-Race.md"
-        val variant = when {
-            fiveKmTest -> "Standard"
-            halfMarathon -> "Half marathon"
-            km == 5.0 -> "5 km"
-            km == 10.0 -> "10 km"
-            else -> "Manual distance"
+        val variant = when (group) {
+            GoalDistance.ONE_MILE -> "Mile"
+            GoalDistance.FIVE_KM -> "5 km"
+            GoalDistance.TEN_KM -> "10 km"
+            GoalDistance.HALF_MARATHON -> "Half marathon"
+            GoalDistance.MARATHON -> "Marathon"
+            else -> "Ultra"
         }
+        val control = when (group) {
+            GoalDistance.ONE_MILE -> "Pace controls the start (splits per 400 m), then feel; HR is not used for control. The last 400 m may be the fastest."
+            GoalDistance.FIVE_KM -> "Pace controls the first 3 km, then feel; HR is not used for control."
+            GoalDistance.TEN_KM -> "Pace controls the first half, then feel; HR is around LT HR and only a check."
+            GoalDistance.HALF_MARATHON -> "Pace controls, HR checks: if HR reaches LT HR before the last 5 km, reduce the pace."
+            GoalDistance.MARATHON -> "Pace controls, HR checks: if HR reaches LT HR before the last 7 km, reduce the pace. Take carbohydrate regularly from the start."
+            else -> "HR and effort control, not pace: stay in the easy/long zone, at most the LT1 ceiling for the first half, and walk the climbs. Take carbohydrate, fluid and salt regularly from the start."
+        }
+        val first = if (group == GoalDistance.ONE_MILE) "400 m" else "km"
         val predicted = Levels.time(levels.predictedTime(km))
-        val strides = if (halfMarathon) 2 else 4
+        val (warmUp, strides) = when (group) {
+            GoalDistance.HALF_MARATHON -> 10 to 2
+            GoalDistance.MARATHON -> 8 to 0
+            GoalDistance.ULTRA -> 5 to 0
+            else -> 15 to 4
+        }
+        val meters = if (group == GoalDistance.ONE_MILE && km < 2) 1609 else (km * 1000).roundToInt()
         return workout(
-            week, day, if (goal) WorkoutType.RACE else WorkoutType.TEST_RACE, definition, variant,
-            title = if (fiveKmTest) FIVE_KM_TEST else if (goal) "Goal race: $name" else "Test race: $name",
+            week, day, if (goal) WorkoutType.RACE else WorkoutType.TEST_RACE, "Training-Race.md", variant,
+            title = if (goal) "Goal race: $name" else "Test race: $name",
             level = "Race",
             purpose = if (goal) {
                 "Run as fast as possible over the distance and measure the effect of the plan."
             } else {
                 "Measure current form and serve as race-specific training during the plan."
             },
-            summary = "WU + $strides×20″ strides + $name @${race.pace} (~$predicted), HR ${hr.replaceFirstChar { it.lowercaseChar() }} + CD",
+            summary = "WU${if (strides > 0) " + $strides×20″ strides" else ""} + $name @${race.pace} (~$predicted), HR ${hr.replaceFirstChar { it.lowercaseChar() }} + CD",
             pace = race.pace,
             hr = hr,
             rules = listOf(
-                "Do not run the first km faster than the expected race pace.",
+                "Do not run the first $first faster than the expected race pace.",
+                control,
                 "Heat, strong wind or a hilly route: adjust the expected time instead of forcing the pace.",
                 "Stop if tendons or joints hurt – a race is not worth an injury.",
             ),
-            items = listOf(
-                warmUp(if (halfMarathon) 10 else 15),
-                strides(strides),
-                Part(StepKind.RUN, race, "Evenly paced – first km no faster than planned", StepTarget.NONE, meters = (km * 1000).roundToInt()),
-                coolDown(15),
+            items = listOfNotNull(
+                warmUp(warmUp),
+                if (strides > 0) strides(strides) else null,
+                Part(StepKind.RUN, race, "Evenly paced – first $first no faster than planned", StepTarget.NONE, meters = meters),
+                coolDown(if (group == GoalDistance.MARATHON || group == GoalDistance.ULTRA) 10 else 15),
             ),
             targetTime = "~$predicted",
         )
@@ -507,14 +499,6 @@ class Sessions(private val planId: String, private val levels: Levels) {
             definition = definition,
             variant = variant,
         )
-    }
-
-    companion object {
-        /** The title of the mile test (Training-MileTest.md). */
-        const val MILE_TEST = "Mile test"
-
-        /** The title of the 5 km test as the goal race (Training-5KTest.md). */
-        const val FIVE_KM_TEST = "5 km test"
     }
 
     private fun step(part: Part) = Step(

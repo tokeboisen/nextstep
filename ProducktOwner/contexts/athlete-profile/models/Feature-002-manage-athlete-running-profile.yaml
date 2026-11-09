@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 39
+version: 40
 status: draft
 created: '2026-10-27'
 use_case:
@@ -172,6 +172,11 @@ flows:
   - from: AGG-04
     to: EVT-05
 rules:
+  - applies_to:
+      - VIEW-01
+    text: >-
+      At the bottom of VIEW-01 "Athlete running profile" (the tab "Profile") is the link "Privacy policy",
+      which opens the privacy policy (Read privacy policy).
   - applies_to:
       - SVC-01
       - CMD-04

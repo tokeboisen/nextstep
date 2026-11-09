@@ -380,6 +380,8 @@ class ParadigmChecks(
         return when {
             race.definition == "Training-MileTest.md" || text.contains("Mile", ignoreCase = true) -> GoalDistance.ONE_MILE
             text.contains("Half marathon") -> GoalDistance.HALF_MARATHON
+            text.contains("Marathon") -> GoalDistance.MARATHON
+            text.contains("Ultra") -> GoalDistance.ULTRA
             text.contains("10 km") -> GoalDistance.TEN_KM
             text.contains("5 km") -> GoalDistance.FIVE_KM
             else -> null

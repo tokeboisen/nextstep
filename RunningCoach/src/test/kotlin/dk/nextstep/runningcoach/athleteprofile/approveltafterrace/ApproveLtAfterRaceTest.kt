@@ -112,7 +112,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
     private fun testAthlete(vararg testRaces: Pair<GoalDistance, LocalDate>, goal: GoalDistance = GoalDistance.TEN_KM): Athlete {
         val athlete = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
         profileService.setLtHrAndLtPace(athlete, SetLtHrAndLtPace(BigDecimal(169), BigDecimal(269), BigDecimal(189)))
-        val distanceInKm = if (goal == GoalDistance.DISTANCE_IN_KM) BigDecimal("7.5") else null
+        val distanceInKm = if (goal == GoalDistance.DISTANCE_IN_KM) BigDecimal(8) else null
         goalService.setPrimaryGoal(athlete, SetPrimaryGoal(goal.name, distanceInKm, MARCH_6_2027.toString()), OCTOBER_28_2026)
         if (testRaces.isNotEmpty()) {
             goalService.planTestRaces(athlete, PlanTestRaces(testRaces.map { (distance, date) -> TestRaceInput(distance.name, date.toString()) }))
@@ -235,8 +235,8 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
 
         // A primary goal with a distance in km gives LT pace only (the rule only mentions 10 km and half marathon).
         val custom = testAthlete(goal = GoalDistance.DISTANCE_IN_KM)
-        service.recordRaceResult(custom, RecordRaceResult("DISTANCE_IN_KM", "2027-03-06", BigDecimal(1980), BigDecimal(170)), today = MARCH_6_2027)
-        assertEquals(LtProposed(null, 275, RaceReference(GoalDistance.DISTANCE_IN_KM, BigDecimal("7.5"), MARCH_6_2027)), profiles.load(custom).ltProposal)
+        service.recordRaceResult(custom, RecordRaceResult("DISTANCE_IN_KM", "2027-03-06", BigDecimal(2112), BigDecimal(170)), today = MARCH_6_2027)
+        assertEquals(LtProposed(null, checkNotNull(Vdot.ltPace(8000.0, 2112 / 60.0)), RaceReference(GoalDistance.DISTANCE_IN_KM, BigDecimal(8), MARCH_6_2027)), profiles.load(custom).ltProposal)
     }
 
     // Rule: "EVT-03 "LT approved" makes the Athlete zones calculator calculate the zones (Manage athlete running profile)".

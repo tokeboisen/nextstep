@@ -5,7 +5,7 @@ bounded_context: Training Plan
 product: Running Coach
 source: models/Feature-003-calculate-training-plan.drawio
 semantics: event-modeling-semantik.md
-version: 34
+version: 35
 status: draft
 created: 2026-10-27
 ```
@@ -212,13 +212,13 @@ Scenario: The plan is recalculated when the primary goal is removed
 Scenario: A test race replaces the quality workout of its week
   Given EVT-10 "Test races planned" has been recorded with One mile on Tuesday 1 December 2026
   When SVC-01 "Training plan engine" performs CMD-01 "Calculate workouts"
-  Then Tuesday 1 December 2026 is the mile test instead of the Speed workout
+  Then Tuesday 1 December 2026 is the one-mile test race (Training-Race.md) instead of the Speed workout
   And Wednesday 2 December 2026 is a recovery day
 ```
 
 ## 10. Validation and open questions
 
-### Resolved in version 34
+### Resolved in version 35
 
 | # | Question | Resolution |
 |---|---|---|

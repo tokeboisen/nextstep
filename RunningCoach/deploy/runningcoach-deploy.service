@@ -1,0 +1,11 @@
+# Pulls the newest Running Coach image and starts it (deploy.sh). Started by runningcoach-deploy.timer.
+[Unit]
+Description=Running Coach: start the newest image
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+ExecStart=/usr/bin/bash /opt/runningcoach/deploy.sh

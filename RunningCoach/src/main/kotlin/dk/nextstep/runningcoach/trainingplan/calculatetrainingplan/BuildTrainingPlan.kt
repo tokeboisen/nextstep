@@ -255,7 +255,7 @@ class BuildTrainingPlan(
         var thresholdIndex = 0
         slots.forEachIndexed { day, slot ->
             slot.race?.let { race ->
-                workouts += if (race.distance == GoalDistance.ONE_MILE) sessions.mileTest(n, day, race.goal) else sessions.race(n, day, race.km, race.name, race.goal)
+                workouts += sessions.race(n, day, race.km, race.name, race.goal, checkNotNull(GoalDistance.group(race.distance, race.km)))
             }
             when (slot.focus) {
                 TrainingFocus.SPEED -> workouts += sessions.tenTwentyThirty(n, day, tenTwentyThirtyBlocks(week))
@@ -330,7 +330,7 @@ class BuildTrainingPlan(
         if (short) return maxOf(PlanRules.MIN_EASY_KM, ((previousLong ?: standard) * PlanRules.SHORT_LONG_RUN_SHARE).roundToInt())
         var km = standard
         previousLong?.let { km = minOf(km, it + PlanRules.LONG_RUN_MAX_INCREASE_KM) }
-        PlanRules.longRunCapKm(goal.distance)?.let { km = minOf(km, it) }
+        PlanRules.longRunCapKm(goal.distance, goal.km)?.let { km = minOf(km, it) }
         val twoHours = floor(PlanRules.MAX_LONG_RUN_MINUTES * 60 / levels.easy.paceMid).toInt()
         if (km > twoHours) {
             repairs += "Week ${week.number}: the long run was cut from $km to $twoHours km, so it is under 2 hours (K-07, R-96 step 3)."

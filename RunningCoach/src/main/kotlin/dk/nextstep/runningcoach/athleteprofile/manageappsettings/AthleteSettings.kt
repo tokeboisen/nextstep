@@ -1,4 +1,4 @@
-package dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount
+package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
@@ -9,8 +9,8 @@ import java.util.UUID
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
-// Bounded context Athlete Profile, use case "Manage Garmin Connect Account":
-// ProducktOwner/features/Feature-008-manage-garmin-connect-account.md
+// Bounded context Athlete Profile, use case "Manage app settings":
+// ProducktOwner/contexts/athlete-profile/features/Feature-008-manage-app-settings.md
 //
 // None of the events contain the key, not even encrypted: [key] is the id of the row in garmin_connect_keys
 // (GarminApiKeys), which can be deleted when the key is discarded.
@@ -69,7 +69,7 @@ data class GarminConnectApiKey(
 data class GarminConnectAccount(val key: UUID, val expiry: LocalDate, val connected: Instant)
 
 /**
- * The athlete's Athlete Settings rebuilt from the stream `athlete-settings:<username>`. AGG-02 and AGG-03 are the same
+ * The athlete's Athlete Settings rebuilt from the stream `athlete-settings:<username>`. AGG-02 to AGG-04 are the same
  * concept, Athlete Settings in Athlete Profile, and therefore share a stream. Athlete Settings is a different concept from
  * Athlete (Feature-002), so it has its own stream.
  */
@@ -79,6 +79,8 @@ data class AthleteSettings(
     val apiKeys: List<GarminConnectApiKey>,
     /** AGG-03: the connected Garmin Connect account; null until a key is connected. */
     val garminConnect: GarminConnectAccount?,
+    /** AGG-04: coach feedback with or without AI (EVT-05). */
+    val coachFeedback: CoachFeedbackSettings = CoachFeedbackSettings.DEFAULT,
 ) {
     fun apiKey(key: UUID): GarminConnectApiKey? = apiKeys.lastOrNull { it.key == key }
 }
@@ -108,6 +110,9 @@ class AthleteSettingsStore(
                 }
                 GarminConnectAccountConnected.TYPE -> jsonMapper.readValue(event.data, GarminConnectAccountConnected::class.java).let {
                     settings.copy(garminConnect = GarminConnectAccount(it.key, it.expiry, it.connected))
+                }
+                CoachFeedbackSet.TYPE -> jsonMapper.readValue(event.data, CoachFeedbackSet::class.java).let {
+                    settings.copy(coachFeedback = CoachFeedbackSettings(it.aiFeedback, it.aiKey))
                 }
                 else -> settings
             }.copy(version = event.version)

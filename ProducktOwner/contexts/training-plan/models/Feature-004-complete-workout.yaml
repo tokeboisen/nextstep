@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 24
+version: 26
 status: draft
 created: '2026-10-28'
 use_case:
@@ -170,6 +170,11 @@ elements:
     name: Set completed activity details
     col: 6
     stack: 1
+    fields:
+      - name: Duration
+      - name: Distance
+      - name: Effort
+      - name: Feel
   - id: AGG-04
     type: aggregate
     name: Completed activity
@@ -178,6 +183,8 @@ elements:
     fields:
       - name: Duration
       - name: Distance
+      - name: Effort
+      - name: Feel
     description: >-
       A run the athlete has completed for a workout, either chosen from Garmin or entered by hand.
   - id: EVT-05
@@ -334,6 +341,13 @@ rules:
       was not used. VIEW-05 then lets the athlete enter Duration and Distance, and CMD-04 records them
       as a Completed activity (EVT-05).
   - applies_to:
+      - CMD-04
+      - AGG-04
+    text: >-
+      With Duration and Distance the athlete can enter Effort and Feel, as in Garmin. Both are optional.
+      Effort is the rating of perceived exertion (RPE) from 1 to 10. Feel is Very weak, Weak, Normal, Strong
+      or Very strong. A Completed activity from Garmin (AGG-03) always uses Garmin's Effort and Feel.
+  - applies_to:
       - CMD-02
       - AGG-03
     text: >-
@@ -342,8 +356,8 @@ rules:
       - VIEW-01
       - VIEW-03
     text: >-
-      The UI is in English. The bottom menu has the tabs "Today", "Plan", "Profile" and "Goals"; Garmin
-      Connect is connected from "Profile" (Feature-008).
+      The UI is in English. The bottom menu has the tabs "Today", "Plan", "Profile", "Goals" and "Statistics"
+      (Feature-011); Garmin Connect is connected from "Profile" (Feature-008).
   - applies_to:
       - EXT-01
       - AGG-03
@@ -361,6 +375,13 @@ rules:
       - VIEW-01
     text: The solution covers running only for now. Workouts have no strength training.
 scenarios:
+  - title: The athlete enters Effort and Feel
+    applies_to:
+      - CMD-04
+    gherkin: |-
+      Given EVT-02 "Workout completed" has been recorded for a Tempo workout without a Garmin activity
+      When the athlete performs CMD-04 "Set completed activity details" with Duration 40 minutes, Distance 8.2 km, Effort 7 and Feel "Normal"
+      Then EVT-05 "Workout completed manually" is recorded with Effort 7 and Feel "Normal"
   - title: The athlete marks today's workout as completed
     applies_to:
       - CMD-01
@@ -497,10 +518,10 @@ scenarios:
     applies_to:
       - VIEW-01
     gherkin: |-
-      Given week 12 has a 5 km test with the target time "~21:15" and no total time
+      Given week 12 has the 5 km goal race with the target time "~21:15" and no total time
       When the athlete opens VIEW-01 "Training plan" with the filter Week for week 12
       Then the heading "Week 12 – race" is shown
-      And the running time does not include the 5 km test
+      And the running time does not include the 5 km goal race
   - title: A deload week
     applies_to:
       - VIEW-01

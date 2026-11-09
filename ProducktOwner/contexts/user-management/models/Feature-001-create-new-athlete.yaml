@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 26
+version: 27
 status: draft
 created: '2026-10-26'
 use_case:
@@ -108,6 +108,11 @@ flows:
   - from: AGG-02
     to: EVT-03
 rules:
+  - applies_to:
+      - VIEW-01
+    text: >-
+      VIEW-01 "New user" has the link "Privacy policy", which opens the privacy policy (Read privacy policy)
+      before the user creates the user.
   - applies_to:
       - AGG-01
     text: >-

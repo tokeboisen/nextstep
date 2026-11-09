@@ -1,4 +1,4 @@
-package dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount
+package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
 import dk.nextstep.runningcoach.IntegrationTest
 import dk.nextstep.runningcoach.eventstore.EventStore
@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Feature-008 "Manage Garmin Connect Account": US-01 CMD-02 "Set Garmin Connect API key" → EVT-02, SVC-02 "Garmin Connect
+ * Feature-008 "Manage app settings": US-01 CMD-02 "Set Garmin Connect API key" → EVT-02, SVC-02 "Garmin Connect
  * Service" → CMD-01 "Get userprofile/settings" → EXT-01 → EVT-01 or EVT-03, SVC-03 → CMD-03 "Update Athlete settings" →
  * EVT-04, the rules in section 7 and VIEW-01 "Athlete Settings". US-01 has no Gherkin scenarios; the tests follow the rules.
  *

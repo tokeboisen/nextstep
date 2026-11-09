@@ -23,7 +23,7 @@ layout:
     bounded_context: Athlete Profile
     x: 6840
     'y': 0
-  - use_case: Manage Garmin Connect Account
+  - use_case: Manage app settings
     bounded_context: Athlete Profile
     x: 8640
     'y': 0
@@ -35,6 +35,14 @@ layout:
     bounded_context: Training Plan
     x: 1400
     'y': 0
+  - use_case: View athlete statistics
+    bounded_context: Training Plan
+    x: 3800
+    'y': 0
+  - use_case: Coach feedback on completed workout
+    bounded_context: Training Plan
+    x: 4400
+    'y': 0
   - use_case: Create new athlete
     bounded_context: User Management
     x: 0
@@ -42,4 +50,8 @@ layout:
   - use_case: Reset password
     bounded_context: User Management
     x: 1400
+    'y': 0
+  - use_case: Read privacy policy
+    bounded_context: User Management
+    x: 2400
     'y': 0

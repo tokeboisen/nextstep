@@ -8,7 +8,7 @@
  * activity from the Garmin list (CMD-03) or none (CMD-01). VIEW-04 shows the Completed activity from Garmin after EVT-04, and
  * VIEW-06 the entered one after EVT-05. The texts are in English (Feature-004, B4).
  *
- * Feature-008 "Manage Garmin Connect Account": VIEW-01 "Athlete Settings" (#/settings) is opened from the Profile tab and
+ * Feature-008 "Manage app settings": VIEW-01 "Athlete Settings" (#/settings) is opened from the Profile tab and
  * performs CMD-02 "Set Garmin Connect API key". The key is never shown again.
  *
  * Feature-010 "Reset password": the Profile tab shows the link to VIEW-01 "Users" (/admin/users) only to the admin
@@ -16,6 +16,9 @@
  *
  * The Profile tab (#/profile) is Feature-002 VIEW-01 "Athlete running profile": CMD-01 "Set LT HR and LT Pace",
  * CMD-02 "Set current weekly distance" and CMD-03 "Set available days". The zones (EVT-05) are read-only.
+ *
+ * The Statistics tab (#/statistics) is Feature-011 VIEW-01 "Statistics": plan compliance, planned and run km per week and the
+ * weekly training load. It only shows information.
  *
  * The Goals tab (#/goals) is Feature-006 VIEW-01 "Goals": CMD-01 "Set primary goal", CMD-02 "Plan test races",
  * CMD-03 "Remove primary goal" (SVC-01 then sets "Run longer", CMD-04 → EVT-05) and CMD-05 "Set plan start".
@@ -125,9 +128,11 @@ async function saveDetails(e,id){
   const f=e.target, err=f.querySelector('.formerror');
   const duration=parseDuration(f.elements.duration.value), distance=parseKm(f.elements.distance.value);
   if(!duration||!distance){err.textContent='Enter the duration as h:mm:ss or mm:ss and the distance in km.';err.hidden=false;return false}
-  try{await command(id,'set-completed-activity-details',{duration,distance});delete ERRORS[id]}
+  const opt=n=>f.elements[n].value===''?null:+f.elements[n].value;
+  try{await command(id,'set-completed-activity-details',{duration,distance,effort:opt('effort'),feel:opt('feel')});delete ERRORS[id]}
   catch(x){err.textContent=SAVE_ERROR;err.hidden=false;return false}
   await refresh(true);
+  awaitFeedback(id);
   return false;
 }
 function fmtDuration(sec){
@@ -192,6 +197,7 @@ async function chooseGarmin(gid){
     delete ERRORS[p.id];
     PICK=null;closeDialog();
     await refresh(true);
+    awaitFeedback(p.id);
   }catch(x){
     if(PICK!==p)return;
     p.saving=false;p.error=x.detail&&[400,409,503].includes(x.status)?x.detail:SAVE_ERROR;p.code=x.code||'';
@@ -240,6 +246,150 @@ function garminActivityHTML(a){
   return h+`<p class="hint">From Garmin Connect.</p>`;
 }
 
+/* ============ Statistics: VIEW-01 "Statistics" (Feature-011 "View athlete statistics") ============ */
+let STATS=null;            // StatisticsView from GET /api/statistics; null before it is loaded or without a training plan
+let STATS_ERROR=false, STATS_LOADING=false, STATS_NONE=false;
+
+async function loadStats(){
+  if(STATS_LOADING)return;
+  STATS_LOADING=true;
+  const before=JSON.stringify(STATS), failedBefore=STATS_ERROR, noneBefore=STATS_NONE;
+  try{STATS=await api('GET','/api/statistics?date='+iso(todayDate()));STATS_NONE=!STATS;STATS_ERROR=false}
+  catch(e){if(!STATS)STATS_ERROR=true}
+  STATS_LOADING=false;
+  if(statsShown()&&(JSON.stringify(STATS)!==before||STATS_ERROR!==failedBefore||STATS_NONE!==noneBefore))render(true);
+}
+function retryStats(){STATS_ERROR=false;render(true);loadStats()}
+
+const km1=v=>v==null?'–':(Math.round(+v*10)/10).toLocaleString('en-GB');
+const pct=v=>v==null?'–':v+' %';
+/* The weeks' markings, as in the tab "Plan" */
+function weekMarks(w){const m=[];if(w.deload)m.push('Deload');if(w.testRace)m.push('Test race');if(w.race)m.push('Race week');return m}
+
+/* A bar chart with one or two series per week. series: [{key,label,cls}] with the values in each week; stacked=true stacks
+   them (the training load), otherwise they stand side by side (planned and run km). A week's hit target is the whole column. */
+function barChartSVG(id,weeks,series,opts){
+  /* Drawn at the width it is shown in, so the axis text keeps its size on a phone (.wrap, padding and the chart's border) */
+  const W=Math.max(300,Math.min(720,document.documentElement.clientWidth)-46),H=220,L=36,R=8,T=12,B=40;
+  const val=(w,s)=>w[s.key]==null?null:+w[s.key];
+  const total=w=>opts.stacked?series.reduce((a,s)=>a+(val(w,s)||0),0):Math.max(...series.map(s=>val(w,s)||0));
+  const max=Math.max(1,...weeks.map(total));
+  const step=[1,2,5,10,20,25,50,100,200,250,500,1000].find(s=>max/s<=4)||Math.ceil(max/4);
+  const top=Math.ceil(max/step)*step, y=v=>T+(H-T-B)*(1-v/top), cw=(W-L-R)/weeks.length;
+  const n=opts.stacked?1:series.length, gap=2, bw=Math.min(28,(cw*0.7-gap*(n-1))/n);
+  /* A bar with a rounded data end (4px) anchored to the baseline */
+  const bar=(x,y0,y1,cls,round)=>{const h=y0-y1;if(h<=0)return '';const r=round?Math.min(4,h,bw/2):0;
+    return `<path class="${cls}" d="M${x},${y0}V${y1+r}${r?`Q${x},${y1} ${x+r},${y1}`:''}H${x+bw-r}${r?`Q${x+bw},${y1} ${x+bw},${y1+r}`:''}V${y0}Z"/>`};
+  let g='';
+  for(let v=0;v<=top;v+=step)g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  weeks.forEach((w,i)=>{
+    const cx=L+cw*i+cw/2, x0=cx-(n*bw+gap*(n-1))/2;
+    if(w.number===STATS.currentWeek)g+=`<rect class="now" x="${L+cw*i}" y="${T}" width="${cw}" height="${H-T-B}"/>`;
+    if(opts.stacked){
+      let acc=0;const vis=series.filter(s=>val(w,s));
+      vis.forEach((s,k)=>{const v=val(w,s);const y0=y(acc)-(k?gap:0), y1=y(acc+v);g+=bar(x0,y0,y1,s.cls,k===vis.length-1);acc+=v});
+    }else series.forEach((s,k)=>{const v=val(w,s);if(v!=null)g+=bar(x0+k*(bw+gap),y(0),y(v),s.cls,true)});
+    const marks=weekMarks(w).map(m=>m[0]).join(' ');
+    g+=`<text class="axis${w.number===STATS.currentWeek?' strong':''}" x="${cx}" y="${H-B+16}" text-anchor="middle">${w.number}</text>`;
+    if(marks)g+=`<text class="axis" x="${cx}" y="${H-B+31}" text-anchor="middle">${marks}</text>`;
+    g+=`<rect class="hit" x="${L+cw*i}" y="${T}" width="${cw}" height="${H-T}" data-i="${i}" tabindex="0"
+      onpointerenter="chartTip('${id}',${i},event)" onpointerdown="chartTip('${id}',${i},event)" onfocus="chartTip('${id}',${i},event)" onpointerleave="chartTip('${id}')" onblur="chartTip('${id}')"/>`;
+  });
+  g+=`<line class="base" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  const legend=series.length>1?`<ul class="legend">${series.map(s=>`<li><i class="${s.cls}"></i>${esc(s.label)}</li>`).join('')}</ul>`:'';
+  return `${legend}<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label)}">${g}</svg><div class="tip" hidden></div></div>
+    <p class="hint">Week numbers along the bottom. D = deload, T = test race, R = race week; the shaded column is the current week.</p>`;
+}
+/* The hover layer: the week's values next to the column */
+const CHART_TIPS={};
+function chartTip(id,i,ev){
+  const c=$(id);if(!c)return;const tip=c.querySelector('.tip');
+  if(i==null){tip.hidden=true;return}
+  tip.innerHTML=CHART_TIPS[id](STATS.weeks[i]);tip.hidden=false;
+  const r=c.getBoundingClientRect(), hit=c.querySelectorAll('.hit')[i].getBoundingClientRect();
+  const left=Math.min(Math.max(hit.left-r.left+hit.width/2-tip.offsetWidth/2,0),r.width-tip.offsetWidth);
+  tip.style.left=left+'px';tip.style.top='0px';
+}
+CHART_TIPS['km-chart']=w=>`<b>Week ${w.number}</b>${weekMarks(w).map(m=>` · ${m}`).join('')}<br>Planned ${km1(w.plannedKm)} km<br>Run ${w.runKm==null?'–':km1(w.runKm)+' km'}`;
+CHART_TIPS['load-chart']=w=>`<b>Week ${w.number}</b>${weekMarks(w).map(m=>` · ${m}`).join('')}<br>Garmin ${w.garminLoad??'–'}<br>Estimated ${w.estimatedLoad??'–'}`;
+
+function statsHTML(){
+  const head=meta=>`<header class="hero"><div class="wrap"><p class="kicker">Running Coach</p><h1>Statistics</h1>${meta||''}</div></header>`;
+  if(STATS_NONE)return head()+`<div class="wrap"><div class="notice"><h3>No statistics yet</h3><p>Statistics are shown when there is a training plan.</p></div></div>`;
+  if(!STATS){
+    return head()+`<div class="wrap">${STATS_ERROR
+      ?`<div class="notice" role="alert"><h3>The statistics could not be loaded.</h3><button class="donebtn" onclick="retryStats()">Try again</button></div>`
+      :'<p class="muted" style="margin-top:2rem">Loading…</p>'}</div>`;
+  }
+  const s=STATS, c=s.compliance, l=s.trainingLoad;
+  const meta=`<div class="meta">
+    <div><b>${pct(c.workouts.percent)}</b><span>workouts · ${c.workouts.completed} of ${c.workouts.planned}</span></div>
+    <div><b>${pct(c.distancePercent)}</b><span>distance · ${km1(c.runKm)} of ${km1(c.plannedKm)} km</span></div>
+    <div><b>${pct(c.qualityWorkouts.percent)}</b><span>quality workouts · ${c.qualityWorkouts.completed} of ${c.qualityWorkouts.planned}</span></div></div>`;
+  let h=head(meta)+`<div class="wrap">`;
+  h+=`<h2>Plan compliance</h2><p class="muted">The workouts of the training plan up to and including today. Recovery runs are optional and not counted.</p>`;
+  if(c.withoutDistance)h+=`<p class="hint">${c.withoutDistance} completed ${c.withoutDistance===1?'workout has':'workouts have'} no distance and ${c.withoutDistance===1?'counts':'count'} with the planned distance.</p>`;
+  h+=`<h2>Planned and run km per week</h2>`+barChartSVG('km-chart',s.weeks,
+    [{key:'plannedKm',label:'Planned km',cls:'s1'},{key:'runKm',label:'Run km',cls:'s2'}],{label:'Planned and run km per week'});
+  h+=`<h2>Weekly training load</h2>`;
+  if(l.warning)h+=`<div class="notice warn" role="alert"><h3>⚠ Early signs of overload</h3><p>The training load of the last 7 days (${l.last7Days}) is more than 1.3 times the average of the last 28 days (${l.average28Days} per 7 days). Cut recovery runs first, then Sunday volume. Quality workouts are protected.</p></div>`;
+  h+=`<p class="muted">Last 7 days: <b>${l.last7Days}</b> · average per 7 days over the last 28 days: <b>${l.average28Days}</b>.</p>`;
+  h+=barChartSVG('load-chart',s.weeks,
+    [{key:'garminLoad',label:'Training load from Garmin',cls:'s3'},{key:'estimatedLoad',label:'Estimated load',cls:'s4'}],{label:'Training load per week',stacked:true});
+  if(l.estimatedWorkouts)h+=`<p class="hint">${l.estimatedWorkouts} completed ${l.estimatedWorkouts===1?'workout has':'workouts have'} no training load from Garmin; the load is estimated from the duration and the workout type.</p>`;
+  h+=`<details class="card tablewrap" style="margin-top:1rem"><summary>Show as table</summary><table><thead><tr><th>Week</th><th>Planned km</th><th>Run km</th><th>Garmin load</th><th>Estimated load</th></tr></thead><tbody>
+    ${s.weeks.map(w=>`<tr><td><b>${w.number}</b>${weekMarks(w).length?`<small>${esc(weekMarks(w).join(', '))}</small>`:''}</td><td class="n">${km1(w.plannedKm)}</td><td class="n">${w.runKm==null?'–':km1(w.runKm)}</td><td class="n">${w.garminLoad??'–'}</td><td class="n">${w.estimatedLoad??'–'}</td></tr>`).join('')}
+    </tbody></table></details>`;
+  return h+`</div>`;
+}
+const statsShown=()=>(location.hash||'#/')==='#/statistics';
+function refreshStats(){if(statsShown()&&STATS)loadStats()}
+/* The charts are drawn again at the new width */
+let STATS_WIDTH=document.documentElement.clientWidth;
+window.addEventListener('resize',()=>{const w=document.documentElement.clientWidth;if(statsShown()&&STATS&&w!==STATS_WIDTH){STATS_WIDTH=w;render(true)}});
+
+/* ============ Feature-012 "Coach feedback on completed workout": VIEW-01 and VIEW-02 ============ */
+const VERDICT={AS_PLANNED:'As planned',TOO_HARD:'Too hard',TOO_EASY:'Too easy',INCOMPLETE:'Incomplete'};
+const BASIS={GARMIN_SUMMARY:'Garmin summary',ENTERED:'Entered by you'};
+let COACHING={};   // workouts whose feedback is being written: id → true
+/* VIEW-02 "Coach feedback": the latest feedback with its feedback model; VIEW-01 when there is none */
+function coachFeedbackHTML(s){
+  const f=s.coachFeedback;
+  if(!f){
+    return `<h2>Coach feedback</h2><div class="card">${COACHING[s.id]
+      ?'<p class="muted" style="margin:0" aria-live="polite">The coach is assessing the workout…</p>'
+      :`<p class="muted" style="margin-top:0">The coach assesses the workout against the plan when it is completed. If no feedback has come, ask for it.</p>
+        <button class="navbtn wide" type="button" onclick="askFeedback('${esc(s.id)}')">Get coach feedback</button>`}</div>`;
+  }
+  const list=(t,items)=>items&&items.length?`<h3>${t}</h3><ul class="rules">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  const model=f.feedbackModel==='AI'?`Written with AI (${esc(f.aiModel||'')})`:`Written from templates${f.reason?` – ${esc(f.reason)}`:''}`;
+  return `<h2>Coach feedback</h2><div class="card coach v-${esc(f.verdict.toLowerCase())}">
+    <p class="kicker" style="margin:0">${esc(VERDICT[f.verdict]||f.verdict)}</p>
+    <p style="margin:.2rem 0 .4rem"><b>${esc(f.summary)}</b></p>
+    ${list('Went well',f.wentWell)}${list('Adjust',f.adjust)}
+    <h3>Next workouts</h3><p>${esc(f.nextWorkouts)}</p>
+    <p class="hint">Based on: ${esc(BASIS[f.dataBasis]||f.dataBasis)}${f.notAssessed&&f.notAssessed.length?`. Not assessed: ${esc(f.notAssessed.join(', '))}`:''}. ${model}. ${esc(f.feedbackRules)}.</p></div>`;
+}
+/* CMD-01 "Assess workout" from VIEW-01 */
+async function askFeedback(id){
+  COACHING[id]=true;render(true);
+  try{await command(id,'coach-feedback');delete ERRORS[id]}catch(x){ERRORS[id]='The coach feedback could not be written. Try again.'}
+  delete COACHING[id];
+  await refresh(true);
+}
+/* SVC-01 "Coach" writes the feedback in the background after a completion; the plan is fetched again until it is there */
+function awaitFeedback(id){
+  COACHING[id]=true;
+  let tries=0;
+  const poll=async()=>{
+    await refresh(false);
+    const s=findWorkout(id);
+    if(!s||!s.completed||s.coachFeedback||++tries>=10){delete COACHING[id];render(true);return}
+    setTimeout(poll,3000);
+  };
+  setTimeout(poll,2000);
+}
+
 /* ============ Rendering ============ */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -266,6 +416,8 @@ function manualCompleteHTML(s){
   <form class="card" onsubmit="return saveDetails(event,'${esc(s.id)}')" novalidate>
     <label class="field">Duration<small>h:mm:ss or mm:ss</small><input name="duration" inputmode="numeric" autocomplete="off" placeholder="45:30"></label>
     <label class="field">Distance<small>km</small><input name="distance" inputmode="decimal" autocomplete="off" placeholder="7.5"></label>
+    <label class="field">Effort<small>Optional. How hard it felt, 1 (very easy) to 10 (maximal)</small><select name="effort"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+    <label class="field">Feel<small>Optional. How you felt during the run</small><select name="feel"><option value="">–</option>${[0,25,50,75,100].map(n=>`<option value="${n}">${feelText(n)}</option>`).join('')}</select></label>
     <div class="notice formerror" role="alert" hidden></div>
     <button class="donebtn" type="submit">Save</button>
   </form>`;
@@ -274,7 +426,9 @@ function manualCompleteHTML(s){
 function completedActivityHTML(a){
   return `<h2>Completed activity</h2><div class="card actmeta">
     <div><b>${fmtDuration(a.duration)}</b><span>duration</span></div>
-    <div><b>${esc(a.distance)} km</b><span>distance</span></div></div>`;
+    <div><b>${esc(a.distance)} km</b><span>distance</span></div>
+    ${a.effort!=null?`<div><b>${a.effort}/10</b><span>effort</span></div>`:''}
+    ${a.feel!=null?`<div><b>${esc(feelText(a.feel))}</b><span>feel</span></div>`:''}</div>`;
 }
 
 /* The Workout filter */
@@ -305,6 +459,8 @@ function detailHTML(s,opts={}){
   }
   /* VIEW-04 after EVT-04, VIEW-06 after EVT-05 and VIEW-05 after EVT-02 */
   if(s.completed)h+=s.garminActivity?garminActivityHTML(s.garminActivity):s.completedActivity?completedActivityHTML(s.completedActivity):manualCompleteHTML(s);
+  /* Feature-012: VIEW-02 after EVT-04/EVT-05, VIEW-01 without feedback (not before the manual details are entered) */
+  if(s.completed&&(s.garminActivity||s.completedActivity))h+=coachFeedbackHTML(s);
   h+=`</div>`;
   return h;
 }
@@ -623,15 +779,18 @@ function profileHTML(){
     ${p.hrZones.map(g=>`<tr><td><b>${esc(g.zone)}</b></td><td class="n">${hrText(g.hr)}</td><td>${g.zones.map(z=>esc(zoneName(z))).join(' + ')}</td></tr>`).join('')}
     </tbody></table></div>`;
   }
-  return h+`</div>`;
+  /* Feature-013: the link to VIEW-01 "Privacy policy" at the bottom of the tab "Profile" (Feature-002) */
+  return h+`<p class="muted" style="margin:2rem 0 1rem"><a href="/privacy">Privacy policy</a></p></div>`;
 }
 
 /* ============ Goals: VIEW-01 "Goals" (Feature-006) ============ */
 /* The distances from CMD-01 and CMD-02. "Run longer" is only set by SVC-01 (CMD-04) when the primary goal is removed. */
-const DIST={ONE_MILE:'One mile',FIVE_KM:'5 km',TEN_KM:'10 km',HALF_MARATHON:'Half marathon',DISTANCE_IN_KM:'Distance in km',RUN_LONGER:'Run longer'};
-const GOAL_DISTANCES=['ONE_MILE','FIVE_KM','TEN_KM','HALF_MARATHON','DISTANCE_IN_KM'];
+const DIST={ONE_MILE:'One mile',FIVE_KM:'5 km',TEN_KM:'10 km',HALF_MARATHON:'Half marathon',MARATHON:'Marathon',DISTANCE_IN_KM:'Distance in km',RUN_LONGER:'Run longer'};
+const GOAL_DISTANCES=['ONE_MILE','FIVE_KM','TEN_KM','HALF_MARATHON','MARATHON','DISTANCE_IN_KM'];
 const TEST_RACE_DISTANCES=['ONE_MILE','FIVE_KM','TEN_KM','HALF_MARATHON'];
-const RACE_KM={ONE_MILE:1.609344,FIVE_KM:5,TEN_KM:10,HALF_MARATHON:21.0975};
+const RACE_KM={ONE_MILE:1.609344,FIVE_KM:5,TEN_KM:10,HALF_MARATHON:21.0975,MARATHON:42.195};
+/* A distance in km is a whole number of km from 1 to 100, ultra races included (Feature-006, Training-Race.md) */
+const wholeKm=v=>Number.isInteger(v)&&v>=1&&v<=100;
 /* The commands with the names from the model */
 const GOAL_COMMANDS={
   remove:{name:'Remove primary goal',path:'remove-primary-goal'},
@@ -693,8 +852,8 @@ function draftGoal(){
 
 /* The reasons are the same as the server's (ManageGoalsService) */
 const GOAL_MSG={
-  choose:'Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon or a distance in km.',
-  km:'Distance in km is required and must be greater than 0.',
+  choose:'Choose the distance of the primary goal: One mile, 5 km, 10 km, Half marathon, Marathon or a distance in km.',
+  km:'Distance in km is required and must be a whole number of km from 1 to 100.',
   date:'Enter the date of the primary goal.',
   target:'Enter the target time as h:mm:ss or mm:ss.',
   raceDistance:'A test race is One mile, 5 km, 10 km or Half marathon.',
@@ -727,7 +886,7 @@ function goalReasons(){
   }
   if(c.goal){
     if(!GOAL_DISTANCES.includes(d.distance))out.goal=GOAL_MSG.choose;
-    else if(d.distance==='DISTANCE_IN_KM'&&!(parseNum(d.km)>0))out.goal=GOAL_MSG.km;
+    else if(d.distance==='DISTANCE_IN_KM'&&!wholeKm(parseNum(d.km)))out.goal=GOAL_MSG.km;
     else if(!d.date)out.goal=GOAL_MSG.date;
     else if(d.targetTime.trim()&&!parseDuration(d.targetTime))out.goal=GOAL_MSG.target;
     else if(daysBetween(ps,d.date)<MIN_DAYS)out.goal=planTooShort(ps);
@@ -866,7 +1025,7 @@ function goalBodies(){
   if(c.goal){
     if(!GOAL_DISTANCES.includes(d.distance))throw new Error(GOAL_MSG.choose);
     const goal={distance:d.distance};
-    if(d.distance==='DISTANCE_IN_KM'){const km=parseNum(d.km);if(!(km>0))throw new Error(GOAL_MSG.km);goal.distanceInKm=km}
+    if(d.distance==='DISTANCE_IN_KM'){const km=parseNum(d.km);if(!wholeKm(km))throw new Error(GOAL_MSG.km);goal.distanceInKm=km}
     if(!d.date)throw new Error(GOAL_MSG.date);
     goal.date=d.date;
     if(d.targetTime.trim()){const t=parseDuration(d.targetTime);if(!t)throw new Error(GOAL_MSG.target);goal.targetTime=t}
@@ -984,7 +1143,7 @@ function goalsHTML(){
       ${GBASE.distance==='RUN_LONGER'?`<option value="RUN_LONGER" ${runLonger?'selected':''}>Run longer</option>`:''}
       ${GOAL_DISTANCES.map(k=>`<option value="${k}" ${d.distance===k?'selected':''}>${DIST[k]}</option>`).join('')}
     </select></label>
-    <label class="field" id="goal-km" ${d.distance==='DISTANCE_IN_KM'?'':'hidden'}>Distance in km<small>km</small><input name="km" inputmode="decimal" autocomplete="off" placeholder="7.5" value="${esc(d.km)}" oninput="onGoalInput(this)"></label>
+    <label class="field" id="goal-km" ${d.distance==='DISTANCE_IN_KM'?'':'hidden'}>Distance in km<small>Whole km from 1 to 100, ultra races included. The plan is built for this distance.</small><input name="km" inputmode="numeric" autocomplete="off" placeholder="12" value="${esc(d.km)}" oninput="onGoalInput(this)"></label>
     <label class="field">Date<small id="goal-date-hint">On ${longDate(addDays(ps,MIN_DAYS))} or later: at least 28 days after Plan start.</small><input type="date" name="date" min="${addDays(ps,MIN_DAYS)}" value="${esc(d.date)}" ${runLonger?'disabled':''} oninput="onGoalInput(this)"></label>
     <label class="field">Target time<small>Optional. h:mm:ss or mm:ss. Only shown next to the predicted time – paces always come from your current zones.</small><input name="targetTime" autocomplete="off" placeholder="21:00" value="${esc(d.targetTime)}" ${runLonger?'disabled':''} oninput="onGoalInput(this)"></label>
     <p class="hint" id="goal-predicted" hidden></p>
@@ -1003,7 +1162,7 @@ function goalsHTML(){
   <p class="muted">The test races by date, with the weeks between them and to the primary goal.</p>
   <div id="goals-overview"></div>
   <div class="notice formerror" id="goals-error" role="alert" hidden></div>
-  <button class="donebtn" id="goals-save" type="submit" disabled>Save</button>
+  <button class="donebtn" id="goals-save" type="submit" disabled>Generate new plan</button>
   </form>
   <div id="goals-races">${goalsRacesHTML()}</div></div>`;
   return h;
@@ -1287,7 +1446,7 @@ function ltProposalHTML(){
   return h+`</div>`;
 }
 
-/* ============ Athlete Settings: VIEW-01 (Feature-008 "Manage Garmin Connect Account") ============ */
+/* ============ Athlete Settings: VIEW-01 (Feature-008 "Manage app settings") ============ */
 let SETTINGS=null;         // AthleteSettingsView from GET /api/athlete-settings
 let SETTINGS_ERROR=false, SETTINGS_LOADING=false, KEY_SAVING=false;
 
@@ -1369,12 +1528,44 @@ function settingsHTML(){
   </div>
   <div class="notice formerror" id="key-error" role="alert" hidden></div>
   <button class="donebtn" id="key-save" type="submit" disabled>Save</button>
+  </form>`;
+  /* Feature-008 CMD-04 "Set coach feedback" */
+  const c=SETTINGS.coachFeedback||{aiFeedback:false,aiApiKeySet:false};
+  h+=`<h2>Coach feedback</h2>
+  <p class="muted">The coach assesses each completed workout by the same rules either way. With AI, Claude writes the feedback in a coach's own words – it uses your own AI API key from the Claude Console and costs a little per feedback. Your name and email are never sent.</p>
+  <form id="coach-form" onsubmit="return saveCoach(event)" novalidate><div class="card">
+    <label class="check"><input type="radio" name="ai" value="false" ${c.aiFeedback?'':'checked'} onchange="onCoachInput()">Without AI – written from templates</label>
+    <label class="check"><input type="radio" name="ai" value="true" ${c.aiFeedback?'checked':''} onchange="onCoachInput()">With AI – written by Claude</label>
+    <label class="field" id="ai-key-field" ${c.aiFeedback?'':'hidden'}>AI API key<small>${c.aiApiKeySet?'A key is set. Enter a new one only to replace it.':'Create an API key in the Claude Console (console.anthropic.com) and copy it here.'} It is stored encrypted and never shown again.</small>
+      <input type="password" name="aiApiKey" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="onCoachInput()"></label>
+  </div>
+  <div class="notice formerror" id="coach-error" role="alert" hidden></div>
+  <button class="donebtn" id="coach-save" type="submit" disabled>Save</button>
   </form></div>`;
   return h;
 }
+function onCoachInput(){
+  const f=$('coach-form');if(!f)return;
+  const ai=f.elements.ai.value==='true', c=SETTINGS.coachFeedback||{};
+  $('ai-key-field').hidden=!ai;
+  $('coach-save').disabled=ai===!!c.aiFeedback&&!f.elements.aiApiKey.value.trim();
+}
+async function saveCoach(e){
+  e.preventDefault();
+  const f=e.target, err=$('coach-error'), aiFeedback=f.elements.ai.value==='true', key=f.elements.aiApiKey.value.trim();
+  const c=SETTINGS.coachFeedback||{};
+  if(aiFeedback&&!key&&!c.aiApiKeySet){err.textContent='AI feedback requires an AI API key. Enter the key, or choose coach feedback without AI.';err.hidden=false;return false}
+  err.hidden=true;
+  const steps=[{name:'Set coach feedback',status:'active'}];showProgress(steps);
+  try{await api('POST','/api/athlete-settings/set-coach-feedback',{aiFeedback,aiApiKey:key||null});steps[0].status='ok'}
+  catch(x){steps[0].status='failed';steps[0].reason=x.status===400&&x.detail?x.detail:SAVE_ERROR}
+  if(steps[0].status==='ok'){f.reset();try{SETTINGS=await api('GET','/api/athlete-settings?date='+iso(todayDate()))}catch(x){}render(true)}
+  showResult(steps,steps[0].status==='ok'?[['✓','Coach feedback set',aiFeedback?'Written with AI':'Written from templates']]:[['✗',steps[0].name,'Not saved. '+steps[0].reason]],'',steps[0].status==='ok'?'Saved':'Not saved');
+  return false;
+}
 
 function show(html,tab,keepScroll){
-  for(const t of ['today','plan','profile','goals'])$('tab-'+t).classList.toggle('on',t===tab);
+  for(const t of ['today','plan','profile','goals','stats'])$('tab-'+t).classList.toggle('on',t===tab);
   const y=window.scrollY;
   $('app').innerHTML=`<main${keepScroll?'':' class="view"'}>${html}</main>`;
   window.scrollTo(0,keepScroll?y:0);
@@ -1401,6 +1592,12 @@ function render(keepScroll){
     if(!RACES&&!RACES_ERROR)loadRaces();
     show(goalsHTML(),'goals',keepScroll);
     updateGoalsForm();
+    return;
+  }
+  /* Feature-011: VIEW-01 "Statistics" is fetched on its own */
+  if(h==='#/statistics'){
+    if(!STATS&&!STATS_ERROR&&!STATS_NONE)loadStats();
+    show(statsHTML(),'stats',keepScroll);
     return;
   }
   /* Feature-007: VIEW-01 "Race result" and VIEW-02 "LT proposal" belong to the Goals tab */
@@ -1452,7 +1649,7 @@ function refreshProposal(){if(proposalShown()&&PROPOSAL&&!LT_SAVING)loadProposal
 /* Athlete Settings is fetched again when the athlete returns, unless something has been entered in the form */
 const settingsShown=()=>(location.hash||'#/')==='#/settings';
 function refreshSettings(){if(settingsShown()&&SETTINGS&&!KEY_SAVING&&!keyHasInput())loadSettings()}
-window.addEventListener('hashchange',()=>{if(PICK)closePick();render();refreshProfile();refreshGoals();refreshRaces();refreshProposal();refreshSettings()});
+window.addEventListener('hashchange',()=>{if(PICK)closePick();render();refreshProfile();refreshGoals();refreshRaces();refreshProposal();refreshSettings();refreshStats()});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
   if(PLAN||MISSING)refresh(false);
@@ -1461,6 +1658,7 @@ document.addEventListener('visibilitychange',()=>{
   refreshRaces();
   refreshProposal();
   refreshSettings();
+  refreshStats();
 });
 /* The dialog cannot be closed while Save is running */
 $('dialog').addEventListener('cancel',e=>{if(SAVING||GOALS_SAVING||RACE_SAVING||LT_SAVING||KEY_SAVING||(PICK&&PICK.saving))e.preventDefault()});

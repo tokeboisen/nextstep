@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 13
+version: 16
 status: draft
 created: '2026-10-28'
 use_case:
@@ -23,12 +23,12 @@ elements:
       Shows the primary goal, the planned test races and the length of the plan in weeks. Test races are
       listed by date with the weeks between them and to the primary goal.
     behavior: >-
-      The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon or a
-      distance in km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half
+      The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon, Marathon
+      or a distance in whole km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half
       marathon) with a date, and chooses Plan start: a Monday from today on. Dates that break the rules are
       shown with the reason before the athlete saves.
-      When the athlete saves, each command is performed if there are changes, and the athlete is told
-      that the training plan is being calculated.
+      The button "Generate new plan" saves: each command is performed if there are changes, and the
+      athlete is told that the training plan is being calculated.
   - id: CMD-01
     type: command
     name: Set primary goal
@@ -180,9 +180,11 @@ rules:
       - CMD-01
       - AGG-01
     text: >-
-      The athlete has at most one primary goal. Its distance is One mile, 5 km, 10 km, Half marathon or
-      a distance in km entered by the athlete (Distance in km is then required and greater than 0). A
-      new primary goal replaces the old one.
+      The athlete has at most one primary goal. Its distance is One mile, 5 km, 10 km, Half marathon,
+      Marathon or a distance in km entered by the athlete (Distance in km is then required and a whole
+      number of km from 1 to 100, so ultra races are included). The plan is built for that distance; the definition of the race and its
+      distance group are in TrainingParadigme/Workouts/Training-Race.md. A new primary goal replaces the
+      old one.
   - applies_to:
       - CMD-01
       - AGG-01
@@ -335,6 +337,28 @@ scenarios:
       When the athlete performs CMD-05 "Set plan start" with Monday 16 November 2026
       Then CMD-05 is rejected because the plan is shorter than 4 weeks
       And no event is recorded
+  - title: A distance in km must be whole km
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete has no primary goal
+      When the athlete performs CMD-01 "Set primary goal" with a distance in km of 7.5 on Saturday 23 January 2027
+      Then CMD-01 is rejected because the distance must be a whole number of km from 1 to 100
+      And no event is recorded
+  - title: The athlete sets an ultra race as the primary goal
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete has no primary goal
+      When the athlete performs CMD-01 "Set primary goal" with a distance in km of 100 on Saturday 12 June 2027
+      Then EVT-02 "Primary goal set" is recorded with 100 km
+  - title: The athlete sets a marathon as the primary goal
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete has no primary goal
+      When the athlete performs CMD-01 "Set primary goal" with Marathon on Sunday 18 April 2027
+      Then EVT-02 "Primary goal set" is recorded with Marathon
   - title: The athlete removes the primary goal
     applies_to:
       - CMD-03

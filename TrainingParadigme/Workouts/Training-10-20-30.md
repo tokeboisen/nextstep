@@ -34,4 +34,4 @@
 | 3 blocks | 15 min | Progression | Load 3 in block 1; load 2 in block 2 |
 | 4 blocks | 20 min | Established fitness | Load 3 from block 2; load 2 from block 3 |
 
-*Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). Block is the block's number in the plan. If the week has a test race on the speed day (e.g. the mile test), it replaces the workout.
+*Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). Block is the block's number in the plan. If the week has a test race on the speed day (e.g. one mile), it replaces the workout.

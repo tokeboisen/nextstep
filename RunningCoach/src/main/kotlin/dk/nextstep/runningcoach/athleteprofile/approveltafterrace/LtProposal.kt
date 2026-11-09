@@ -54,6 +54,8 @@ object LtEstimation {
      */
     fun estimate(race: RaceReference, finishingTime: Int, averageHr: Int?): LtEstimate? {
         require(finishingTime > 0) { "Finishing time must be greater than 0" }
+        // Feature-007: a race longer than a marathon (the Ultra group) gives no LT proposal; VDOT is not valid there.
+        if (race.km() > MARATHON_KM) return null
         val ltPace = Vdot.ltPace(race.km().toDouble() * 1000, finishingTime / 60.0) ?: return null
         return LtEstimate(ltHr(race.distance, averageHr), ltPace)
     }
@@ -71,3 +73,6 @@ object LtEstimation {
         else -> averageHr
     }
 }
+
+/** The marathon's length; longer races give no LT proposal (Feature-007, Training-Race.md). */
+private val MARATHON_KM = java.math.BigDecimal("42.195")

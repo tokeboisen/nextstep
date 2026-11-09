@@ -1,4 +1,4 @@
-package dk.nextstep.runningcoach.athleteprofile.managegarminconnectaccount
+package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
 import dk.nextstep.runningcoach.athleteprofile.managegoals.ManageGoalsService
 import dk.nextstep.runningcoach.garminconnect.GarminApiKey
