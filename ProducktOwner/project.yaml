@@ -27,13 +27,13 @@ layout:
     bounded_context: Athlete Profile
     x: 8640
     'y': 0
-  - use_case: Calculate training plan
-    bounded_context: Training Plan
-    x: 0
-    'y': 0
   - use_case: Complete workout
     bounded_context: Training Plan
     x: 1400
+    'y': 0
+  - use_case: Calculate training plan
+    bounded_context: Training Plan
+    x: 0
     'y': 0
   - use_case: View athlete statistics
     bounded_context: Training Plan

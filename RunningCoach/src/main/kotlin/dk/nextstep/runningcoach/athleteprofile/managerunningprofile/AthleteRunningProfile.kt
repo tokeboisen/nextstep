@@ -8,6 +8,7 @@ import dk.nextstep.runningcoach.eventstore.NewEvent
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.time.DayOfWeek
+import java.time.Instant
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
@@ -23,6 +24,19 @@ data class LtUpdated(val ltHr: Int, val ltPace: Int, val maxHr: Int?, val estima
 }
 
 /** EVT-03 "Weekly distance set" (AGG-02: Weekly distance in km). */
+/**
+ * EVT-06 "Weekly distance calculated" (AGG-05 Athlete: Weekly distance and Weekly distance source), recorded by SVC-02
+ * "Weekly distance calculator" from the latest [weeks] complete weeks with completed workouts.
+ */
+data class WeeklyDistanceCalculated(val weeklyDistance: BigDecimal, val weeks: Int) {
+    companion object {
+        const val TYPE = "WeeklyDistanceCalculated"
+    }
+}
+
+/** AGG-05's Weekly distance source: entered by the athlete (EVT-03) or calculated from the completed workouts (EVT-06). */
+enum class WeeklyDistanceSource { ENTERED, CALCULATED }
+
 data class WeeklyDistanceSet(val weeklyDistance: BigDecimal) {
     companion object {
         const val TYPE = "WeeklyDistanceSet"
@@ -85,7 +99,7 @@ data class AthleteRunningProfile(
      * Max HR is kept on approval, and an approved LT is not estimated.
      */
     val lt: LtUpdated?,
-    /** AGG-02. */
+    /** AGG-02 and AGG-05: the latest weekly distance, entered (EVT-03) or calculated (EVT-06). */
     val weeklyDistance: BigDecimal?,
     /** AGG-03; null until the athlete has set them. */
     val availableDays: List<AvailableDay>?,
@@ -96,6 +110,10 @@ data class AthleteRunningProfile(
      * or rejected (EVT-04); null when there is no proposal. A new proposal replaces an older one that is waiting.
      */
     val ltProposal: LtProposed? = null,
+    /** AGG-05 Weekly distance source; null without a weekly distance. */
+    val weeklyDistanceSource: WeeklyDistanceSource? = null,
+    /** When the athlete last entered a weekly distance (EVT-03); the calculation only uses weeks after it. */
+    val weeklyDistanceEnteredAt: Instant? = null,
 )
 
 /** Athlete running profiles in the event store, one stream per athlete. */
@@ -109,8 +127,15 @@ class AthleteRunningProfiles(
         eventStore.readStream(streamId(athlete)).fold(AthleteRunningProfile(0L, null, null, null, null)) { profile, event ->
             when (event.type) {
                 LtUpdated.TYPE -> profile.copy(lt = jsonMapper.readValue(event.data, LtUpdated::class.java))
-                WeeklyDistanceSet.TYPE ->
-                    profile.copy(weeklyDistance = jsonMapper.readValue(event.data, WeeklyDistanceSet::class.java).weeklyDistance)
+                WeeklyDistanceSet.TYPE -> profile.copy(
+                    weeklyDistance = jsonMapper.readValue(event.data, WeeklyDistanceSet::class.java).weeklyDistance,
+                    weeklyDistanceSource = WeeklyDistanceSource.ENTERED,
+                    weeklyDistanceEnteredAt = event.recordedAt,
+                )
+                WeeklyDistanceCalculated.TYPE -> profile.copy(
+                    weeklyDistance = jsonMapper.readValue(event.data, WeeklyDistanceCalculated::class.java).weeklyDistance,
+                    weeklyDistanceSource = WeeklyDistanceSource.CALCULATED,
+                )
                 AvailableDaysSet.TYPE ->
                     profile.copy(availableDays = jsonMapper.readValue(event.data, AvailableDaysSet::class.java).days)
                 AthleteZonesCalculated.TYPE ->

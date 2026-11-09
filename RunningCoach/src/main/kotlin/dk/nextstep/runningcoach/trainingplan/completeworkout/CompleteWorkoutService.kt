@@ -35,6 +35,9 @@ class InvalidCompletedActivityException(message: String) : RuntimeException(mess
  */
 data class CompletedActivityRecorded(val trainingPlan: String, val workout: String)
 
+/** Published when EVT-03 "Workout completion undone" has been stored (Feature-002 SVC-02, stimulus EVT-10). */
+data class CompletionUndoneRecorded(val trainingPlan: String, val workout: String)
+
 // Rejections of CMD-03 "Complete with Garmin activity". The messages are shown to the athlete.
 
 /** The workout is already completed; CMD-02 must undo it before a Garmin activity can be chosen. */
@@ -141,6 +144,7 @@ class CompleteWorkoutService(
                 ),
             ),
         )
+        publisher.publishEvent(CompletionUndoneRecorded(trainingPlan, workout))
     }
 
     /**

@@ -19,6 +19,8 @@ data class AthleteRunningProfileView(
     val maxHr: Int?,
     val maxHrDefault: Boolean,
     val weeklyDistance: BigDecimal?,
+    /** Whether the weekly distance is entered by the athlete or calculated from the completed workouts (Feature-002 SVC-02). */
+    val weeklyDistanceSource: WeeklyDistanceSource?,
     val availableDays: List<AvailableDay>?,
     val zones: List<ZoneView>,
     val hrZones: List<HrZone>,
@@ -43,6 +45,7 @@ class AthleteRunningProfileViews(
             maxHr = profile.lt?.maxHr ?: zones?.maxHr ?: AthleteZones.defaultMaxHr(athlete.age(LocalDate.now(clock))),
             maxHrDefault = profile.lt?.maxHr == null,
             weeklyDistance = profile.weeklyDistance,
+            weeklyDistanceSource = profile.weeklyDistanceSource,
             availableDays = profile.availableDays,
             zones = zones?.zones.orEmpty().map { ZoneView(it.zone, it.hr?.let { _ -> AthleteZones.LT_HR_PERCENT[it.zone] }, it.hr, it.pace) },
             hrZones = zones?.hrZones.orEmpty(),

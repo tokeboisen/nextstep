@@ -5,7 +5,7 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="BOUNDED-CONTEXT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
-          <mxGeometry x="-160" y="-360" width="1200" height="2370" as="geometry" />
+          <mxGeometry x="-160" y="-360" width="1200" height="2570" as="geometry" />
         </mxCell>
         <mxCell id="BOUNDED-CONTEXT-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Bounded Context: Training Plan" vertex="1">
           <mxGeometry x="-160" y="-400" width="1200" height="40" as="geometry" />
@@ -14,7 +14,7 @@
           <mxGeometry x="-150" y="-360" width="400" height="80" as="geometry" />
         </mxCell>
         <mxCell id="USE-CASE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
-          <mxGeometry x="-120" y="-200" width="1120" height="2170" as="geometry" />
+          <mxGeometry x="-120" y="-200" width="1120" height="2370" as="geometry" />
         </mxCell>
         <mxCell id="USE-CASE-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Use Case: Calculate training plan" vertex="1">
           <mxGeometry x="-120" y="-240" width="1120" height="40" as="geometry" />
@@ -96,6 +96,12 @@
         <mxCell id="EVT-12-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
           <mxGeometry x="0" y="1790" width="120" height="20" as="geometry" />
         </mxCell>
+        <mxCell id="EVT-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" value="Weekly distance calculated&lt;br&gt;&lt;br&gt;(Manage athlete running profile)" vertex="1">
+          <mxGeometry x="0" y="2010" width="120" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="EVT-13-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="1990" width="120" height="20" as="geometry" />
+        </mxCell>
         <UserObject id="CMD-02" label="Plan blocks and weeks" tooltip="Plans the blocks and weeks of the training plan: phases, deload weeks, test race weeks and the race week.">
           <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#66B2FF;strokeColor=#6C8EBF;" vertex="1">
             <mxGeometry x="400" y="950" width="120" height="120" as="geometry" />
@@ -119,25 +125,28 @@
         <mxCell id="FLOW-AGG-02-EVT-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3333;entryDx=0;entryDy=0;" value="" edge="1" source="AGG-02" target="EVT-02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-06-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-06" target="SVC-01">
+        <mxCell id="FLOW-EVT-06-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2222;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-06" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-07-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.375;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-07" target="SVC-01">
+        <mxCell id="FLOW-EVT-07-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3333;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-07" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-08-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.125;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-08" target="SVC-01">
+        <mxCell id="FLOW-EVT-08-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.1111;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-08" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-09-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-09" target="SVC-01">
+        <mxCell id="FLOW-EVT-09-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.4444;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-09" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-10-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.625;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-10" target="SVC-01">
+        <mxCell id="FLOW-EVT-10-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5556;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-10" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-11-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-11" target="SVC-01">
+        <mxCell id="FLOW-EVT-11-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6667;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-11" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-EVT-12-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.875;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-12" target="SVC-01">
+        <mxCell id="FLOW-EVT-12-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7778;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-12" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-13-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.8889;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-13" target="SVC-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="FLOW-SVC-01-CMD-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.6667;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="SVC-01" target="CMD-02">

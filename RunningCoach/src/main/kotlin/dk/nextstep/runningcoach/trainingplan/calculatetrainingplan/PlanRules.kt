@@ -1,6 +1,7 @@
 package dk.nextstep.runningcoach.trainingplan.calculatetrainingplan
 
 import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
+import java.math.BigDecimal
 
 // Bounded context Training Plan, use case "Calculate training plan": ProducktOwner/features/Feature-003-calculate-training-plan.md
 // The rules and parameters are in TrainingParadigme/Plan-rules.md.
@@ -55,6 +56,12 @@ object PlanRules {
 
     /** P-51: minimum number of workouts with strides per week. */
     const val MIN_STRIDES_PER_WEEK = 2
+
+    /** P-16: the share of the planned volume below which the plan adapts (R-27). */
+    val ADAPT_SHARE = BigDecimal("0.80")
+
+    /** P-17: complete weeks in a row below P-16 before the plan adapts (R-27). */
+    const val ADAPT_WEEKS = 2
 
     /** K-07: the long run is kept under 2 hours (Training-Paradigme.md, Long run). */
     const val MAX_LONG_RUN_MINUTES = 120

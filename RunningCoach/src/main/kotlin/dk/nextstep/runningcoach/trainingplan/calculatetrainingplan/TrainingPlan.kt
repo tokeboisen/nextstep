@@ -29,6 +29,10 @@ data class TrainingPlan(
     val workouts: List<Workout>,
     /** Quality report: the result of the paradigm checks (Plan-rules.md, R-110). */
     val qualityReport: QualityReport? = null,
+    /** The locked start volume in km (R-20); null in plans from before it was locked, where week 1's volume is used. */
+    val startVolume: Int? = null,
+    /** When the athlete entered the weekly distance the start volume comes from (Feature-002 EVT-03); null if never. */
+    val startVolumeEnteredAt: java.time.Instant? = null,
 ) {
     /** The last day of the training plan: Sunday of the last week. (A function, so it is not stored in EVT-02.) */
     fun end(): LocalDate = start.plusDays(weeks.size * 7L - 1)

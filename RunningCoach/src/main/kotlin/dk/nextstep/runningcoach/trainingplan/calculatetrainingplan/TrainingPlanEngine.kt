@@ -10,7 +10,10 @@ import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunni
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunningProfiles
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteZonesCalculated
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AvailableDaysSet
+import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistance
+import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistanceCalculated
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistanceSet
+import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistanceSource
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import dk.nextstep.runningcoach.trainingplan.completeworkout.CompleteWorkoutService
@@ -116,16 +119,17 @@ class TrainingPlanEngine(
         val start = goal.planStart ?: primaryGoal.planStart
         val id = current?.id ?: ("plan-" + UUID.nameUUIDFromBytes("${athlete.username}/$start".toByteArray(StandardCharsets.UTF_8)).toString().take(8))
         val zones = zoneValues(checkNotNull(profile.zones))
+        val (startVolume, startKm) = startVolume(current, start, primaryGoal, profile, today)
         val build = BuildTrainingPlan(
             planId = id,
             start = start,
             goal = PlanGoal(primaryGoal.distance, primaryGoal.km()?.toDouble(), primaryGoal.date),
             testRaces = goal.testRaces,
             days = checkNotNull(profile.availableDays),
-            startKm = checkNotNull(profile.weeklyDistance).setScale(0, RoundingMode.HALF_UP).toInt(),
+            startKm = startKm,
             zones = zones,
         )
-        val fresh = build.build()
+        val fresh = build.build().copy(startVolume = startVolume, startVolumeEnteredAt = profile.weeklyDistanceEnteredAt)
         if (current == null) {
             val report = ParadigmChecks(fresh, zones, goal.testRaces, profile.availableDays).report(build.repairs, build.notes, changed = null, keptChanged = emptyList())
             trainingPlans.record(fresh.copy(qualityReport = report), 0L, athlete)
@@ -169,6 +173,43 @@ class TrainingPlanEngine(
         warn(plan.id, report)
     }
 
+    /**
+     * R-20 and R-27: the locked start volume, and the start volume the plan is built from. The start volume is set from the
+     * weekly distance when the plan is first built, when Plan start or the primary goal changes, or when the athlete has
+     * entered a weekly distance since; otherwise it stays locked. When the weekly distance is calculated and the athlete
+     * has run less than `P-16` of the planned volume in each of the latest `P-17` complete weeks, the plan is built from
+     * the calculated weekly distance – never higher than the locked start volume.
+     */
+    private fun startVolume(
+        current: TrainingPlan?,
+        start: LocalDate,
+        goal: PrimaryGoalSet,
+        profile: AthleteRunningProfile,
+        today: LocalDate,
+    ): Pair<Int, Int> {
+        val weekly = checkNotNull(profile.weeklyDistance).setScale(0, RoundingMode.HALF_UP).toInt()
+        val goalChanged = current?.primaryGoal?.let {
+            it.distance != goal.distance || it.date != goal.date || it.distanceInKm?.toDouble() != goal.distanceInKm?.toDouble()
+        } ?: true
+        val unlocked = current == null || current.start != start || goalChanged || current.startVolumeEnteredAt != profile.weeklyDistanceEnteredAt
+        if (unlocked) return weekly to weekly
+        val locked = current.startVolume ?: current.weeks.firstOrNull()?.volume?.setScale(0, RoundingMode.HALF_UP)?.toInt() ?: weekly
+        if (profile.weeklyDistanceSource != WeeklyDistanceSource.CALCULATED || weekly >= locked) return locked to locked
+        return locked to if (behind(current, today)) weekly else locked
+    }
+
+    /** R-27: the run km were below `P-16` of the planned volume in each of the latest `P-17` complete weeks. */
+    private fun behind(plan: TrainingPlan, today: LocalDate): Boolean {
+        val currentMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val complete = plan.weeks.filter { plan.dateOf(it.number, 0) < currentMonday && it.volume != null }.takeLast(PlanRules.ADAPT_WEEKS)
+        if (complete.size < PlanRules.ADAPT_WEEKS) return false
+        val completions = completeWorkoutService.completions(plan.workouts.map { it.id })
+        val run = WeeklyDistance.completeWeeks(plan, completions, today).toMap()
+        return complete.all { week ->
+            (run[week.number] ?: BigDecimal.ZERO) < checkNotNull(week.volume).multiply(PlanRules.ADAPT_SHARE)
+        }
+    }
+
     /** K-27: workouts from [from] that are new or changed compared with [old]. */
     private fun changed(old: TrainingPlan, new: TrainingPlan, from: LocalDate): Int {
         val before = old.workouts.associateBy { it.id }
@@ -186,8 +227,8 @@ class TrainingPlanEngine(
     private companion object {
         const val ATTEMPTS = 3
 
-        /** Feature-002 EVT-05, EVT-03 and EVT-04 (stimuli EVT-08, EVT-06 and EVT-07). */
-        val PROFILE_STIMULI = setOf(AthleteZonesCalculated.TYPE, WeeklyDistanceSet.TYPE, AvailableDaysSet.TYPE)
+        /** Feature-002 EVT-05, EVT-03, EVT-04 and EVT-06 (stimuli EVT-08, EVT-06, EVT-07 and EVT-13). */
+        val PROFILE_STIMULI = setOf(AthleteZonesCalculated.TYPE, WeeklyDistanceSet.TYPE, AvailableDaysSet.TYPE, WeeklyDistanceCalculated.TYPE)
 
         /** Feature-006 EVT-02/EVT-05, EVT-03, EVT-04 and EVT-06 (stimuli EVT-09, EVT-10, EVT-11 and EVT-12). */
         val GOAL_STIMULI = setOf(PrimaryGoalSet.TYPE, TestRacesPlanned.TYPE, PrimaryGoalRemoved.TYPE, PlanStartSet.TYPE)

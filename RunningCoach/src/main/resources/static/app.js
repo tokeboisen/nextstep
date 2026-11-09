@@ -737,7 +737,7 @@ function profileHTML(){
   let h=head+`<div class="meta">
     ${p.ltHr!=null?`<div><b>${p.ltHr}</b><span>LT HR${est}</span></div><div><b>${fmtPace(p.ltPace)}</b><span>LT pace /km${est}</span></div>`:''}
     ${p.maxHr!=null?`<div><b>${p.maxHr}</b><span>max HR${p.maxHrDefault?' (default)':''}</span></div>`:''}
-    ${p.weeklyDistance!=null?`<div><b>${esc(p.weeklyDistance)} km</b><span>weekly distance</span></div>`:''}
+    ${p.weeklyDistance!=null?`<div><b>${esc(p.weeklyDistance)} km</b><span>weekly distance${p.weeklyDistanceSource==='CALCULATED'?' (calculated)':''}</span></div>`:''}
   </div></div></header><div class="wrap">
   <button type="button" class="navbtn wide" onclick="go('#/settings')">Athlete settings: Garmin Connect ›</button>
   ${CURRENT_USER?.admin?`<button type="button" class="navbtn wide" onclick="location.href='/admin/users'">Users: reset password ›</button>`:''}
@@ -753,7 +753,10 @@ function profileHTML(){
   </div>
   <h2>Current weekly distance</h2>
   <p class="muted">The training plan starts at a volume you can handle.</p>
-  <div class="card"><label class="field">Weekly distance<small>km</small><input name="weeklyDistance" inputmode="decimal" autocomplete="off" value="${esc(d.weeklyDistance)}" oninput="onProfileInput(this)"></label></div>
+  <div class="card"><label class="field">Weekly distance<small>km</small><input name="weeklyDistance" inputmode="decimal" autocomplete="off" value="${esc(d.weeklyDistance)}" oninput="onProfileInput(this)"></label>
+    <p class="hint">${!p.weeklyDistanceSource?'Enter what you run per week now. Once you have completed workouts in 2 complete weeks, it is calculated from them.':p.weeklyDistanceSource==='CALCULATED'
+      ?'Calculated from the run km of your completed workouts in the latest complete weeks (recovery runs not counted). You can enter another value; it applies until there are 2 complete weeks after it.'
+      :'Entered by you. It is calculated from your completed workouts once there are 2 complete weeks with completed workouts after it.'}</p></div>
   <h2>Available days</h2>
   <p class="muted">Mark the days you can train and the training focus of each day, so the training plan fits your week. Speed and Threshold/tempo are never on consecutive days.</p>
   <div class="card"><ul class="avdays">${WEEKDAYS.map((w,i)=>{const x=d.days[w];return `<li>

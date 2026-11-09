@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 35
+version: 36
 status: draft
 created: '2026-10-27'
 use_case:
@@ -137,6 +137,15 @@ elements:
       bounded_context: Athlete Profile
       use_case: Manage goals
       event: EVT-06
+  - id: EVT-13
+    type: event
+    name: Weekly distance calculated
+    col: 1
+    stack: 8
+    stimulus:
+      bounded_context: Athlete Profile
+      use_case: Manage athlete running profile
+      event: EVT-06
   - id: CMD-02
     type: command
     name: Plan blocks and weeks
@@ -198,6 +207,8 @@ flows:
     to: SVC-01
   - from: EVT-12
     to: SVC-01
+  - from: EVT-13
+    to: SVC-01
   - from: SVC-01
     to: CMD-02
   - from: CMD-02
@@ -240,6 +251,14 @@ rules:
       After a test race and after the primary goal the training plan has recovery as defined in Training-Recovery.md
       for the distance: recovery days first, then no quality workout until the number of days given for
       the distance has passed.
+  - applies_to:
+      - SVC-01
+      - CMD-02
+    text: >-
+      The start volume is locked when the plan is first built and only changes with a new Plan start, a
+      new primary goal or a weekly distance the athlete enters (EVT-06). A calculated weekly distance (EVT-13)
+      never raises the plan; when the athlete has run less than planned in the latest complete weeks,
+      the weeks from next Monday are built from it (Plan-rules.md, R-20 and R-27).
   - applies_to:
       - SVC-01
     text: >-

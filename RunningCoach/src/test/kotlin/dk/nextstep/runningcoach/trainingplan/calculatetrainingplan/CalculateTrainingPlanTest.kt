@@ -10,6 +10,8 @@ import dk.nextstep.runningcoach.athleteprofile.managegoals.SetDefaultGoal
 import dk.nextstep.runningcoach.athleteprofile.managegoals.SetPlanStart
 import dk.nextstep.runningcoach.athleteprofile.managegoals.SetPrimaryGoal
 import dk.nextstep.runningcoach.athleteprofile.managegoals.TestRaceInput
+import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistanceCalculated
+import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunningProfiles
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AvailableDayInput
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.ManageRunningProfileService
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.SetAvailableDays
@@ -73,6 +75,9 @@ class CalculateTrainingPlanTest : IntegrationTest() {
 
     @Autowired
     private lateinit var views: TrainingPlanViews
+
+    @Autowired
+    private lateinit var profiles: AthleteRunningProfiles
 
     private val athlete = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
 
@@ -264,6 +269,36 @@ class CalculateTrainingPlanTest : IntegrationTest() {
         assertEquals(JANUARY_23_2027, updated.workouts.maxOf { updated.dateOf(it.week, it.day) })
     }
 
+    // R-20: a calculated weekly distance never raises the plan; the start volume stays locked.
+    @Test
+    fun `A higher calculated weekly distance does not change the plan - R-20 the start volume is locked`() {
+        val plan = created()
+        assertEquals(31, plan.startVolume)
+        profiles.append(athlete, profiles.load(athlete).version, WeeklyDistanceCalculated.TYPE, WeeklyDistanceCalculated(BigDecimal(45), 2))
+
+        assertTrue(engine.reactToStimuli(athlete, NOVEMBER_18_2026))
+
+        val updated = updated(plan)
+        assertEquals(31, updated.startVolume)
+        assertEquals(plan.weeks.map { it.volume }, updated.weeks.map { it.volume })
+    }
+
+    // R-27: run less than 80 % of the planned volume in the latest 2 complete weeks, and the plan adapts down from next Monday.
+    @Test
+    fun `The plan adapts down when the athlete runs less than planned - R-27 builds the weeks from next Monday from the calculated weekly distance`() {
+        val plan = created()
+        profiles.append(athlete, profiles.load(athlete).version, WeeklyDistanceCalculated.TYPE, WeeklyDistanceCalculated(BigDecimal(20), 2))
+
+        // Wednesday 18 November 2026: weeks 1 and 2 are complete, and nothing was run in them.
+        assertTrue(engine.reactToStimuli(athlete, NOVEMBER_18_2026))
+
+        val updated = updated(plan)
+        assertEquals(31, updated.startVolume)
+        // The weeks before next Monday are kept; from week 4 the volume is lower.
+        assertEquals(plan.weeks.take(3).map { it.volume }, updated.weeks.take(3).map { it.volume })
+        assertTrue(checkNotNull(updated.weeks[3].volume) < checkNotNull(plan.weeks[3].volume))
+    }
+
     // Rule: "If one save records several Events that trigger SVC-01, the training plan is calculated once, after the last
     // of them." (B6)
     @Test
@@ -391,6 +426,7 @@ class CalculateTrainingPlanTest : IntegrationTest() {
         val NOVEMBER_9_2026: LocalDate = LocalDate.of(2026, 11, 9)
         val NOVEMBER_11_2026: LocalDate = LocalDate.of(2026, 11, 11)
         val NOVEMBER_16_2026: LocalDate = LocalDate.of(2026, 11, 16)
+        val NOVEMBER_18_2026: LocalDate = LocalDate.of(2026, 11, 18)
         val DECEMBER_1_2026: LocalDate = LocalDate.of(2026, 12, 1)
         val JANUARY_23_2027: LocalDate = LocalDate.of(2027, 1, 23)
     }

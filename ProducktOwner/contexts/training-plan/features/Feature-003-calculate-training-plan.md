@@ -5,7 +5,7 @@ bounded_context: Training Plan
 product: Running Coach
 source: models/Feature-003-calculate-training-plan.drawio
 semantics: event-modeling-semantik.md
-version: 35
+version: 36
 status: draft
 created: 2026-10-27
 ```
@@ -33,6 +33,7 @@ Creates the training plan when the athlete sets a goal, and recalculates pace, H
 | EVT-10 | Event | Test races planned | 1 | 5 | – |
 | EVT-11 | Event | Primary goal removed | 1 | 6 | – |
 | EVT-12 | Event | Plan start set | 1 | 7 | – |
+| EVT-13 | Event | Weekly distance calculated | 1 | 8 | – |
 | SVC-01 | Application Service | Training plan engine | 2 | 3 | – |
 | CMD-01 | Command | Calculate workouts | 3 | 3 | – |
 | CMD-02 | Command | Plan blocks and weeks | 3 | 4 | – |
@@ -51,6 +52,7 @@ Creates the training plan when the athlete sets a goal, and recalculates pace, H
 | EVT-10 | Feature-006 Manage goals | EVT-03 Test races planned |
 | EVT-11 | Feature-006 Manage goals | EVT-04 Primary goal removed |
 | EVT-12 | Feature-006 Manage goals | EVT-06 Plan start set |
+| EVT-13 | Feature-002 Manage athlete running profile | EVT-06 Weekly distance calculated |
 
 ### Descriptions
 
@@ -76,6 +78,7 @@ Creates the training plan when the athlete sets a goal, and recalculates pace, H
 | EVT-10 Test races planned | SVC-01 Training plan engine |
 | EVT-11 Primary goal removed | SVC-01 Training plan engine |
 | EVT-12 Plan start set | SVC-01 Training plan engine |
+| EVT-13 Weekly distance calculated | SVC-01 Training plan engine |
 | SVC-01 Training plan engine | CMD-02 Plan blocks and weeks |
 | CMD-02 Plan blocks and weeks | AGG-03 Training plan |
 | AGG-03 Training plan | EVT-02 Training plan updated |
@@ -148,7 +151,7 @@ No user stories.
 
 | Application Service | Triggered by | Performs | Results in |
 |---|---|---|---|
-| SVC-01 Training plan engine | EVT-06, EVT-07, EVT-08, EVT-09, EVT-10, EVT-11, EVT-12 | CMD-01, CMD-02 | EVT-02 |
+| SVC-01 Training plan engine | EVT-06, EVT-07, EVT-08, EVT-09, EVT-10, EVT-11, EVT-12, EVT-13 | CMD-01, CMD-02 | EVT-02 |
 
 ### Rules
 
@@ -158,6 +161,7 @@ No user stories.
 - The training plan runs from Plan start to the primary goal (Manage goals) and is built from the training paradigm: blocks, deload weeks and workouts from the definitions. A plan is at least 4 weeks. (CMD-01)
 - A test race takes the place of the quality workout of its week, and the day before it is easy or rest. The primary goal is the last workout of the plan. (CMD-01)
 - After a test race and after the primary goal the training plan has recovery as defined in Training-Recovery.md for the distance: recovery days first, then no quality workout until the number of days given for the distance has passed. (CMD-01)
+- The start volume is locked when the plan is first built and only changes with a new Plan start, a new primary goal or a weekly distance the athlete enters (EVT-06). A calculated weekly distance (EVT-13) never raises the plan; when the athlete has run less than planned in the latest complete weeks, the weeks from next Monday are built from it (Plan-rules.md, R-20 and R-27). (SVC-01, CMD-02)
 - A recalculation starts the next Monday; the current week is not changed, except when the injury status changes. Completed and past workouts are never changed. When Plan start moves (EVT-12), the weeks before the old Plan start are new and are built from the new Plan start, also the current week when Plan start is today; workouts before the new Plan start are no longer part of the plan. (SVC-01)
 - A workout holds the actual workout and its steps. Every step has a zone, a pace and an HR from the athlete's current zones. Zones, weekly distance and available days belong to the athlete running profile (Feature-002) and are read from there; they are not stored on the workout. (AGG-02)
 - The Training plan engine performs CMD-02 "Plan blocks and weeks" and CMD-01 "Calculate workouts" together: CMD-02 plans the blocks and weeks (phases, deload weeks, test race weeks and the race week), and CMD-01 calculates the workouts in them. Both lead to EVT-02 "Training plan updated". (SVC-01, CMD-02, AGG-03)
@@ -218,7 +222,7 @@ Scenario: A test race replaces the quality workout of its week
 
 ## 10. Validation and open questions
 
-### Resolved in version 35
+### Resolved in version 36
 
 | # | Question | Resolution |
 |---|---|---|

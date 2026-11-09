@@ -27,7 +27,8 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 | Quality workout | A workout of type Speed, Threshold, Tempo or Race |
 | Distance group | Mile, 5 km, 10 km, Half marathon, Marathon or Ultra (Workouts/Training-Race.md). A distance in whole km belongs to a distance group; a standard distance is its own group |
 | Weekly volume | The sum of the week's distances excluding recovery runs, rounded to whole km |
-| Start volume | The athlete's weekly distance from the running profile (Feature-002) |
+| Start volume | The athlete's weekly distance from the running profile (Feature-002) when the plan is first built. It is locked and only changes with a new Plan start, a new primary goal or a weekly distance the athlete enters (R-20) |
+| Calculated weekly distance | The average run km per week of the athlete's latest complete weeks, calculated from the completed workouts (Feature-002, SVC-02) |
 
 ## Input
 
@@ -67,13 +68,14 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 
 ## 3. Weekly volume
 
-- **R-20** The first week has the start volume.
+- **R-20** The first week has the start volume. The start volume is locked when the plan is first built; a calculated weekly distance never changes it. It is set again from the running profile's weekly distance when Plan start or the primary goal changes, or when the athlete enters a weekly distance.
 - **R-21** A week is at most `P-10` larger than the largest of the 4 preceding weeks that count in K-03 (+1 km for rounding). If the target from R-20 to R-25 is larger, the limit is used. *`P-11` for athletes covered by R-17 is not in use yet.*
 - **R-22** A deload week is `P-12` smaller than the load week before it.
 - **R-23** The week after a deload week has the same volume as the last load week before the deload.
 - **R-24** Weekly volume is never above start volume × `P-13` and never above the distance's cap (`P-15`).
 - **R-25** The race week is `P-14` of the largest week in the plan. The goal race counts.
 - **R-26** Volume does not count recovery runs.
+- **R-27** *Adaptation:* If the run km of the completed workouts are below `P-16` of the planned volume in each of the latest `P-17` complete weeks, the weeks from next Monday are built as if the start volume were the calculated weekly distance. The plan is never raised because the athlete runs more than planned.
 
 | ID | Parameter | Value |
 |---|---|---|
@@ -81,6 +83,8 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 | P-11 | Largest increase per week, conservative | 7 % |
 | P-12 | Reduction in a deload week | 20 % *(initial value)* |
 | P-13 | Cap relative to start volume | × 1.4 *(initial value)* |
+| P-16 | Share of the planned volume below which the plan adapts | 80 % *(initial value)* |
+| P-17 | Complete weeks in a row below `P-16` before the plan adapts | 2 *(initial value)* |
 | P-14 | Race week volume | 75 % *(initial value)* |
 
 | ID | Distance | Cap for weekly volume | Cap for long run |

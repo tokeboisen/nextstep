@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 40
+version: 41
 status: draft
 created: '2026-10-27'
 use_case:
@@ -142,6 +142,58 @@ elements:
           - name: Zone
           - name: HR
           - name: Pace
+  - id: EVT-08
+    type: event
+    name: Workout completed with Garmin activity
+    col: 1
+    stack: 5
+    stimulus:
+      bounded_context: Training Plan
+      use_case: Complete workout
+      event: EVT-04
+  - id: EVT-09
+    type: event
+    name: Workout completed manually
+    col: 1
+    stack: 6
+    stimulus:
+      bounded_context: Training Plan
+      use_case: Complete workout
+      event: EVT-05
+  - id: EVT-10
+    type: event
+    name: Workout completion undone
+    col: 1
+    stack: 7
+    stimulus:
+      bounded_context: Training Plan
+      use_case: Complete workout
+      event: EVT-03
+  - id: SVC-02
+    type: service
+    name: Weekly distance calculator
+    col: 2
+    stack: 5
+    description: Calculates the athlete's weekly distance from the completed workouts.
+  - id: CMD-05
+    type: command
+    name: Calculate weekly distance
+    col: 3
+    stack: 5
+  - id: AGG-05
+    type: aggregate
+    name: Athlete
+    description: Athlete is the main user.
+    col: 4
+    stack: 5
+    fields:
+      - name: Weekly distance
+      - name: Weekly distance source
+  - id: EVT-06
+    type: event
+    name: Weekly distance calculated
+    col: 5
+    stack: 5
 flows:
   - from: VIEW-01
     to: CMD-01
@@ -171,7 +223,45 @@ flows:
     to: AGG-04
   - from: AGG-04
     to: EVT-05
+  - from: EVT-08
+    to: SVC-02
+  - from: EVT-09
+    to: SVC-02
+  - from: EVT-10
+    to: SVC-02
+  - from: SVC-02
+    to: CMD-05
+  - from: CMD-05
+    to: AGG-05
+  - from: AGG-05
+    to: EVT-06
 rules:
+  - applies_to:
+      - SVC-02
+      - CMD-05
+      - AGG-05
+    text: >-
+      SVC-02 calculates the weekly distance when a workout is completed or a completion is undone: the
+      average run km per week of the latest 4 complete weeks (Monday to Sunday, before the current week)
+      that have at least one completed workout in the training plan, rounded to whole km. Recovery runs
+      do not count, as in the week volume. A completed workout counts with the distance of its Completed
+      activity, otherwise with its planned distance. With fewer than 2 such weeks nothing is calculated.
+      EVT-06 is only recorded when the value changes.
+  - applies_to:
+      - CMD-02
+      - CMD-05
+      - VIEW-01
+    text: >-
+      A weekly distance the athlete enters (CMD-02) applies until there are 2 complete weeks with completed
+      workouts after it; only weeks after the latest EVT-03 "Weekly distance set" are used for the calculation.
+      VIEW-01 shows whether the weekly distance is entered or calculated (Weekly distance source), and
+      the athlete can always enter a new one.
+  - applies_to:
+      - EVT-06
+    text: >-
+      EVT-06 "Weekly distance calculated" makes the Training plan engine check the plan (Calculate training
+      plan): the start volume stays locked, and the plan only adapts down when the athlete runs less than
+      planned (Plan-rules.md, R-20 and R-27).
   - applies_to:
       - VIEW-01
     text: >-
@@ -366,3 +456,15 @@ open_questions:
       the threshold zones relative to LT pace (B8); the optional field Max HR (B9); LT only from races,
       never from threshold workouts (B10); the secondary session as a recovery run in the recovery zone
       (B11); the tab "Profile" and an English UI (B4).
+  - topic: Weekly distance from completed workouts
+    question: >-
+      Should the weekly distance be calculated from the completed workouts instead of only being entered
+      by the athlete?
+    status: resolved
+    applies_to:
+      - SVC-02
+      - CMD-05
+    resolution: >-
+      Version 41: yes, automatically, and the athlete can still enter it. Only completed workouts count,
+      not other runs in Garmin. The start volume of the plan stays locked, and the plan only adapts down
+      (Plan-rules.md, R-20 and R-27).
