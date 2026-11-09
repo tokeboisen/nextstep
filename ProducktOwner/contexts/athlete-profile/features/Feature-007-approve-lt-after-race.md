@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-007-approve-lt-after-race.drawio
 semantics: event-modeling-semantik.md
-version: 7
+version: 8
 status: draft
 created: 2026-10-28
 ```
@@ -179,12 +179,12 @@ Scenario: LT pace is estimated from the result
 
 ## 10. Validation and open questions
 
-### Resolved in version 7
+### Resolved in version 8
 
 | # | Question | Resolution |
 |---|---|---|
 | 1 | **LT HR from a race:** The proposed LT HR uses rules of thumb (10 km average HR ≈ LT HR, half marathon average HR ≈ 96 % of LT HR). Should LT HR instead only be revised from threshold activities? | Version 4: no. LT is always updated from races and test races, and the athlete must approve it. Threshold activities are not used. |
-| 2 | **Result from Garmin:** The result is entered by hand. When completion comes from Garmin (Feature-004), should the race result also come from Garmin? | Version 4: yes, in the long run. Result and average HR come from Garmin as an External System once there is a backend with a Garmin integration, like completion and "Send to Garmin" in Feature-004. Until then they are entered by hand. |
+| 2 | **Result from Garmin:** The result is entered by hand. When completion comes from Garmin (Feature-004), should the race result also come from Garmin? | Version 4: yes, in the long run. Result and average HR come from Garmin as an External System once there is a backend with a Garmin integration, like completion in Feature-004. Until then they are entered by hand. |
 | 3 | **Decisions for the first app:** What does the first version of the app need that the model did not say? | Version 7: rounding of the proposed LT pace and LT HR (B12). |
 
 ### Still open

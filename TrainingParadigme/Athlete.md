@@ -51,7 +51,7 @@
 
 ### Weekly structure
 
-| Day | Main workout | Morning jog |
+| Day | Main workout | Recovery run |
 |---|---|---|
 | Monday | – | Optional |
 | Tuesday | Speed (workout of type Speed) | Optional |

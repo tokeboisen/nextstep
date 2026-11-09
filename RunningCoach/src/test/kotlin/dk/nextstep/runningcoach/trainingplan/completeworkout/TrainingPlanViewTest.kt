@@ -3,7 +3,7 @@ package dk.nextstep.runningcoach.trainingplan.completeworkout
 import dk.nextstep.runningcoach.IntegrationTest
 import dk.nextstep.runningcoach.trainingplan.TestTrainingPlans
 import dk.nextstep.runningcoach.trainingplan.TestTrainingPlans.workout
-import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.GarminTarget
+import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepTarget
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Step
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepKind
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlan
@@ -41,13 +41,13 @@ class TrainingPlanViewTest : IntegrationTest() {
 
     // Scenario: Today on a rest day
     @Test
-    fun `Today on a rest day - VIEW-01 shows the next workout that is not a morning run`() {
+    fun `Today on a rest day - VIEW-01 shows the next workout that is not a recovery run`() {
         val plan = record(
             TestTrainingPlans.plan(
                 TestTrainingPlans.uniqueId("rest"),
                 LocalDate.of(2026, 11, 2),
                 weeks = 1,
-                workouts = listOf(workout(1, 1, WorkoutType.MORNING_RUN), workout(1, 2, WorkoutType.EASY)),
+                workouts = listOf(workout(1, 1, WorkoutType.RECOVERY), workout(1, 2, WorkoutType.EASY)),
             ),
         )
 
@@ -69,7 +69,7 @@ class TrainingPlanViewTest : IntegrationTest() {
 
     // Scenario: Today before the training plan starts
     @Test
-    fun `Today before the training plan starts - VIEW-01 shows the first workout that is not a morning run`() {
+    fun `Today before the training plan starts - VIEW-01 shows the first workout that is not a recovery run`() {
         view(builtPlan, LocalDate.of(2026, 10, 31)).andExpect {
             status { isOk() }
             jsonPath("$.today.filter") { value("BEFORE_START") }
@@ -82,7 +82,7 @@ class TrainingPlanViewTest : IntegrationTest() {
                 TestTrainingPlans.uniqueId("before-start"),
                 LocalDate.of(2026, 11, 2),
                 weeks = 1,
-                workouts = listOf(workout(1, 0, WorkoutType.MORNING_RUN), workout(1, 3, WorkoutType.TEMPO)),
+                workouts = listOf(workout(1, 0, WorkoutType.RECOVERY), workout(1, 3, WorkoutType.TEMPO)),
             ),
         )
         view(plan.id, LocalDate.of(2026, 10, 1)).andExpect {
@@ -104,30 +104,30 @@ class TrainingPlanViewTest : IntegrationTest() {
         }
     }
 
-    // Scenario: Today with only a morning run
+    // Scenario: Today with only a recovery run
     @Test
-    fun `Today with only a morning run - VIEW-01 shows the morning run with the kicker Today`() {
+    fun `Today with only a recovery run - VIEW-01 shows the recovery run with the kicker Today`() {
         view(builtPlan, LocalDate.of(2026, 11, 9)).andExpect {
             status { isOk() }
             jsonPath("$.today.filter") { value("WORKOUT") }
             jsonPath("$.today.week") { value(2) }
             jsonPath("$.today.day") { value(0) }
-            jsonPath("$.weeks[1].days[0].workout.type") { value("MORNING_RUN") }
+            jsonPath("$.weeks[1].days[0].workout.type") { value("RECOVERY") }
         }
     }
 
-    // Scenario: Only morning runs are left
+    // Scenario: Only recovery runs are left
     @Test
-    fun `Only morning runs are left - VIEW-01 shows Training plan completed before the last day`() {
+    fun `Only recovery runs are left - VIEW-01 shows Training plan completed before the last day`() {
         val plan = record(
             TestTrainingPlans.plan(
-                TestTrainingPlans.uniqueId("mornings-left"),
+                TestTrainingPlans.uniqueId("recovery-left"),
                 LocalDate.of(2026, 11, 2),
                 weeks = 2,
                 workouts = listOf(
                     workout(1, 0, WorkoutType.EASY),
-                    workout(1, 2, WorkoutType.MORNING_RUN),
-                    workout(2, 0, WorkoutType.MORNING_RUN),
+                    workout(1, 2, WorkoutType.RECOVERY),
+                    workout(2, 0, WorkoutType.RECOVERY),
                 ),
             ),
         )
@@ -138,22 +138,22 @@ class TrainingPlanViewTest : IntegrationTest() {
         }
     }
 
-    // Scenario: A Garmin step with pace as target
+    // Scenario: An activity step with pace as target
     @Test
-    fun `A Garmin step with pace as target - VIEW-01 shows the Garmin interval and marks pace as Garmin target`() {
+    fun `An activity step with pace as target - VIEW-01 shows the pace range after the pace`() {
         val plan = record(
             TestTrainingPlans.plan(
-                TestTrainingPlans.uniqueId("garmin"),
+                TestTrainingPlans.uniqueId("pace-range"),
                 LocalDate.of(2026, 11, 2),
                 weeks = 1,
                 workouts = listOf(
                     workout(
                         1, 1, WorkoutType.TEMPO,
                         steps = listOf(
-                            Step(1, StepKind.RUN, "20:00", garminTarget = GarminTarget.PACE, pace = "4:30", hr = "159–168"),
-                            Step(2, StepKind.RUN, "10:00", garminTarget = GarminTarget.PACE, pace = "4:40–4:45", hr = "150–158"),
-                            Step(3, StepKind.COOL_DOWN, "10:00", garminTarget = GarminTarget.HR, pace = "6:00", hr = "<135"),
-                            Step(4, StepKind.REST, "2:00", garminTarget = GarminTarget.PACE, pace = "Walk/stand", hr = "<130"),
+                            Step(1, StepKind.RUN, "20:00", target = StepTarget.PACE, pace = "4:30", hr = "159–168"),
+                            Step(2, StepKind.RUN, "10:00", target = StepTarget.PACE, pace = "4:40–4:45", hr = "150–158"),
+                            Step(3, StepKind.COOL_DOWN, "10:00", target = StepTarget.HR, pace = "6:00", hr = "<135"),
+                            Step(4, StepKind.REST, "2:00", target = StepTarget.PACE, pace = "Walk/stand", hr = "<130"),
                         ),
                     ),
                 ),
@@ -163,24 +163,24 @@ class TrainingPlanViewTest : IntegrationTest() {
         view(plan.id, LocalDate.of(2026, 11, 3)).andExpect {
             status { isOk() }
             jsonPath("$.weeks[0].days[1].workout.steps[0].pace") { value("4:30") }
-            jsonPath("$.weeks[0].days[1].workout.steps[0].garminPace") { value("4:25–4:35") }
-            jsonPath("$.weeks[0].days[1].workout.steps[0].garminTarget") { value("PACE") }
+            jsonPath("$.weeks[0].days[1].workout.steps[0].paceRange") { value("4:25–4:35") }
+            jsonPath("$.weeks[0].days[1].workout.steps[0].target") { value("PACE") }
             jsonPath("$.weeks[0].days[1].workout.steps[0].hr") { value("159–168") }
-            jsonPath("$.weeks[0].days[1].workout.steps[1].garminPace") { value("4:38–4:47") }
-            // HR is the target: the pace is a check and gets no Garmin interval.
-            jsonPath("$.weeks[0].days[1].workout.steps[2].garminTarget") { value("HR") }
-            jsonPath("$.weeks[0].days[1].workout.steps[2].garminPace") { value(null) }
+            jsonPath("$.weeks[0].days[1].workout.steps[1].paceRange") { value("4:38–4:47") }
+            // HR is the target: the pace is a check and gets no pace range.
+            jsonPath("$.weeks[0].days[1].workout.steps[2].target") { value("HR") }
+            jsonPath("$.weeks[0].days[1].workout.steps[2].paceRange") { value(null) }
             // A pace in text has no interval.
-            jsonPath("$.weeks[0].days[1].workout.steps[3].garminPace") { value(null) }
+            jsonPath("$.weeks[0].days[1].workout.steps[3].paceRange") { value(null) }
         }
     }
 
-    // Rule (VIEW-01): the number of Garmin steps counts each step in a repeat once.
+    // Rule (VIEW-01): the number of Activity steps counts each step in a repeat once.
     @Test
-    fun `The number of Garmin steps counts each step inside a repeat once - VIEW-01`() {
+    fun `The number of Activity steps counts each step inside a repeat once - VIEW-01`() {
         view(builtPlan, LocalDate.of(2026, 11, 3)).andExpect {
-            // 2 × 10-20-30: warm-up, block 1 (3 steps in the repeat), walk, block 2 (3 steps) and cool-down = 9 Garmin steps.
-            jsonPath("$.weeks[0].days[1].workout.garminSteps") { value(9) }
+            // 2 × 10-20-30: warm-up, block 1 (3 steps in the repeat), walk, block 2 (3 steps) and cool-down = 9 Activity steps.
+            jsonPath("$.weeks[0].days[1].workout.activitySteps") { value(9) }
             jsonPath("$.weeks[0].days[1].workout.steps[1].repeat") { value(5) }
             jsonPath("$.weeks[0].days[1].workout.steps[1].steps.length()") { value(3) }
         }
@@ -226,7 +226,7 @@ class TrainingPlanViewTest : IntegrationTest() {
             jsonPath("$.weeks[11].days[5].workout.type") { value("RACE") }
             jsonPath("$.weeks[11].days[5].workout.totalTime") { value(null) }
             jsonPath("$.weeks[11].days[5].workout.targetTime") { value("~21:04") }
-            // Easy 57 + Threshold 38; morning runs and the 5 km test do not count.
+            // Easy 57 + Threshold 38; recovery runs and the 5 km test do not count.
             jsonPath("$.weeks[11].runningTime") { value(95) }
         }
     }
@@ -246,7 +246,7 @@ class TrainingPlanViewTest : IntegrationTest() {
 
     // Rule (VIEW-01, VIEW-03): the week's key figures.
     @Test
-    fun `The week figures - volume, running time without morning runs, morning runs and completed x of y`() {
+    fun `The week figures - volume, running time without recovery runs, recovery runs and completed x of y`() {
         view(builtPlan, LocalDate.of(2026, 11, 2)).andExpect {
             jsonPath("$.weeks[1].block") { value(1) }
             jsonPath("$.weeks[1].blockName") { value("General phase") }
@@ -256,7 +256,7 @@ class TrainingPlanViewTest : IntegrationTest() {
             jsonPath("$.weeks[1].sunday") { value("2026-11-15") }
             // Speed 37 + Easy 31 + Tempo 40 + Long run 57 + Easy 25.
             jsonPath("$.weeks[1].runningTime") { value(190) }
-            jsonPath("$.weeks[1].morningRuns") { value(2) }
+            jsonPath("$.weeks[1].recoveryRuns") { value(2) }
             jsonPath("$.weeks[1].completed") { value(0) }
             jsonPath("$.weeks[1].workouts") { value(7) }
             jsonPath("$.weeks[1].days[2].date") { value("2026-11-11") }

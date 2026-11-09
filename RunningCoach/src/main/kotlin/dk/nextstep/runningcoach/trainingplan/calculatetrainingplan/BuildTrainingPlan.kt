@@ -127,14 +127,14 @@ class BuildTrainingPlan(
             start = start,
             blocks = planned.blocks,
             weeks = weeks,
-            footnote = "When fatigued, cut morning runs first, then Sunday volume – quality workouts are protected. After each test " +
+            footnote = "When fatigued, cut recovery runs first, then Sunday volume – quality workouts are protected. After each test " +
                 "race a new LT is proposed, and paces are recalculated from the next week. Back off at early signs of overload: rising " +
                 "heart rate at the same pace, poor sleep or sore tendons.",
             closingMessage = ClosingMessage(
                 "Next step",
                 "Record the result, approve the new LT, and set the next goal based on the training paradigm.",
             ),
-            workouts = workouts.sortedWith(compareBy({ it.week }, { it.day }, { it.type == WorkoutType.MORNING_RUN })),
+            workouts = workouts.sortedWith(compareBy({ it.week }, { it.day }, { it.type == WorkoutType.RECOVERY })),
         )
     }
 
@@ -187,7 +187,7 @@ class BuildTrainingPlan(
             }
             slot.race = race
             slot.focus = null
-            // R-33: the day before is easy: only an easy run or a morning run, otherwise rest.
+            // R-33: the day before is easy: only an easy run or a recovery run, otherwise rest.
             slots.getOrNull(index - 1)?.takeIf { it.race == null }?.let { before ->
                 if (before.focus != TrainingFocus.EASY_RUN && before.focus != TrainingFocus.RECOVERY) before.focus = null
             }
@@ -311,10 +311,10 @@ class BuildTrainingPlan(
             }
         }
         slots.forEachIndexed { day, slot ->
-            // Training-Recovery.md: rest in deload weeks, otherwise an optional morning run. Secondary workouts are cut first (R-96 step 1).
-            if (slot.focus == TrainingFocus.RECOVERY && week.role != WeekRole.DELOAD) workouts += sessions.morningRun(n, day, secondary = false)
+            // Training-Recovery.md: rest in deload weeks, otherwise an optional recovery run. Secondary workouts are cut first (R-96 step 1).
+            if (slot.focus == TrainingFocus.RECOVERY && week.role != WeekRole.DELOAD) workouts += sessions.recoveryRun(n, day)
             if (slot.secondary && slot.focus != null && slot.focus != TrainingFocus.RECOVERY && week.role != WeekRole.DELOAD) {
-                workouts += sessions.morningRun(n, day, secondary = true)
+                workouts += sessions.recoveryRun(n, day)
             }
         }
         return workouts to long
@@ -436,8 +436,8 @@ class BuildTrainingPlan(
     private companion object {
         val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-        /** Weekly volume: the sum of the distances without morning runs, rounded to whole km (R-26). */
-        fun volume(workouts: List<Workout>): BigDecimal = workouts.filter { it.type != WorkoutType.MORNING_RUN }
+        /** Weekly volume: the sum of the distances without recovery runs, rounded to whole km (R-26). */
+        fun volume(workouts: List<Workout>): BigDecimal = workouts.filter { it.type != WorkoutType.RECOVERY }
             .mapNotNull { it.distance }.fold(BigDecimal.ZERO, BigDecimal::add).setScale(0, RoundingMode.HALF_UP)
     }
 }

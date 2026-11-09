@@ -25,7 +25,7 @@ enum class ZoneName {
     OVER_LT2,
 }
 
-enum class GarminZoneName { Z1, Z2, Z3, Z4, Z5 }
+enum class HrZoneName { Z1, Z2, Z3, Z4, Z5 }
 
 /** Heart rate range in whole beats, both limits included. [from] = null: "under"; [to] = null: "over". */
 data class HrRange(val from: Int?, val to: Int?)
@@ -39,10 +39,10 @@ data class PaceRange(val fastest: Int?, val slowest: Int?)
 /** AGG-04 "Zones": Zone, HR and Pace. A zone without heart rate or pace has null. */
 data class Zone(val zone: ZoneName, val hr: HrRange?, val pace: PaceRange?)
 
-/** A Garmin heart rate zone and the zones it covers. Z5 goes up to max HR. */
-data class GarminZone(val zone: GarminZoneName, val zones: List<ZoneName>, val hr: HrRange)
+/** A heart rate zone and the zones it covers. Z5 goes up to max HR. */
+data class HrZone(val zone: HrZoneName, val zones: List<ZoneName>, val hr: HrRange)
 
-data class CalculatedZones(val zones: List<Zone>, val garminZones: List<GarminZone>)
+data class CalculatedZones(val zones: List<Zone>, val hrZones: List<HrZone>)
 
 /** The percentage limits of LT HR from the rule. [from] = null: "under [to] %"; [to] = null: "over [from] %". */
 data class LtHrPercent(val from: Int?, val to: Int?)
@@ -101,7 +101,7 @@ object AthleteZones {
      * - Pace: Recovery LT pace + 1:45 or slower, Easy/long + 1:00 to + 1:30, Sub-threshold + 5–10″,
      *   Threshold ± 5″, short threshold pieces − 10–15″ and Over LT2 − 0:15 or faster (B8, resolved
      *   question 2). Grey zones and LT1 ceiling have no pace.
-     * - Garmin: Z1 Recovery, Z2 Easy/long, Z3 both grey zones and LT1 ceiling, Z4 Sub-threshold and Threshold,
+     * - HR zones: Z1 Recovery, Z2 Easy/long, Z3 both grey zones and LT1 ceiling, Z4 Sub-threshold and Threshold,
      *   Z5 Over LT2 up to max HR.
      *
      * Throws [InvalidZonesException] if the values cannot give zones of whole beats above 0 without gaps and
@@ -111,7 +111,7 @@ object AthleteZones {
         require(ltHr > 0 && ltPace > 0 && maxHr > 0)
         val hr = hrZones(ltHr)
         if (maxHr <= ltHr) {
-            throw InvalidZonesException("Max HR must be higher than LT HR, because Garmin zone Z5 goes from LT HR up to max HR.")
+            throw InvalidZonesException("Max HR must be higher than LT HR, because HR zone Z5 goes from LT HR up to max HR.")
         }
         if (ltPace - 15 < 1) {
             throw InvalidZonesException("LT pace must be slower than 0:15 per km, because Over LT2 is LT pace − 0:15/km.")
@@ -130,22 +130,22 @@ object AthleteZones {
         )
         fun from(zone: ZoneName) = checkNotNull(hr.getValue(zone).from)
         fun to(zone: ZoneName) = checkNotNull(hr.getValue(zone).to)
-        val garminZones = listOf(
-            GarminZone(GarminZoneName.Z1, listOf(ZoneName.RECOVERY), HrRange(null, to(ZoneName.RECOVERY))),
-            GarminZone(GarminZoneName.Z2, listOf(ZoneName.EASY_LONG), HrRange(from(ZoneName.EASY_LONG), to(ZoneName.EASY_LONG))),
-            GarminZone(
-                GarminZoneName.Z3,
+        val hrZones = listOf(
+            HrZone(HrZoneName.Z1, listOf(ZoneName.RECOVERY), HrRange(null, to(ZoneName.RECOVERY))),
+            HrZone(HrZoneName.Z2, listOf(ZoneName.EASY_LONG), HrRange(from(ZoneName.EASY_LONG), to(ZoneName.EASY_LONG))),
+            HrZone(
+                HrZoneName.Z3,
                 listOf(ZoneName.GREY_ZONE, ZoneName.LT1_CEILING, ZoneName.GREY_ZONE_STEADY),
                 HrRange(from(ZoneName.GREY_ZONE), to(ZoneName.GREY_ZONE_STEADY)),
             ),
-            GarminZone(
-                GarminZoneName.Z4,
+            HrZone(
+                HrZoneName.Z4,
                 listOf(ZoneName.SUB_THRESHOLD, ZoneName.THRESHOLD),
                 HrRange(from(ZoneName.SUB_THRESHOLD), to(ZoneName.THRESHOLD)),
             ),
-            GarminZone(GarminZoneName.Z5, listOf(ZoneName.OVER_LT2), HrRange(from(ZoneName.OVER_LT2), maxHr)),
+            HrZone(HrZoneName.Z5, listOf(ZoneName.OVER_LT2), HrRange(from(ZoneName.OVER_LT2), maxHr)),
         )
-        return CalculatedZones(zones, garminZones)
+        return CalculatedZones(zones, hrZones)
     }
 
     private fun hrZones(ltHr: Int): Map<ZoneName, HrRange> {

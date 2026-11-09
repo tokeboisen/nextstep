@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 38
+version: 39
 status: draft
 created: '2026-10-27'
 use_case:
@@ -64,7 +64,7 @@ elements:
     col: 2
     stack: 4
     description: |-
-      The user marks available days and adds training focus for each day. The user can add multiple sessions to a single day. A primary that must have a training focus and a secondary easy run.
+      The user marks available days and adds training focus for each day. The user can add multiple sessions to a single day. A primary that must have a training focus and a secondary recovery run.
 
       Recovery
       Easy run
@@ -183,7 +183,7 @@ rules:
   - applies_to:
       - CMD-04
     text: >-
-      The Garmin HR zones are set from the zones: Z1 Recovery, Z2 Easy/long, Z3 Grey zone and LT1 ceiling,
+      The HR zones Z1–Z5 are set from the zones: Z1 Recovery, Z2 Easy/long, Z3 Grey zone and LT1 ceiling,
       Z4 Sub-threshold and Threshold, and Z5 Over LT2 up to max HR.
   - applies_to:
       - CMD-01
@@ -213,13 +213,13 @@ rules:
       - CMD-01
       - AGG-01
     text: >-
-      Max HR is optional and gives the upper limit of Garmin zone Z5. Without it, the default max HR (208
+      Max HR is optional and gives the upper limit of HR zone Z5. Without it, the default max HR (208
       − 0.7 × age) is used.
   - applies_to:
       - CMD-03
     text: >-
-      The secondary session is a morning run in the recovery zone (Training-Recovery.md), at most one
-      per day. Sunday and the following Monday count as consecutive days.
+      The secondary session is always a recovery run in the recovery zone (Training-Recovery.md), at most
+      one per day. Sunday and the following Monday count as consecutive days.
   - applies_to:
       - VIEW-01
     text: >-
@@ -281,23 +281,24 @@ open_questions:
   - topic: Recovery days
     question: >-
       No session type has the focus Recovery, and the current training plan has rest days ("Rest") and
-      optional morning runs in the recovery zone. What does a Recovery day contain?
+      optional recovery runs in the recovery zone. What does a Recovery day contain?
     status: resolved
     applies_to:
       - CMD-03
     resolution: >-
-      A Recovery day contains rest or an optional morning run in the recovery zone, defined in Training-Recovery.md
+      A Recovery day contains rest or an optional recovery run in the recovery zone, defined in Training-Recovery.md
       (Type: Recovery).
   - topic: The secondary session
     question: >-
-      Is the secondary easy run the optional morning run of the current training plan ("Morning run (optional)"),
+      Is the secondary easy run the optional recovery run of the current training plan ("Recovery (optional)"),
       which is left out of the week's running time and cut first when the athlete is tired?
     status: resolved
     applies_to:
       - CMD-03
     resolution: >-
-      The secondary session is defined by a short distance in the easy zone (Training-EasyRun.md, variant
-      "Secondary workout"). It can be a morning run.
+      The secondary session is always a recovery run in the recovery zone (Training-Recovery.md). Version
+      39: the former easy-zone "Secondary workout" in Training-EasyRun.md is removed, and the session is
+      called a recovery run.
   - topic: Quality days in a row
     question: >-
       A week has at most two quality workouts, never on consecutive days. Should CMD-03 reject or warn
@@ -358,5 +359,5 @@ open_questions:
     resolution: >-
       Version 37: HR as whole numbers greater than 0 in zones without gaps or overlaps (B7); paces outside
       the threshold zones relative to LT pace (B8); the optional field Max HR (B9); LT only from races,
-      never from threshold workouts (B10); the secondary session as a morning run in the recovery zone
+      never from threshold workouts (B10); the secondary session as a recovery run in the recovery zone
       (B11); the tab "Profile" and an English UI (B4).

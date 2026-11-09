@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 7
+version: 8
 status: draft
 created: '2026-10-28'
 use_case:
@@ -236,7 +236,7 @@ open_questions:
       result also come from Garmin?
     resolution: >-
       Version 4: yes, in the long run. Result and average HR come from Garmin as an External System once
-      there is a backend with a Garmin integration, like completion and "Send to Garmin" in Feature-004.
+      there is a backend with a Garmin integration, like completion in Feature-004.
       Until then they are entered by hand.
   - topic: Decisions for the first app
     question: What does the first version of the app need that the model did not say?

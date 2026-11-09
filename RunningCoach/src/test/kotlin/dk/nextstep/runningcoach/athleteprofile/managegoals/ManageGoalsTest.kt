@@ -16,6 +16,7 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -586,6 +587,104 @@ class ManageGoalsTest : IntegrationTest() {
         }
     }
 
+    // US-04, Scenario: The athlete sets Plan start
+    @Test
+    fun `The athlete sets Plan start - CMD-05 on Monday 9 November 2026 with Monday 9 November 2026 records EVT-06`() {
+        val athlete = testAthlete()
+        // Given the primary goal is 5 km on Saturday 23 January 2027 and Plan start is Monday 16 November 2026
+        setPrimaryGoal(athlete, "FIVE_KM", JANUARY_23_2027, today = NOVEMBER_9_2026)
+        assertEquals(NOVEMBER_16_2026, goals.load(athlete).planStart)
+        val version = version(athlete)
+
+        // When the athlete performs CMD-05 "Set plan start" on Monday 9 November 2026 with Monday 9 November 2026
+        service.setPlanStart(athlete, SetPlanStart(NOVEMBER_9_2026.toString()), today = NOVEMBER_9_2026)
+
+        // Then EVT-06 "Plan start set" is recorded, and Plan start is Monday 9 November 2026
+        assertEquals(listOf(PlanStartSet.TYPE to json("""{"planStart":"2026-11-09"}""")), eventsAfter(athlete, version))
+        assertEquals(NOVEMBER_9_2026, goals.load(athlete).planStart)
+        assertEquals(11, views.view(athlete).planWeeks)
+        // A new primary goal keeps Plan start.
+        setPrimaryGoal(athlete, "TEN_KM", JANUARY_23_2027, today = NOVEMBER_9_2026)
+        assertEquals(NOVEMBER_9_2026, goals.load(athlete).primaryGoal?.planStart)
+    }
+
+    // US-04, Scenario: Plan start in the past or not on a Monday is rejected
+    @Test
+    fun `Plan start in the past or not on a Monday is rejected - CMD-05 records no event`() {
+        val athlete = testAthlete()
+        setPrimaryGoal(athlete, "FIVE_KM", JANUARY_23_2027, today = NOVEMBER_9_2026)
+        val version = version(athlete)
+
+        // Given today is Wednesday 11 November 2026
+        for (planStart in listOf(NOVEMBER_9_2026, LocalDate.of(2026, 11, 17))) {
+            // When the athlete performs CMD-05 "Set plan start" with Monday 9 November 2026 or Tuesday 17 November 2026
+            val e = assertFailsWith<InvalidGoalException> {
+                service.setPlanStart(athlete, SetPlanStart(planStart.toString()), today = LocalDate.of(2026, 11, 11))
+            }
+            // Then CMD-05 is rejected because Plan start must be a Monday on or after today
+            assertEquals(ManageGoalsService.planStartNotMonday(planStart), e.message)
+        }
+        assertFailsWith<InvalidGoalException> { service.setPlanStart(athlete, SetPlanStart(null), today = NOVEMBER_9_2026) }
+        // And no event is recorded
+        assertEquals(emptyList(), eventsAfter(athlete, version))
+    }
+
+    // US-04, Scenario: Plan start that makes the plan shorter than 4 weeks is rejected
+    @Test
+    fun `Plan start that makes the plan shorter than 4 weeks is rejected - CMD-05 records no event`() {
+        val athlete = testAthlete()
+        // Given the primary goal is 5 km on Saturday 5 December 2026
+        setPrimaryGoal(athlete, "FIVE_KM", DECEMBER_5_2026, today = OCTOBER_28_2026)
+        val version = version(athlete)
+
+        // When the athlete performs CMD-05 "Set plan start" with Monday 16 November 2026
+        val e = assertFailsWith<InvalidGoalException> {
+            service.setPlanStart(athlete, SetPlanStart(NOVEMBER_16_2026.toString()), today = NOVEMBER_9_2026)
+        }
+
+        // Then CMD-05 is rejected because the plan is shorter than 4 weeks, and no event is recorded
+        assertEquals(ManageGoalsService.planStartTooLate(NOVEMBER_16_2026, DECEMBER_5_2026), e.message)
+        assertEquals(emptyList(), eventsAfter(athlete, version))
+    }
+
+    // Rule: "no test race may be before Plan start. Otherwise CMD-05 is rejected with the reason"
+    @Test
+    fun `Plan start after a test race is rejected - CMD-05 records no event`() {
+        val athlete = testAthlete()
+        setPrimaryGoal(athlete, "FIVE_KM", JANUARY_23_2027, today = OCTOBER_28_2026)
+        planTestRaces(athlete, "ONE_MILE" to NOVEMBER_17_2026)
+        val version = version(athlete)
+
+        val e = assertFailsWith<InvalidGoalException> {
+            service.setPlanStart(athlete, SetPlanStart(NOVEMBER_23_2026.toString()), today = NOVEMBER_9_2026)
+        }
+
+        assertEquals(ManageGoalsService.beforePlanStart(TestRace(GoalDistance.ONE_MILE, NOVEMBER_17_2026), NOVEMBER_23_2026), e.message)
+        assertEquals(emptyList(), eventsAfter(athlete, version))
+    }
+
+    // Rule: "Without a primary goal, Plan start is used when the first goal is set."
+    @Test
+    fun `Plan start set before the first goal is used by CMD-01`() {
+        val athlete = testAthlete()
+        service.setPlanStart(athlete, SetPlanStart(NOVEMBER_23_2026.toString()), today = NOVEMBER_9_2026)
+
+        setPrimaryGoal(athlete, "FIVE_KM", JANUARY_23_2027, today = NOVEMBER_9_2026)
+
+        assertEquals(NOVEMBER_23_2026, goals.load(athlete).primaryGoal?.planStart)
+        assertTrue(views.view(athlete).planStartSaved)
+    }
+
+    // The web API: CMD-05 answers 400 with the reason in detail.
+    @Test
+    fun `POST set-plan-start with a date that is not a Monday answers 400 with the reason`() {
+        val tuesday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.TUESDAY))
+        command("set-plan-start", """{"planStart":"$tuesday"}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(ManageGoalsService.planStartNotMonday(tuesday)) }
+        }
+    }
+
     /**
      * The predefined athlete without test races and with [distance] as the primary goal [daysAfterPlanStart] days after
      * Plan start. Returns Plan start, which is set by the first goal the athlete got during the test run.
@@ -622,6 +721,11 @@ class ManageGoalsTest : IntegrationTest() {
         const val API = "/api/goals"
         val OCTOBER_28_2026: LocalDate = LocalDate.of(2026, 10, 28)
         val NOVEMBER_2_2026: LocalDate = LocalDate.of(2026, 11, 2)
+        val NOVEMBER_9_2026: LocalDate = LocalDate.of(2026, 11, 9)
+        val NOVEMBER_16_2026: LocalDate = LocalDate.of(2026, 11, 16)
+        val NOVEMBER_17_2026: LocalDate = LocalDate.of(2026, 11, 17)
+        val NOVEMBER_23_2026: LocalDate = LocalDate.of(2026, 11, 23)
+        val DECEMBER_5_2026: LocalDate = LocalDate.of(2026, 12, 5)
         val JANUARY_23_2027: LocalDate = LocalDate.of(2027, 1, 23)
         val JUNE_1_2027: LocalDate = LocalDate.of(2027, 6, 1)
         val SEPTEMBER_1_2027: LocalDate = LocalDate.of(2027, 9, 1)

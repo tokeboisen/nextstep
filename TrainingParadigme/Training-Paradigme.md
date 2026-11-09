@@ -16,7 +16,7 @@
 
 | System | Purpose | Workout types | Definition |
 |---|---|---|---|
-| Aerobic base (below LT1) | Capillarization, fat burning, recovery | Easy, long run, morning run | Training-EasyRun.md, Training-LongRun.md, Training-Recovery.md, Athlete-zones.md |
+| Aerobic base (below LT1) | Capillarization, fat burning, recovery | Easy, long run, recovery run | Training-EasyRun.md, Training-LongRun.md, Training-Recovery.md, Athlete-zones.md |
 | Aerobic threshold / steady | Bridge between easy and threshold | Steady segments, progressive runs (used sparingly) | Athlete-zones.md |
 | Lactate threshold (LT2) | Raise the threshold, lactate clearance | Threshold pyramid, 20 × 400 m, tempo runs, cutdowns, alternating tempo | Training-Pyramid.md, Training-20x400.md, Training-Tempo.md |
 | VO2max / speed endurance | Hold high speed while fatigued | 10-20-30, 200/300/400 m intervals, race-pace intervals | Training-10-20-30.md, program |
@@ -60,7 +60,7 @@
 - **Deviation from RunnersConnect:** RC's steady run the day before the long run (accumulated fatigue) is marathon-specific and is not used. Sunday is easy aerobic volume, not back-to-back.
 
 ## Recovery and adaptation
-- When fatigued, morning runs are cut first, then Sunday volume. Quality workouts are protected.
+- When fatigued, recovery runs are cut first, then Sunday volume. Quality workouts are protected.
 - Deload every 3rd–4th week (shorter variants of quality workouts).
 - Athlete aged 48 and rebuilding: conservative progression; flag early signs of overload (rising heart rate at the same pace, poor sleep, sore tendons).
 - Workouts from RC templates that are written for experienced runners with high capacity are scaled down in volume and number of repetitions.
@@ -81,7 +81,7 @@ The exact rules and parameters by which the plan engine in Running Coach builds 
 1. Get the current values from Athlete-zones.md and Athlete.md (LT pace, LT HR, latest test, race goal, weekly volume).
 2. Set the goal race, date and number of weeks. Split into the general phase and the race-specific phase (6–8 weeks) plus taper.
 3. Identify the athlete's weaknesses and decide the weighting in the general phase.
-4. Fix the weekly structure: quality workouts (max. 2), long run, easy runs, morning runs, strides, strength 2 × 20 min. No quality workouts on consecutive days.
+4. Fix the weekly structure: quality workouts (max. 2), long run, easy runs, recovery runs, strides, strength 2 × 20 min. No quality workouts on consecutive days.
 5. Choose workout types from the definition files – never self-invented workouts. Speed days: only type Speed. Threshold/tempo days: only type Threshold or Tempo. Long run days: only type Long run. Easy days: only type Easy. Calculate concrete paces from current values.
 6. Plan progression toward specificity: each race-specific workout closer to the demands of the race than the previous one.
 7. Insert test races and deload weeks; specify adjustment rules (e.g. recalculating interval paces after a test).

@@ -19,13 +19,13 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 
 | Term | Meaning |
 |---|---|
-| Plan start | The Monday the plan starts (Feature-006) |
+| Plan start | The Monday the plan starts: the Monday after the first goal, or the Monday the athlete chooses (Feature-006) |
 | Goal week | The week with the goal race. For "Run longer", the week with the goal's date |
 | Block | A series of weeks that ends with a deload week or the race week |
 | Phase | **General** or **sharpening** (Training-Paradigme.md, Phases). "Run longer" has only the general phase |
 | Week role | **Run-in**, **load 1–3**, **deload** or **race week** |
 | Quality workout | A workout of type Speed, Threshold, Tempo, Race or Speed (test) |
-| Weekly volume | The sum of the week's distances excluding morning runs, rounded to whole km |
+| Weekly volume | The sum of the week's distances excluding recovery runs, rounded to whole km |
 | Start volume | The athlete's weekly distance from the running profile (Feature-002) |
 
 ## Input
@@ -72,7 +72,7 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 - **R-23** The week after a deload week has the same volume as the last load week before the deload.
 - **R-24** Weekly volume is never above start volume × `P-13` and never above the distance's cap (`P-15`).
 - **R-25** The race week is `P-14` of the largest week in the plan. The goal race counts.
-- **R-26** Volume does not count morning runs.
+- **R-26** Volume does not count recovery runs.
 
 | ID | Parameter | Value |
 |---|---|---|
@@ -94,7 +94,7 @@ The training paradigm (Training-Paradigme.md) describes *why* the plan looks the
 - **R-30** Each weekday has the focus the athlete has chosen in the running profile: Speed, Threshold/Tempo, Long run, Easy, Recovery or no training. **The engine does not choose days.**
 - **R-31** At most two quality workouts per week, never on consecutive days (already enforced when the athlete chooses days, Feature-002).
 - **R-32** A test race or goal race takes the place of the quality workout on its day. If the day has no quality workout, the week's first quality workout is removed.
-- **R-33** The day before a test race or goal race is easy: only an easy run or morning run, otherwise rest.
+- **R-33** The day before a test race or goal race is easy: only an easy run or recovery run, otherwise rest.
 
 ## 5. Weekly volume distributed across the days
 
@@ -103,7 +103,7 @@ The distribution happens in this order:
 - **R-40** **Quality workouts** get the distance their variant gives, including wrapping (section 7).
 - **R-41** **Long run** is `P-20` of weekly volume. It increases by at most 1 km per load week (Training-LongRun.md), is at most the distance's cap (`P-15`), is under 2 hours (K-07) and uses the *Short* variant in deload and run-in weeks.
 - **R-42** **The easy days** share the remainder equally, each at least `P-21` and at most as long as the week's long run. Strides and the breaks between them count towards weekly volume. If the remainder cannot be placed, the week becomes smaller than the target, and the plan gets a note.
-- **R-43** **Recovery days** are rest or an optional morning run (Training-Recovery.md) and do not count.
+- **R-43** **Recovery days** are rest or an optional recovery run (Training-Recovery.md) and do not count.
 - **R-44** If the remainder is too small for R-42, easy days are removed (Sunday first, then the latest). The long run is only cut when there are no easy days left. Quality workouts are protected (Training-Paradigme.md, Recovery and adaptation: Sunday volume is cut before the long run).
 
 | ID | Parameter | Value |
@@ -176,6 +176,7 @@ All times are *(initial value)*.
 ## 10. Recalculation
 
 - **R-90** A recalculation starts the next Monday. The current week is not changed.
+- **R-90a** When Plan start moves (Feature-006 CMD-05), weeks before the old Plan start are new and are built from the new Plan start, also the current week when Plan start is today. Workouts before the new Plan start are no longer part of the plan.
 - **R-91** Exception: A change of injury status recalculates from today.
 - **R-92** Completed workouts and workouts before the recalculation are never changed.
 - **R-93** With new zones, each step keeps its position within the zone. Heart rate values that are zone limits follow the new limits. Other heart rate values keep their percentage of LT HR.
@@ -186,7 +187,7 @@ The engine builds the plan with the rules in sections 1–10, checks it against 
 
 - **R-95** After the calculation, the plan is checked against all paradigm checks in section 12.
 - **R-96** If a requirement fails, the week is corrected in this order until the requirement is met. After each correction, it is checked again:
-  1. Morning runs are removed
+  1. Recovery runs are removed
   2. Sunday volume is cut
   3. The long run is cut
   4. The easy days are cut, but not below `P-21`

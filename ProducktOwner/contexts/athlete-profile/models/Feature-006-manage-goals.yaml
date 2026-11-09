@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 12
+version: 13
 status: draft
 created: '2026-10-28'
 use_case:
@@ -25,7 +25,8 @@ elements:
     behavior: >-
       The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon or a
       distance in km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half
-      marathon) with a date. Dates that break the rules are shown with the reason before the athlete saves.
+      marathon) with a date, and chooses Plan start: a Monday from today on. Dates that break the rules are
+      shown with the reason before the athlete saves.
       When the athlete saves, each command is performed if there are changes, and the athlete is told
       that the training plan is being calculated.
   - id: CMD-01
@@ -119,6 +120,30 @@ elements:
     name: Primary goal set
     col: 7
     stack: 3
+  - id: CMD-05
+    type: command
+    name: Set plan start
+    col: 2
+    stack: 4
+    description: Sets the Monday the training plan starts.
+    fields:
+      - name: Plan start
+    story: >-
+      As an athlete I want to choose when my training plan starts, so that it fits when I am ready to
+      begin.
+  - id: AGG-04
+    type: aggregate
+    name: Goal
+    description: The athlete's primary goal and the test races towards it.
+    col: 3
+    stack: 4
+    fields:
+      - name: Plan start
+  - id: EVT-06
+    type: event
+    name: Plan start set
+    col: 4
+    stack: 4
 flows:
   - from: VIEW-01
     to: CMD-01
@@ -144,6 +169,12 @@ flows:
     to: CMD-04
   - from: CMD-04
     to: EVT-05
+  - from: VIEW-01
+    to: CMD-05
+  - from: CMD-05
+    to: AGG-04
+  - from: AGG-04
+    to: EVT-06
 rules:
   - applies_to:
       - CMD-01
@@ -156,9 +187,9 @@ rules:
       - CMD-01
       - AGG-01
     text: >-
-      The plan starts the Monday after the goal is first set (Plan start). A plan is at least 4 weeks:
-      the date of the primary goal is at least 28 days after Plan start. Otherwise CMD-01 is rejected
-      with the reason.
+      The plan starts the Monday after the goal is first set (Plan start), unless the athlete has set
+      Plan start with CMD-05. A plan is at least 4 weeks: the date of the primary goal is at least 28 days
+      after Plan start. Otherwise CMD-01 is rejected with the reason.
   - applies_to:
       - CMD-02
       - AGG-02
@@ -177,12 +208,28 @@ rules:
       If a new date of the primary goal leaves less than 28 days after the last test race, CMD-01 is rejected;
       the athlete moves or removes the test race first.
   - applies_to:
+      - CMD-05
+      - AGG-04
+    text: >-
+      Plan start is a Monday on or after today. When there is a primary goal, the plan must still be at
+      least 4 weeks (the goal is at least 28 days after Plan start), and no test race may be before Plan
+      start. Otherwise CMD-05 is rejected with the reason, and the athlete moves the goal or the test race
+      first. Without a primary goal, Plan start is used when the first goal is set.
+  - applies_to:
+      - VIEW-01
+      - CMD-05
+    text: >-
+      When the athlete saves a new Plan start together with other changes, CMD-05 is performed first if
+      Plan start moves earlier and last if it moves later, so each command is checked against data that
+      already holds.
+  - applies_to:
       - EVT-02
       - EVT-03
+      - EVT-06
     text: >-
-      EVT-02 "Primary goal set" and EVT-03 "Test races planned" make the Training plan engine calculate
-      the training plan (Calculate training plan): it is created when the first goal is set and recalculated
-      when the primary goal or the test races change.
+      EVT-02 "Primary goal set", EVT-03 "Test races planned" and EVT-06 "Plan start set" make the Training
+      plan engine calculate the training plan (Calculate training plan): it is created when the first goal
+      is set and recalculated when the primary goal, the test races or Plan start change.
   - applies_to:
       - CMD-02
     text: >-
@@ -264,6 +311,30 @@ scenarios:
       Given the primary goal is 5 km on 1 June
       When the athlete performs CMD-02 "Plan test races" with a Half marathon on 1 March
       Then EVT-03 "Test races planned" is recorded
+  - title: The athlete sets Plan start
+    applies_to:
+      - CMD-05
+    gherkin: |-
+      Given the primary goal is 5 km on Saturday 23 January 2027 and Plan start is Monday 16 November 2026
+      When the athlete performs CMD-05 "Set plan start" on Monday 9 November 2026 with Monday 9 November 2026
+      Then EVT-06 "Plan start set" is recorded
+      And Plan start is Monday 9 November 2026
+  - title: Plan start in the past or not on a Monday is rejected
+    applies_to:
+      - CMD-05
+    gherkin: |-
+      Given today is Wednesday 11 November 2026
+      When the athlete performs CMD-05 "Set plan start" with Monday 9 November 2026 or Tuesday 17 November 2026
+      Then CMD-05 is rejected because Plan start must be a Monday on or after today
+      And no event is recorded
+  - title: Plan start that makes the plan shorter than 4 weeks is rejected
+    applies_to:
+      - CMD-05
+    gherkin: |-
+      Given the primary goal is 5 km on Saturday 5 December 2026
+      When the athlete performs CMD-05 "Set plan start" with Monday 16 November 2026
+      Then CMD-05 is rejected because the plan is shorter than 4 weeks
+      And no event is recorded
   - title: The athlete removes the primary goal
     applies_to:
       - CMD-03
@@ -319,3 +390,15 @@ open_questions:
       - VIEW-01
     resolution: >-
       Version 12: the predicted time with the VDOT formula (B12); the tab "Goals" and an English UI (B4).
+  - topic: Choosing Plan start
+    question: >-
+      Plan start is set by the first goal and cannot be changed. Can the athlete choose when the plan
+      starts?
+    status: resolved
+    applies_to:
+      - CMD-05
+      - VIEW-01
+    resolution: >-
+      Version 13: yes, with CMD-05 "Set plan start". Plan start is a Monday on or after today, because the
+      plan is built in weeks from Monday, and the plan must still be at least 4 weeks with no test race
+      before Plan start.

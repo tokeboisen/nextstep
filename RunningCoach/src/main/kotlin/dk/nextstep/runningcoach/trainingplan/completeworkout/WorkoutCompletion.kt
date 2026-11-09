@@ -123,7 +123,7 @@ data class GarminCompletedActivity(
 }
 
 /**
- * AGG-03's Intervals: Kind (the same kinds as the Garmin steps: Warm-up, Run, Recovery, Rest and Cool-down), Count,
+ * AGG-03's Intervals: Kind (the same kinds as the activity steps: Warm-up, Run, Recovery, Rest and Cool-down), Count,
  * Distance (km), Duration (seconds), Average pace (seconds per km), Average HR and Max HR.
  */
 data class CompletedInterval(

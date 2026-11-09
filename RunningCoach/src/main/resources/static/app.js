@@ -11,11 +11,14 @@
  * Feature-008 "Manage Garmin Connect Account": VIEW-01 "Athlete Settings" (#/settings) is opened from the Profile tab and
  * performs CMD-02 "Set Garmin Connect API key". The key is never shown again.
  *
+ * Feature-010 "Reset password": the Profile tab shows the link to VIEW-01 "Users" (/admin/users) only to the admin
+ * (GET /api/current-user).
+ *
  * The Profile tab (#/profile) is Feature-002 VIEW-01 "Athlete running profile": CMD-01 "Set LT HR and LT Pace",
  * CMD-02 "Set current weekly distance" and CMD-03 "Set available days". The zones (EVT-05) are read-only.
  *
- * The Goals tab (#/goals) is Feature-006 VIEW-01 "Goals": CMD-01 "Set primary goal", CMD-02 "Plan test races" and
- * CMD-03 "Remove primary goal" (SVC-01 then sets "Run longer", CMD-04 → EVT-05).
+ * The Goals tab (#/goals) is Feature-006 VIEW-01 "Goals": CMD-01 "Set primary goal", CMD-02 "Plan test races",
+ * CMD-03 "Remove primary goal" (SVC-01 then sets "Run longer", CMD-04 → EVT-05) and CMD-05 "Set plan start".
  *
  * Feature-007 "Approve LT after race": VIEW-01 "Race result" (#/race-result) with CMD-01 "Record race result" and VIEW-02
  * "LT proposal" (#/lt-proposal) with CMD-03 "Approve LT" and CMD-04 "Reject LT". Both belong to the Goals tab, where the test
@@ -29,9 +32,9 @@ const MON=['January','February','March','April','May','June','July','August','Se
 const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 /* The workout types and their colours; Test race and Race share a colour (Feature-004) */
-const TYPE={SPEED:'Speed',THRESHOLD:'Threshold',TEMPO:'Tempo',LONG_RUN:'Long run',EASY:'Easy',TEST_RACE:'Test race',RACE:'Race',MORNING_RUN:'Morning run'};
-const COL={SPEED:'var(--speed)',THRESHOLD:'var(--thr)',TEMPO:'var(--tempo)',LONG_RUN:'var(--long)',EASY:'var(--easy)',TEST_RACE:'var(--test)',RACE:'var(--test)',MORNING_RUN:'var(--morning)'};
-/* The types of the Garmin steps: label and colour class from the design system */
+const TYPE={SPEED:'Speed',THRESHOLD:'Threshold',TEMPO:'Tempo',LONG_RUN:'Long run',EASY:'Easy',TEST_RACE:'Test race',RACE:'Race',RECOVERY:'Recovery run'};
+const COL={SPEED:'var(--speed)',THRESHOLD:'var(--thr)',TEMPO:'var(--tempo)',LONG_RUN:'var(--long)',EASY:'var(--easy)',TEST_RACE:'var(--test)',RACE:'var(--test)',RECOVERY:'var(--recovery)'};
+/* The types of the activity steps: label and colour class from the design system */
 const KIND={WARM_UP:['Warm-up','warm'],RUN:['Run','run'],RECOVERY:['Recovery','rec'],REST:['Rest','rest'],COOL_DOWN:['Cool-down','cool']};
 
 const SAVE_ERROR='Could not save. Try again.';
@@ -243,8 +246,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function go(h){location.hash=h}
 function tLabel(s){return s.totalTime!=null?s.totalTime+' min':(s.targetTime||'')}
 
-/* Each Garmin step shows type, duration, pace and HR; the target in Garmin is marked "Garmin target" */
-const GT='<span class="tag">Garmin target</span>';
+/* Each activity step shows type, duration, pace and HR */
 function stepHTML(st,num){
   if(st.repeat){
     return `<li class="step"><div class="num">${num}</div><div><div class="rep">
@@ -253,8 +255,8 @@ function stepHTML(st,num){
   }
   const [label,cls]=KIND[st.kind]||[st.kind,'run'];
   const inner=`<div class="srow"><span class="stype k-${cls}"><i></i>${esc(label)}</span><span class="sdur">${esc(st.duration)}</span></div>
-    <div class="stgt">Pace ${esc(st.pace)}${st.garminPace?` (Garmin ${esc(st.garminPace)})`:''}${st.garminTarget==='PACE'?GT:''}</div>
-    <div class="stgt">HR ${esc(st.hr)}${st.garminTarget==='HR'?GT:''}</div>${st.note?`<div class="snote">${esc(st.note)}</div>`:''}`;
+    <div class="stgt">Pace ${esc(st.pace)}${st.paceRange?` (${esc(st.paceRange)})`:''}</div>
+    <div class="stgt">HR ${esc(st.hr)}</div>${st.note?`<div class="snote">${esc(st.note)}</div>`:''}`;
   return num===''?`<li class="step"><div>${inner}</div></li>`:`<li class="step"><div class="num">${num}</div><div>${inner}</div></li>`;
 }
 
@@ -287,14 +289,14 @@ function detailHTML(s,opts={}){
     <div class="meta"><div><b>${esc(tLabel(s))}</b><span>${s.totalTime==null&&s.targetTime?'target time':'total time'}</span></div>
     <div><b>${esc(s.pace)}</b><span>pace</span></div>
     <div><b>${esc(s.hr)}</b><span>HR</span></div>
-    <div><b>${s.garminSteps}</b><span>Garmin steps</span></div></div>
+    <div><b>${s.activitySteps}</b><span>Activity steps</span></div></div>
   </div></header><div class="wrap">`;
   if(opts.notice)h+=opts.notice;
   h+=`<p class="muted" style="margin-top:1rem">${esc(s.summary)}</p>`;
   h+=`<h2>Purpose</h2><p>${esc(s.purpose)}</p>`;
   if(s.splits)h+=`<h2>${esc(s.splits.label)}</h2><div class="splits">${s.splits.rows.map(r=>`<div><b>${esc(r.time)}</b><span>${esc(r.distance)}</span></div>`).join('')}</div>`;
-  h+=`<h2>Garmin setup</h2><div class="card"><ol class="steps">${s.steps.map((x,i)=>stepHTML(x,x.number??i+1)).join('')}</ol></div>`;
-  if(s.garminNote)h+=`<p class="muted" style="font-size:.88rem">${esc(s.garminNote)}</p>`;
+  h+=`<h2>Activity structure</h2><div class="card"><ol class="steps">${s.steps.map((x,i)=>stepHTML(x,x.number??i+1)).join('')}</ol></div>`;
+  if(s.structureNote)h+=`<p class="muted" style="font-size:.88rem">${esc(s.structureNote)}</p>`;
   if(s.controlRules&&s.controlRules.length)h+=`<h2>Control</h2><ul class="rules">${s.controlRules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`;
   /* The button is only shown for today's and earlier workouts */
   if(date<=todayDate()){
@@ -324,8 +326,8 @@ function weekHTML(wn){
     <p class="kicker">Block ${w.block}: ${esc(w.blockName)}${w.role?` · ${ROLE[w.role]}`:''}</p>
     <h1>Week ${wn}${w.deload?' – deload':''}${w.race?' – race':''}</h1>
     <div class="meta"><div><b>~${esc(w.volume??'–')} km</b><span>week volume</span></div>
-    <div><b>${Math.floor(w.runningTime/60)} h ${w.runningTime%60} m</b><span>running time excl. morning runs</span></div>
-    <div><b>${w.morningRuns}</b><span>morning runs</span></div>
+    <div><b>${Math.floor(w.runningTime/60)} h ${w.runningTime%60} m</b><span>running time excl. recovery runs</span></div>
+    <div><b>${w.recoveryRuns}</b><span>recovery runs</span></div>
     <div><b>${w.completed}/${w.workouts}</b><span>completed</span></div></div>
   </div></header><div class="wrap">
   <div class="weekstrip">${PLAN.weeks.map(x=>`<button class="wk ${x.number===wn?'on':''} ${x.number===cw?'now':''} ${x.deload?'dl':''}" onclick="go('#/week/${x.number}')" aria-label="Week ${x.number}"${x.number===wn?' aria-current="true"':''}>${x.number}</button>`).join('')}</div>
@@ -389,7 +391,7 @@ const WEEKDAYS=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','S
 const FOCUS={RECOVERY:'Recovery',EASY_RUN:'Easy run',SPEED:'Speed',THRESHOLD_TEMPO:'Threshold/tempo',LONG_RUN:'Long run'};
 /* The names of the zones from the rule in Feature-002 and descriptions after "Used for" in Athlete-zones.md */
 const ZONE={
-  RECOVERY:['Recovery','Morning runs, jog recoveries and the start of the warm-up.'],
+  RECOVERY:['Recovery','Recovery runs, jog recoveries and the start of the warm-up.'],
   EASY_LONG:['Easy/long','Easy runs, long runs and Sunday volume.'],
   GREY_ZONE:['Grey zone','Not a target zone. Avoid it for longer periods on long runs.'],
   LT1_CEILING:['LT1 ceiling','Upper limit for aerobic work – keep long runs below it.'],
@@ -407,6 +409,7 @@ const PROFILE_COMMANDS=[
 ];
 
 let PROFILE=null;        // AthleteRunningProfileView from GET /api/athlete-running-profile
+let CURRENT_USER=null;   // Feature-010: CurrentUser from GET /api/current-user; the admin sees the link to "Users"
 let PROFILE_ERROR=false, PROFILE_LOADING=false, SAVING=false;
 let BASE=null, DRAFT=null; // the form as stored (BASE) and as the athlete has edited it (DRAFT)
 
@@ -446,15 +449,16 @@ function hasChanges(){const c=changes();return c.lt||c.distance||c.days}
 async function loadProfile(){
   if(PROFILE_LOADING)return;
   PROFILE_LOADING=true;
-  const before=JSON.stringify(PROFILE), failedBefore=PROFILE_ERROR;
+  const before=JSON.stringify(PROFILE), failedBefore=PROFILE_ERROR, adminBefore=!!CURRENT_USER?.admin;
   try{
     PROFILE=await api('GET','/api/athlete-running-profile');PROFILE_ERROR=false;
+    if(!CURRENT_USER)CURRENT_USER=await api('GET','/api/current-user').catch(()=>null);
     /* DRAFT and BASE are separate copies, so the athlete's edits do not also change BASE */
     const keep=hasChanges();BASE=formOf(PROFILE);if(!keep)DRAFT=formOf(PROFILE);
   }catch(e){if(!PROFILE)PROFILE_ERROR=true}
   PROFILE_LOADING=false;
   /* Rendered again only when something has changed, so the athlete's cursor stays in the field */
-  const changed=JSON.stringify(PROFILE)!==before||PROFILE_ERROR!==failedBefore;
+  const changed=JSON.stringify(PROFILE)!==before||PROFILE_ERROR!==failedBefore||!!CURRENT_USER?.admin!==adminBefore;
   if(profileShown()&&!SAVING&&changed)render(true);
 }
 function retryProfile(){PROFILE_ERROR=false;render(true);loadProfile()}
@@ -580,6 +584,7 @@ function profileHTML(){
     ${p.weeklyDistance!=null?`<div><b>${esc(p.weeklyDistance)} km</b><span>weekly distance</span></div>`:''}
   </div></div></header><div class="wrap">
   <button type="button" class="navbtn wide" onclick="go('#/settings')">Athlete settings: Garmin Connect ›</button>
+  ${CURRENT_USER?.admin?`<button type="button" class="navbtn wide" onclick="location.href='/admin/users'">Users: reset password ›</button>`:''}
   <form id="profile" onsubmit="return saveProfile(event)" novalidate>
   <h2>LT HR and LT pace</h2>
   <p class="muted">Your zones and the pace and HR of your workouts follow your current form, not your target form. LT is changed after races, never from threshold workouts.</p>
@@ -588,7 +593,7 @@ function profileHTML(){
     <p class="hint" id="lt-estimate" ${d.ltUnknown?'':'hidden'}>LT HR is estimated as 89 % of max HR, and LT pace is set to 6:00/km.</p>
     <label class="field">LT HR<small>Beats per minute</small><input name="ltHr" inputmode="numeric" autocomplete="off" value="${esc(d.ltHr)}" ${d.ltUnknown?'disabled':''} oninput="onProfileInput(this)"></label>
     <label class="field">LT pace<small>m:ss per km</small><input name="ltPace" autocomplete="off" placeholder="4:30" value="${esc(d.ltPace)}" ${d.ltUnknown?'disabled':''} oninput="onProfileInput(this)"></label>
-    <label class="field">Max HR<small>Optional. Gives the upper limit of Garmin zone Z5. Without it, the default max HR (208 − 0.7 × age) is used.</small><input name="maxHr" inputmode="numeric" autocomplete="off" placeholder="${p.maxHrDefault&&p.maxHr!=null?esc(p.maxHr):''}" value="${esc(d.maxHr)}" oninput="onProfileInput(this)"></label>
+    <label class="field">Max HR<small>Optional. Gives the upper limit of HR zone Z5. Without it, the default max HR (208 − 0.7 × age) is used.</small><input name="maxHr" inputmode="numeric" autocomplete="off" placeholder="${p.maxHrDefault&&p.maxHr!=null?esc(p.maxHr):''}" value="${esc(d.maxHr)}" oninput="onProfileInput(this)"></label>
   </div>
   <h2>Current weekly distance</h2>
   <p class="muted">The training plan starts at a volume you can handle.</p>
@@ -601,7 +606,7 @@ function profileHTML(){
       <option value="">Not available</option>${Object.entries(FOCUS).map(([k,v])=>`<option value="${k}" ${x.focus===k?'selected':''}>${v}</option>`).join('')}
     </select>
     <label class="check"><input type="checkbox" name="secondary-${w}" ${x.secondary?'checked':''} ${x.focus?'':'disabled'} onchange="onProfileInput(this)">Secondary session</label></li>`}).join('')}
-  </ul><p class="hint">The secondary session is a morning run in the recovery zone, at most one per day.</p></div>
+  </ul><p class="hint">The secondary session is a recovery run in the recovery zone, at most one per day.</p></div>
   <div class="notice formerror" id="profile-error" role="alert" hidden></div>
   <button class="donebtn" id="profile-save" type="submit" ${SAVING||!hasChanges()?'disabled':''}>Save</button>
   </form>`;
@@ -612,10 +617,10 @@ function profileHTML(){
     ${p.zones.map(z=>`<tr><td><b>${esc(zoneName(z.zone))}</b><small>${esc(ZONE[z.zone]?ZONE[z.zone][1]:'')}</small></td>
       <td class="n">${pctText(z.ltHrPercent)}</td><td class="n">${z.hr?hrText(z.hr):'–'}</td><td class="n">${paceText(z.pace)}</td></tr>`).join('')}
     </tbody></table></div>
-    <h2>Garmin HR zones</h2>
+    <h2>HR zones</h2>
     <p class="muted">Set from the zones. Z5 goes up to max HR.</p>
-    <div class="card tablewrap"><table><thead><tr><th>Garmin zone</th><th>HR</th><th>Zones</th></tr></thead><tbody>
-    ${p.garminZones.map(g=>`<tr><td><b>${esc(g.zone)}</b></td><td class="n">${hrText(g.hr)}</td><td>${g.zones.map(z=>esc(zoneName(z))).join(' + ')}</td></tr>`).join('')}
+    <div class="card tablewrap"><table><thead><tr><th>HR zone</th><th>HR</th><th>Zones</th></tr></thead><tbody>
+    ${p.hrZones.map(g=>`<tr><td><b>${esc(g.zone)}</b></td><td class="n">${hrText(g.hr)}</td><td>${g.zones.map(z=>esc(zoneName(z))).join(' + ')}</td></tr>`).join('')}
     </tbody></table></div>`;
   }
   return h+`</div>`;
@@ -632,6 +637,7 @@ const GOAL_COMMANDS={
   remove:{name:'Remove primary goal',path:'remove-primary-goal'},
   goal:{name:'Set primary goal',path:'set-primary-goal'},
   races:{name:'Plan test races',path:'plan-test-races'},
+  start:{name:'Set plan start',path:'set-plan-start'},
 };
 const MIN_DAYS=28, LAST_WEEKS_DAYS=56;
 
@@ -656,21 +662,27 @@ const lastRace=list=>list.filter(r=>r.date).slice().sort(byDate).pop();
 /* The form fields from the stored Goal. Each test race gets its own id, so the rows can be edited and removed. */
 function goalFormOf(g){
   const p=g.primaryGoal;
-  return {remove:false, distance:p?p.distance:'', km:p&&p.distanceInKm!=null?String(+p.distanceInKm):'', date:p?p.date:'',
+  return {remove:false, planStart:g.planStart, distance:p?p.distance:'', km:p&&p.distanceInKm!=null?String(+p.distanceInKm):'', date:p?p.date:'',
     targetTime:p&&p.targetTime!=null?fmtDuration(p.targetTime):'', races:g.testRaces.map(r=>({id:++RACE_ID,distance:r.distance,date:r.date}))};
 }
 const racesBody=f=>f.races.map(r=>({distance:r.distance,date:r.date})).sort((a,b)=>byDate(a,b)||(a.distance<b.distance?-1:a.distance>b.distance?1:0));
 /* Which commands have changed data: Save performs only those (VIEW-01) */
 function goalChanges(){
-  if(!GDRAFT||!GBASE)return {remove:false,goal:false,races:false};
+  if(!GDRAFT||!GBASE)return {remove:false,goal:false,races:false,start:false};
   const d=GDRAFT,b=GBASE,t=s=>s.trim(),km=s=>{const v=parseNum(s);return v==null?t(s):String(v)};
   return {
     remove:d.remove,
     goal:!d.remove&&(d.distance!==b.distance||d.date!==b.date||t(d.targetTime)!==b.targetTime||(d.distance==='DISTANCE_IN_KM'&&km(d.km)!==b.km)),
     races:JSON.stringify(racesBody(d))!==JSON.stringify(racesBody(b)),
+    start:d.planStart!==b.planStart,
   };
 }
-function goalHasChanges(){const c=goalChanges();return c.remove||c.goal||c.races}
+function goalHasChanges(){const c=goalChanges();return c.remove||c.goal||c.races||c.start}
+/* CMD-05: Plan start is a Monday on or after today. The first Monday that can be chosen: */
+function firstMonday(){const t=todayDate(),n=(8-t.getDay())%7;return addDays(iso(t),n)}
+const validStart=s=>!!s&&parseDate(s).getDay()===1&&s>=iso(todayDate());
+/* Plan start as it will be after Save: the draft's, if it is a valid Monday, otherwise the stored one */
+const draftStart=()=>validStart(GDRAFT.planStart)?GDRAFT.planStart:GOALS.planStart;
 /* The primary goal as it will be after Save: {distance, km, date} or null */
 function draftGoal(){
   const d=GDRAFT,p=GOALS.primaryGoal;
@@ -688,7 +700,10 @@ const GOAL_MSG={
   raceDistance:'A test race is One mile, 5 km, 10 km or Half marathon.',
   raceDate:'Each test race must have a date.',
   noGoal:'Set a primary goal before planning test races.',
+  start:'Enter the date of Plan start.',
 };
+const planStartNotMonday=ps=>`Plan start, ${longDate(ps)}, must be a Monday on or after today, because the plan is built in weeks from Monday.`;
+const planStartTooLate=(ps,date)=>`The plan is shorter than 4 weeks: Plan start, ${longDate(ps)}, must be at least 28 days before the primary goal on ${longDate(date)}, so on ${longDate(addDays(date,-MIN_DAYS))} or earlier. Move the primary goal first.`;
 const raceText=r=>`${DIST[r.distance]} on ${longDate(r.date)}`;
 function beforeText(from,to){const n=daysBetween(from,to);return n>0?`only ${n} days before`:'not before'}
 const planTooShort=ps=>`The plan is shorter than 4 weeks: the primary goal must be at least 28 days after Plan start, ${longDate(ps)}, so on ${longDate(addDays(ps,MIN_DAYS))} or later.`;
@@ -704,7 +719,12 @@ const longerInLastWeeks=(r,g)=>`The test race ${raceText(r)} is longer than the 
 /* The rules from Feature-006 applied to the draft, so dates that break them are shown with the reason before the athlete
    saves. The server enforces the rules when the commands are performed. */
 function goalReasons(){
-  const d=GDRAFT,c=goalChanges(),ps=GOALS.planStart,out={goal:'',races:{},note:''};
+  const d=GDRAFT,c=goalChanges(),ps=draftStart(),out={goal:'',races:{},note:'',start:''};
+  if(c.start){
+    if(!d.planStart)out.start=GOAL_MSG.start;
+    else if(!validStart(d.planStart))out.start=planStartNotMonday(d.planStart);
+    else{const g=draftGoal();if(!c.goal&&g&&g.date&&daysBetween(ps,g.date)<MIN_DAYS)out.start=planStartTooLate(ps,g.date)}
+  }
   if(c.goal){
     if(!GOAL_DISTANCES.includes(d.distance))out.goal=GOAL_MSG.choose;
     else if(d.distance==='DISTANCE_IN_KM'&&!(parseNum(d.km)>0))out.goal=GOAL_MSG.km;
@@ -768,7 +788,10 @@ function updateGoalsForm(){
     $('goal-runlonger').hidden=!runLonger;
     const pr=predictedHTML();$('goal-predicted').innerHTML=pr;$('goal-predicted').hidden=!pr;
     setReason($('goal-reason'),r.goal);
+    const ps=draftStart();f.elements.date.min=addDays(ps,MIN_DAYS);$('goal-date-hint').textContent=`On ${longDate(addDays(ps,MIN_DAYS))} or later: at least 28 days after Plan start.`;
   }
+  setReason($('start-reason'),r.start);
+  for(const el of document.querySelectorAll('#races input[type=date]'))el.min=draftStart();
   for(const x of d.races)setReason($('race-reason-'+x.id),r.races[x.id]);
   setReason($('races-note'),r.note);
   $('races-empty').hidden=d.races.length>0;
@@ -778,7 +801,7 @@ function updateGoalsForm(){
 }
 const raceRowHTML=r=>`<li id="race-${r.id}">
   <select name="race-distance-${r.id}" aria-label="Test race distance" onchange="onGoalInput(this)">${r.distance?'':'<option value="" selected>Distance</option>'}${TEST_RACE_DISTANCES.map(k=>`<option value="${k}" ${r.distance===k?'selected':''}>${DIST[k]}</option>`).join('')}</select>
-  <input type="date" name="race-date-${r.id}" aria-label="Test race date" min="${GOALS.planStart}" value="${esc(r.date)}" oninput="onGoalInput(this)">
+  <input type="date" name="race-date-${r.id}" aria-label="Test race date" min="${draftStart()}" value="${esc(r.date)}" oninput="onGoalInput(this)">
   <button type="button" class="navbtn" aria-label="Remove test race" onclick="removeRace(${r.id})">×</button>
   <p class="reason" id="race-reason-${r.id}" role="alert" hidden></p></li>`;
 /* CMD-02 adds, moves and removes test races: the rows are edited in the draft and saved together */
@@ -816,7 +839,7 @@ function predictedHTML(){
 
 /* The test races in date order with the weeks between them and to the primary goal, from the draft */
 function overviewHTML(){
-  const g=draftGoal(), ps=GOALS.planStart;
+  const g=draftGoal(), ps=draftStart();
   const items=GDRAFT.races.filter(r=>TEST_RACE_DISTANCES.includes(r.distance)&&r.date).map(r=>({label:'Test race: '+DIST[r.distance],date:r.date}));
   if(g&&g.date)items.push({label:'Primary goal: '+goalName(g.distance,g.km),date:g.date,goal:true});
   items.sort((a,b)=>byDate(a,b)||(a.goal?1:b.goal?-1:0));
@@ -824,7 +847,7 @@ function overviewHTML(){
     return `<li><div class="daycard goalcard${c?'':' rest'}"${c?` style="--c:${c}"`:''}><div class="d"><b>${SD[(x.getDay()+6)%7]}</b><span>${dShort(x)}</span></div>
       <div><h3>${esc(label)}</h3><p class="sum">${esc(sum)}</p></div><div class="t">${esc(t)}</div></div></li>`};
   const week=s=>{const n=daysBetween(ps,s);return n<0?'Before start':'Week '+(Math.floor(n/7)+1)};
-  let h=`<ul class="days goalplan">`+card(ps,'Plan start',longDate(ps)+(GOALS.planStartSaved?'':' – the Monday after the goal is first set'),'Week 1','');
+  let h=`<ul class="days goalplan">`+card(ps,'Plan start',longDate(ps)+(GOALS.planStartSaved||goalChanges().start?'':' – the Monday after the goal is first set'),'Week 1','');
   items.forEach((it,i)=>{
     if(i){const n=daysBetween(items[i-1].date,it.date);h+=`<li class="gap">${n>0?weeksText(n):'Same day'}</li>`}
     h+=card(it.date,it.label,longDate(it.date),week(it.date),'var(--test)');
@@ -853,17 +876,23 @@ function goalBodies(){
     for(const r of d.races){if(!r.distance)throw new Error(GOAL_MSG.raceDistance);if(!r.date)throw new Error(GOAL_MSG.raceDate)}
     body.races={testRaces:racesBody(d)};
   }
+  if(c.start){if(!d.planStart)throw new Error(GOAL_MSG.start);body.start={planStart:d.planStart}}
   return body;
 }
 /* The order on Save: CMD-03 first. CMD-01 before CMD-02, unless the new goal is less than 28 days after a stored
-   test race; then CMD-02 moves or removes the test race first (the rule for CMD-01). */
+   test race; then CMD-02 moves or removes the test race first (the rule for CMD-01). CMD-05 is performed first if Plan
+   start moves earlier (or has not been saved), and last if it moves later, so each command is checked against data
+   that already holds. */
 function goalSteps(body){
   const keys=[], last=lastRace(GOALS.testRaces);
+  const startFirst=body.start&&(!GOALS.planStartSaved||body.start.planStart<=GOALS.planStart);
+  if(startFirst)keys.push('start');
   if(body.remove)keys.push('remove');
   const goalFirst=!body.goal||!body.races||!GOALS.primaryGoal||!last||daysBetween(last.date,body.goal.date)>=MIN_DAYS;
   if(body.goal&&goalFirst)keys.push('goal');
   if(body.races)keys.push('races');
   if(body.goal&&!goalFirst)keys.push('goal');
+  if(body.start&&!startFirst)keys.push('start');
   return keys.map(k=>({key:k,...GOAL_COMMANDS[k],status:'pending'}));
 }
 
@@ -891,6 +920,7 @@ async function saveGoals(e){
     for(const s of steps)if(s.status==='ok'){
       if(s.key==='remove'||s.key==='goal'){GDRAFT.remove=false;for(const k of ['distance','km','date','targetTime'])GDRAFT[k]=fresh[k]}
       if(s.key==='races')GDRAFT.races=fresh.races.map(r=>({...r,id:++RACE_ID}));
+      if(s.key==='start')GDRAFT.planStart=fresh.planStart;
     }
     GBASE=fresh;
   }
@@ -912,6 +942,7 @@ function showGoalsSummary(steps,before,fresh){
       if(p&&p.distance==='RUN_LONGER')lines.push(['✓','Primary goal set',`Run longer on ${longDate(p.date)}`]);
     }
     if(s.key==='goal'&&p)lines.push(['✓','Primary goal set',`${goalName(p.distance,p.distanceInKm)} on ${longDate(p.date)}${p.targetTime!=null?' · target time '+fmtDuration(p.targetTime):''} · Plan start ${longDate(g.planStart)}`]);
+    if(s.key==='start')lines.push(['✓','Plan start set',longDate(g.planStart)]);
     if(s.key==='races')lines.push(['✓','Test races planned',g.testRaces.length?g.testRaces.map(r=>`${DIST[r.distance]} on ${shortDate(r.date)}`).join(' · '):'None']);
   }
   showResult(steps,lines,steps.some(s=>s.status==='ok')?'The training plan is being calculated.':'');
@@ -924,7 +955,7 @@ function goalsHTML(){
       ?`<div class="notice" role="alert"><h3>The goals could not be loaded.</h3><button class="donebtn" onclick="retryGoals()">Try again</button></div>`
       :'<p class="muted" style="margin-top:2rem">Loading…</p>'}</div>`;
   }
-  const g=GOALS, p=g.primaryGoal, d=GDRAFT, ps=g.planStart;
+  const g=GOALS, p=g.primaryGoal, d=GDRAFT, ps=draftStart();
   const meta=p?`<div class="meta"><div><b>${esc(goalName(p.distance,p.distanceInKm))}</b><span>primary goal</span></div>
     <div><b>${shortDate(p.date)}</b><span>${dayName(parseDate(p.date))}</span></div>
     <div><b>${g.planWeeks}</b><span>weeks in the plan</span></div>
@@ -932,8 +963,14 @@ function goalsHTML(){
     ${p.predictedTime!=null?`<div><b>${fmtDuration(p.predictedTime)}</b><span>predicted time</span></div>`:''}</div>`
     :`<div class="meta"><div><b>–</b><span>no primary goal yet</span></div></div>`;
   let h=head(meta)+`<div class="wrap"><form id="goals" onsubmit="return saveGoals(event)" novalidate>
+  <h2>Plan start</h2>
+  <p class="muted">The Monday your training plan starts. Until you choose it, the plan starts the Monday after the goal is first set. The plan is at least 4 weeks.</p>
+  <div class="card">
+    <label class="field">Plan start<small>A Monday on or after today.</small><input type="date" name="planStart" min="${firstMonday()}" step="7" value="${esc(d.planStart)}" oninput="onGoalInput(this)"></label>
+    <p class="reason" id="start-reason" role="alert" hidden></p>
+  </div>
   <h2>Primary goal</h2>
-  <p class="muted">Your training plan is built towards the primary goal. The plan starts the Monday after the goal is first set and is at least 4 weeks.</p>`;
+  <p class="muted">Your training plan is built towards the primary goal.</p>`;
   if(d.remove){
     const old=goalName(p.distance,p.distanceInKm);
     h+=`<div class="card"><p><b>Run longer</b> on ${longDate(p.date)}</p>
@@ -948,7 +985,7 @@ function goalsHTML(){
       ${GOAL_DISTANCES.map(k=>`<option value="${k}" ${d.distance===k?'selected':''}>${DIST[k]}</option>`).join('')}
     </select></label>
     <label class="field" id="goal-km" ${d.distance==='DISTANCE_IN_KM'?'':'hidden'}>Distance in km<small>km</small><input name="km" inputmode="decimal" autocomplete="off" placeholder="7.5" value="${esc(d.km)}" oninput="onGoalInput(this)"></label>
-    <label class="field">Date<small>On ${longDate(addDays(ps,MIN_DAYS))} or later: at least 28 days after Plan start.</small><input type="date" name="date" min="${addDays(ps,MIN_DAYS)}" value="${esc(d.date)}" ${runLonger?'disabled':''} oninput="onGoalInput(this)"></label>
+    <label class="field">Date<small id="goal-date-hint">On ${longDate(addDays(ps,MIN_DAYS))} or later: at least 28 days after Plan start.</small><input type="date" name="date" min="${addDays(ps,MIN_DAYS)}" value="${esc(d.date)}" ${runLonger?'disabled':''} oninput="onGoalInput(this)"></label>
     <label class="field">Target time<small>Optional. h:mm:ss or mm:ss. Only shown next to the predicted time – paces always come from your current zones.</small><input name="targetTime" autocomplete="off" placeholder="21:00" value="${esc(d.targetTime)}" ${runLonger?'disabled':''} oninput="onGoalInput(this)"></label>
     <p class="hint" id="goal-predicted" hidden></p>
     <p class="hint" id="goal-runlonger" ${runLonger?'':'hidden'}>"Run longer" is a goal without a race distance. It keeps the date of the removed goal and cannot be removed. Choose a distance to set a new primary goal.</p>

@@ -33,13 +33,12 @@ Heart rate controls, not pace. Concrete values are in Athlete-zones.md. If the L
 | Standard | X km + 6 × 20″ strides | Normal week | Run-in; load 1–3 |
 | Short | Shorter distance + 4 × 20″ strides | Deload / race week | Deload; race week |
 | Without strides | X km | Fatigue, soreness or the day before a quality workout | – |
-| Secondary workout | Short distance in the easy zone, without strides – e.g. as a morning run | Second workout on the same day as a main workout; the first thing cut when fatigued | – |
 
 *Week role* is used by the plan engine to choose the variant (Plan-rules.md, R-52). "–" means that the engine does not choose the variant by itself.
 
 ## Dosing
 - Easy runs make up most of the week's km (see Training-Paradigme.md, Intensity distribution and dosing)
-- When fatigued, Sunday volume is cut after morning runs (see Training-Paradigme.md, Recovery and adaptation)
+- When fatigued, Sunday volume is cut after recovery runs (see Training-Paradigme.md, Recovery and adaptation)
 
 ## Control
 - Heart rate controls, not pace; if it feels easy, do not run faster
@@ -49,4 +48,4 @@ Heart rate controls, not pace. Concrete values are in Athlete-zones.md. If the L
 ## Data review
 - Heart rate kept in the easy zone the whole way; no time in the grey zone
 - Same pace at a lower heart rate over several weeks = progress in aerobic base
-- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (morning runs are cut first)
+- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (recovery runs are cut first)

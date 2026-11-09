@@ -96,9 +96,9 @@ class PlanRulesTest {
         // Sunday has no quality workout, so the week's first (Tuesday's speed workout) is removed; Saturday's long run becomes rest.
         assertTrue(on(index - 5).none { it.type == WorkoutType.SPEED })
         assertTrue(on(index - 1).none { it.type == WorkoutType.LONG_RUN })
-        // 10 km: 3 recovery days (Monday rest, then only morning runs), the first quality workout on day 5 (Friday) at the earliest.
+        // 10 km: 3 recovery days (Monday rest, then only recovery runs), the first quality workout on day 5 (Friday) at the earliest.
         assertEquals(emptyList(), on(index + 1))
-        assertTrue((index + 2..index + 3).all { i -> on(i).all { it.type == WorkoutType.MORNING_RUN } })
+        assertTrue((index + 2..index + 3).all { i -> on(i).all { it.type == WorkoutType.RECOVERY } })
         assertTrue(on(index + 4).none { it.type in ParadigmChecks.QUALITY })
         assertEquals(emptyList(), report.failedRequirements())
     }

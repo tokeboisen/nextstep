@@ -17,10 +17,10 @@
 ## Intensity levels
 | Level | Pace | Heart rate | Used for |
 |---|---|---|---|
-| Easy tempo | LT pace +10–15″/km | Lower part of Garmin Z4 | Rebuilding, first weeks of a block, after a break/illness |
-| Tempo | LT pace +5–10″/km (sub-threshold) | Garmin Z4, always below LT HR | Standard, once fitness is established |
+| Easy tempo | LT pace +10–15″/km | Lower part of HR zone Z4 | Rebuilding, first weeks of a block, after a break/illness |
+| Tempo | LT pace +5–10″/km (sub-threshold) | HR zone Z4, always below LT HR | Standard, once fitness is established |
 
-Tempo runs are never run at or above LT. Garmin Z4 and concrete values are in Athlete-zones.md. If LT pace or LT HR is revised there, all levels shift accordingly.
+Tempo runs are never run at or above LT. HR zone Z4 and concrete values are in Athlete-zones.md. If LT pace or LT HR is revised there, all levels shift accordingly.
 
 ## Standard format: continuous tempo
 - **20 min continuous** at tempo = 20 min of work
@@ -54,5 +54,5 @@ Tempo runs are never run at or above LT. Garmin Z4 and concrete values are in At
 - Pace stability through the whole tempo part: variation ≤ ~5″/km; negative or even split
 - Heart rate drift: a gradual rise within Z4 is normal; heart rate at LT HR = too fast
 - Compare with similar workouts in previous weeks: same pace at a 3–5 beats lower heart rate in 2 workouts in a row = progress → flag the LT values for revision in Athlete-zones.md
-- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (morning runs are cut first)
+- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (recovery runs are cut first)
 - Cadence and running form should be stable through the whole tempo part

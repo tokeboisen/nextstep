@@ -5,7 +5,7 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="BOUNDED-CONTEXT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
-          <mxGeometry x="-160" y="-360" width="1600" height="960" as="geometry" />
+          <mxGeometry x="-160" y="-360" width="1600" height="1160" as="geometry" />
         </mxCell>
         <mxCell id="BOUNDED-CONTEXT-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Bounded Context: Athlete Profile" vertex="1">
           <mxGeometry x="-160" y="-400" width="1600" height="40" as="geometry" />
@@ -14,7 +14,7 @@
           <mxGeometry x="-150" y="-360" width="400" height="80" as="geometry" />
         </mxCell>
         <mxCell id="USE-CASE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
-          <mxGeometry x="-120" y="-200" width="1520" height="760" as="geometry" />
+          <mxGeometry x="-120" y="-200" width="1520" height="960" as="geometry" />
         </mxCell>
         <mxCell id="USE-CASE-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Use Case: Manage goals" vertex="1">
           <mxGeometry x="-120" y="-240" width="1520" height="40" as="geometry" />
@@ -114,10 +114,32 @@
         <mxCell id="EVT-05-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;" value="Event" vertex="1">
           <mxGeometry x="1200" y="380" width="120" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-VIEW-01-CMD-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-01">
+        <UserObject id="CMD-05" label="&lt;b&gt;Set plan start&lt;/b&gt;&lt;br&gt;Plan start" tooltip="Sets the Monday the training plan starts.">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#66B2FF;strokeColor=#6C8EBF;" vertex="1">
+            <mxGeometry x="200" y="600" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="CMD-05-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#007FFF;strokeColor=#6C8EBF;" value="Command" vertex="1">
+          <mxGeometry x="200" y="580" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="AGG-04" label="&lt;b&gt;Goal&lt;/b&gt;&lt;br&gt;Plan start" tooltip="The athlete's primary goal and the test races towards it.">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFFF66;strokeColor=#CCCC00;" vertex="1">
+            <mxGeometry x="400" y="600" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="AGG-04-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#E6E600;strokeColor=#CCCC00;" value="Aggregate" vertex="1">
+          <mxGeometry x="400" y="580" width="120" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="EVT-06" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;" value="Plan start set" vertex="1">
+          <mxGeometry x="600" y="600" width="120" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="EVT-06-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;" value="Event" vertex="1">
+          <mxGeometry x="600" y="580" width="120" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-VIEW-01-CMD-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-01">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-VIEW-01-CMD-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-02">
+        <mxCell id="FLOW-VIEW-01-CMD-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-02">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="FLOW-CMD-01-AGG-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="CMD-01" target="AGG-01">
@@ -132,7 +154,7 @@
         <mxCell id="FLOW-AGG-02-EVT-03" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="AGG-02" target="EVT-03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="FLOW-VIEW-01-CMD-03" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-03">
+        <mxCell id="FLOW-VIEW-01-CMD-03" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.6;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-03">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="FLOW-CMD-03-AGG-03" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="CMD-03" target="AGG-03">
@@ -148,6 +170,15 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="FLOW-CMD-04-EVT-05" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="CMD-04" target="EVT-05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-VIEW-01-CMD-05" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="VIEW-01" target="CMD-05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-CMD-05-AGG-04" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="CMD-05" target="AGG-04">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-AGG-04-EVT-06" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="AGG-04" target="EVT-06">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

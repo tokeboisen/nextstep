@@ -36,6 +36,9 @@ data class PlanTestRaces(val testRaces: List<TestRaceInput?>? = null)
 
 data class TestRaceInput(val distance: String? = null, val date: String? = null)
 
+/** Body for CMD-05 "Set plan start": [planStart] is the ISO date (YYYY-MM-DD) of a Monday. */
+data class SetPlanStart(val planStart: String? = null)
+
 /** Published when EVT-04 "Primary goal removed" has been stored, so SVC-01 "Set default goal" can react. */
 data class PrimaryGoalRemovedRecorded(val athlete: Athlete, val event: PrimaryGoalRemoved)
 
@@ -51,7 +54,7 @@ class ManageGoalsService(
      * CMD-01 "Set primary goal": AGG-01 Goal → EVT-02 "Primary goal set" (US-01). A new primary goal replaces
      * the old one, also "Run longer".
      *
-     * Plan start is the Monday after [today] when the first goal is set, and is kept after that. The goal must be
+     * Plan start is the Monday after [today] when the first goal is set, unless CMD-05 has set it, and is kept after that. The goal must be
      * at least 28 days after Plan start and at least 28 days after the last test race; otherwise CMD-01 is rejected with
      * the reason, and nothing is stored.
      */
@@ -125,6 +128,20 @@ class ManageGoalsService(
         publisher.publishEvent(PrimaryGoalRemovedRecorded(athlete, event))
     }
 
+    /**
+     * CMD-05 "Set plan start": AGG-04 Goal → EVT-06 "Plan start set" (US-04). Plan start is a Monday on or after [today].
+     * With a primary goal the goal must still be at least 28 days after Plan start, and no test race may be before it;
+     * otherwise CMD-05 is rejected with the reason. Without a primary goal, Plan start is used when the first goal is set.
+     */
+    fun setPlanStart(athlete: Athlete, command: SetPlanStart, today: LocalDate = LocalDate.now(clock)) {
+        val goal = goals.load(athlete)
+        val planStart = parseDate(command.planStart) ?: throw invalid("Enter the date of Plan start.")
+        if (planStart.dayOfWeek != DayOfWeek.MONDAY || planStart < today) throw invalid(planStartNotMonday(planStart))
+        goal.primaryGoal?.let { if (days(planStart, it.date) < MIN_DAYS) throw invalid(planStartTooLate(planStart, it.date)) }
+        goal.testRaces.minByOrNull { it.date }?.let { if (it.date < planStart) throw invalid(beforePlanStart(it, planStart)) }
+        goals.append(athlete, goal.version, PlanStartSet.TYPE, PlanStartSet(planStart))
+    }
+
     private fun invalid(message: String) = InvalidGoalException(message)
 
     companion object {
@@ -148,6 +165,13 @@ class ManageGoalsService(
         fun planTooShort(planStart: LocalDate): String =
             "The plan is shorter than 4 weeks: the primary goal must be at least 28 days after Plan start, ${date(planStart)}, " +
                 "so on ${date(planStart.plusDays(MIN_DAYS))} or later."
+
+        fun planStartNotMonday(planStart: LocalDate): String =
+            "Plan start, ${date(planStart)}, must be a Monday on or after today, because the plan is built in weeks from Monday."
+
+        fun planStartTooLate(planStart: LocalDate, goalDate: LocalDate): String =
+            "The plan is shorter than 4 weeks: Plan start, ${date(planStart)}, must be at least 28 days before the primary goal on " +
+                "${date(goalDate)}, so on ${date(goalDate.minusDays(MIN_DAYS))} or earlier. Move the primary goal first."
 
         fun lastTestRaceTooClose(last: TestRace, goalDate: LocalDate): String =
             "The last test race, ${last.distance.label} on ${date(last.date)}, is ${before(last.date, goalDate)} the primary goal on " +

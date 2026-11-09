@@ -2,6 +2,7 @@ package dk.nextstep.runningcoach.trainingplan.calculatetrainingplan
 
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goal
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goals
+import dk.nextstep.runningcoach.athleteprofile.managegoals.PlanStartSet
 import dk.nextstep.runningcoach.athleteprofile.managegoals.PrimaryGoalRemoved
 import dk.nextstep.runningcoach.athleteprofile.managegoals.PrimaryGoalSet
 import dk.nextstep.runningcoach.athleteprofile.managegoals.TestRacesPlanned
@@ -35,8 +36,8 @@ import org.springframework.stereotype.Service
  *
  * Stimuli: EVT-08 "Athlete zones calculated" (Feature-002 EVT-05, also after an approved LT in Feature-007), EVT-06 "Weekly
  * distance set" (Feature-002 EVT-03), EVT-07 "Available days set" (Feature-002 EVT-04), EVT-09 "Primary goal set"
- * (Feature-006 EVT-02; also EVT-05 "Run longer"), EVT-10 "Test races planned" (Feature-006 EVT-03) and EVT-11 "Primary goal
- * removed" (Feature-006 EVT-04).
+ * (Feature-006 EVT-02; also EVT-05 "Run longer"), EVT-10 "Test races planned" (Feature-006 EVT-03), EVT-11 "Primary goal
+ * removed" (Feature-006 EVT-04) and EVT-12 "Plan start set" (Feature-006 EVT-06).
  *
  * SVC-01 reads stimuli in the athlete's streams in the event store (`athlete-profile:<username>` and `goal:<username>`), so
  * Athlete Profile does not know Training Plan. A stimulus is new when it is recorded after the training plan's latest
@@ -105,8 +106,9 @@ class TrainingPlanEngine(
     /**
      * CMD-02 and CMD-01 build the training plan from Plan start to the primary goal following Plan-rules.md → EVT-02, under
      * the same ID, so completion and the stream are kept. R-90 and R-92: workouts before next Monday and completed workouts
-     * are kept (by date), and weeks before next Monday keep Volume and Label. The exception for injury status does not
-     * exist, because no feature has an injury status yet.
+     * are kept (by date), and weeks before next Monday keep Volume and Label. R-90a: when Plan start moves, the days
+     * before the old Plan start are new and are built, also in the current week, and workouts before the new Plan start
+     * are left out. The exception for injury status does not exist, because no feature has an injury status yet.
      */
     private fun calculate(athlete: Athlete, stored: StoredTrainingPlan?, goal: Goal, profile: AthleteRunningProfile, today: LocalDate) {
         val primaryGoal = checkNotNull(goal.primaryGoal)
@@ -144,7 +146,7 @@ class TrainingPlanEngine(
             w.copy(week = index / 7 + 1, day = index % 7)
         }
         val keptDates = kept.map { fresh.date(it) }.toSet()
-        val workouts = (kept + fresh.workouts.filter { fresh.date(it) >= nextMonday && fresh.date(it) !in keptDates })
+        val workouts = (kept + fresh.workouts.filter { (fresh.date(it) >= nextMonday || fresh.date(it) < current.start) && fresh.date(it) !in keptDates })
             .sortedWith(compareBy({ it.week }, { it.day }))
         val fromWeek = (ChronoUnit.DAYS.between(start, nextMonday).toInt() / 7 + 1).coerceAtLeast(1)
         val weeks = fresh.weeks.map { week ->
@@ -154,7 +156,7 @@ class TrainingPlanEngine(
                 week.copy(volume = before.volume, label = before.label)
             } else {
                 week.copy(
-                    volume = workouts.filter { it.week == week.number && it.type != WorkoutType.MORNING_RUN }.mapNotNull { it.distance }
+                    volume = workouts.filter { it.week == week.number && it.type != WorkoutType.RECOVERY }.mapNotNull { it.distance }
                         .fold(BigDecimal.ZERO, BigDecimal::add).setScale(0, RoundingMode.HALF_UP),
                 )
             }
@@ -187,8 +189,8 @@ class TrainingPlanEngine(
         /** Feature-002 EVT-05, EVT-03 and EVT-04 (stimuli EVT-08, EVT-06 and EVT-07). */
         val PROFILE_STIMULI = setOf(AthleteZonesCalculated.TYPE, WeeklyDistanceSet.TYPE, AvailableDaysSet.TYPE)
 
-        /** Feature-006 EVT-02/EVT-05, EVT-03 and EVT-04 (stimuli EVT-09, EVT-10 and EVT-11). */
-        val GOAL_STIMULI = setOf(PrimaryGoalSet.TYPE, TestRacesPlanned.TYPE, PrimaryGoalRemoved.TYPE)
+        /** Feature-006 EVT-02/EVT-05, EVT-03, EVT-04 and EVT-06 (stimuli EVT-09, EVT-10, EVT-11 and EVT-12). */
+        val GOAL_STIMULI = setOf(PrimaryGoalSet.TYPE, TestRacesPlanned.TYPE, PrimaryGoalRemoved.TYPE, PlanStartSet.TYPE)
 
         val log = LoggerFactory.getLogger(TrainingPlanEngine::class.java)
     }

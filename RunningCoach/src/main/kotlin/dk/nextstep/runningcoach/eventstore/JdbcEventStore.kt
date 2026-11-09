@@ -127,6 +127,19 @@ class JdbcEventStore(
             .optional()
             .orElse(null)
 
+    override fun eventsOfType(type: String): List<RecordedEvent> =
+        jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE type = :type
+            ORDER BY position
+            """,
+        )
+            .param("type", type)
+            .query(ROW_MAPPER)
+            .list()
+
     override fun eventsOfTypeWithValue(type: String, path: List<String>, values: Collection<String>): List<RecordedEvent> {
         if (values.isEmpty()) return emptyList()
         return jdbcClient.sql(
@@ -157,7 +170,7 @@ class JdbcEventStore(
                 streamId = rs.getString("stream_id"),
                 version = rs.getLong("version"),
                 type = rs.getString("type"),
-                data = rs.getString("data"),
+                data = LegacyEvents.upcast(rs.getString("data")),
                 recordedAt = rs.getObject("recorded_at", OffsetDateTime::class.java).toInstant(),
             )
         }

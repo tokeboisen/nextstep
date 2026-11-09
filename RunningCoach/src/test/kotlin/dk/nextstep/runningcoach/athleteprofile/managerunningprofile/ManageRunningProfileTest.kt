@@ -132,7 +132,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         val zones = jsonMapper.treeToValue(recorded.single().second, AthleteZonesCalculated::class.java)
         assertEquals(HrRange(130, 145), zones.zones.single { it.zone == ZoneName.EASY_LONG }.hr)
         assertEquals(HrRange(162, 169), zones.zones.single { it.zone == ZoneName.THRESHOLD }.hr)
-        assertEquals(AthleteZones.calculate(169, 269, 189), CalculatedZones(zones.zones, zones.garminZones))
+        assertEquals(AthleteZones.calculate(169, 269, 189), CalculatedZones(zones.zones, zones.hrZones))
         assertEquals(Triple(169, 269, 189), Triple(zones.ltHr, zones.ltPace, zones.maxHr))
     }
 
@@ -162,7 +162,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(json("""{"ltHr":169,"ltPace":269,"maxHr":189,"estimated":false}"""), first[0].second)
         assertEquals(json("""{"weeklyDistance":25}"""), first[2].second)
         val zones = jsonMapper.treeToValue(first[1].second, AthleteZonesCalculated::class.java)
-        assertEquals(AthleteZones.calculate(169, 269, 189), CalculatedZones(zones.zones, zones.garminZones))
+        assertEquals(AthleteZones.calculate(169, 269, 189), CalculatedZones(zones.zones, zones.hrZones))
     }
 
     @Test
@@ -176,7 +176,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(null, profiles.load(athlete).availableDays)
     }
 
-    // VIEW-01: the athlete's running profile with zones and Garmin zones.
+    // VIEW-01: the athlete's running profile with zones and HR zones.
     @Test
     fun `VIEW-01 shows LT, max HR, weekly distance, available days and the zones`() {
         setLtHrAndLtPace("""{"ltHr":169,"ltPace":269,"maxHr":189}""").andExpect { status { isNoContent() } }
@@ -211,15 +211,15 @@ class ManageRunningProfileTest : IntegrationTest() {
             jsonPath("$.zones[7].zone") { value("SHORT_THRESHOLD_PIECES") }
             jsonPath("$.zones[7].hr") { value(null) }
             jsonPath("$.zones[7].ltHrPercent") { value(null) }
-            jsonPath("$.garminZones[4].zone") { value("Z5") }
-            jsonPath("$.garminZones[4].hr.from") { value(170) }
-            jsonPath("$.garminZones[4].hr.to") { value(189) }
+            jsonPath("$.hrZones[4].zone") { value("Z5") }
+            jsonPath("$.hrZones[4].hr.from") { value(170) }
+            jsonPath("$.hrZones[4].hr.to") { value(189) }
         }
     }
 
     // Rule B9: "Max HR is optional ... Without it, the default max HR (208 − 0.7 × age) is used."
     @Test
-    fun `Without max HR the default max HR is the upper limit of Garmin zone Z5 - CMD-01, CMD-04`() {
+    fun `Without max HR the default max HR is the upper limit of HR zone Z5 - CMD-01, CMD-04`() {
         val athlete = testAthlete()
 
         service.setLtHrAndLtPace(athlete, SetLtHrAndLtPace(ltHr = BigDecimal(160), ltPace = BigDecimal(285)))
@@ -227,7 +227,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         val profile = profiles.load(athlete)
         assertEquals(LtUpdated(160, 285, maxHr = null, estimated = false), profile.lt)
         assertEquals(174, profile.zones?.maxHr)
-        assertEquals(HrRange(161, 174), profile.zones?.garminZones?.last()?.hr)
+        assertEquals(HrRange(161, 174), profile.zones?.hrZones?.last()?.hr)
     }
 
     @Test
@@ -238,7 +238,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         mockMvc.get(API) { with(athlete()) }.andExpect {
             jsonPath("$.maxHr") { value(default) }
             jsonPath("$.maxHrDefault") { value(true) }
-            jsonPath("$.garminZones[4].hr.to") { value(default) }
+            jsonPath("$.hrZones[4].hr.to") { value(default) }
         }
     }
 
@@ -285,9 +285,9 @@ class ManageRunningProfileTest : IntegrationTest() {
             """{"ltHr":169,"ltPace":269,"maxHr":0}""" to "Max HR must be a whole number greater than 0.",
             """{"ltHr":169,"ltPace":269,"maxHr":188.5}""" to "Max HR must be a whole number greater than 0.",
             """{"ltHr":169,"ltPace":269,"maxHr":169}""" to
-                "Max HR must be higher than LT HR, because Garmin zone Z5 goes from LT HR up to max HR.",
+                "Max HR must be higher than LT HR, because HR zone Z5 goes from LT HR up to max HR.",
             """{"ltHr":$default,"ltPace":269}""" to
-                "LT HR must be lower than the default max HR of $default (208 − 0.7 × age), because Garmin zone Z5 goes from LT HR up to max HR. Enter your max HR.",
+                "LT HR must be lower than the default max HR of $default (208 − 0.7 × age), because HR zone Z5 goes from LT HR up to max HR. Enter your max HR.",
             """{"ltHr":93,"ltPace":269,"maxHr":189}""" to "LT HR is too low to give zones of whole beats without gaps or overlaps.",
             """{"ltHr":169,"ltPace":15,"maxHr":189}""" to "LT pace must be slower than 0:15 per km, because Over LT2 is LT pace − 0:15/km.",
         )
@@ -317,7 +317,7 @@ class ManageRunningProfileTest : IntegrationTest() {
         assertEquals(emptyList(), eventsAfter(predefined, before))
     }
 
-    // Rule B11: the secondary workout is a morning run in the recovery zone, at most one per day.
+    // Rule B11: the secondary workout is a recovery run in the recovery zone, at most one per day.
     @Test
     fun `A day has a primary session with a training focus and at most one secondary session - CMD-03 records EVT-04`() {
         val athlete = testAthlete()

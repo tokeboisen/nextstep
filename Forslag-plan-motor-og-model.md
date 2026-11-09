@@ -45,7 +45,7 @@ The engine runs in eight steps. Steps 1–3 are CMD-02 "Plan blocks and weeks", 
 > **Decision:** The paradigm says the race-specific phase is 6–8 weeks. 5k-2026 has only 4 weeks (block 3). Should sharpening be 1 block (as in 5k-2026) or 2 blocks (as in the paradigm) when the plan is 12 weeks or longer?
 
 #### Step 3: Weekly volume
-Volume does not count morning runs (already decided).
+Volume does not count recovery runs (already decided).
 
 | Rule | Proposal | 5k-2026 |
 |---|---|---|
@@ -67,7 +67,7 @@ The distance's ceiling is a parameter table in the rules file (5 km, 10 km, half
 1. **Long run** = 25–30 % of weekly volume *(5k-2026: 23 % → 28 %)*. It increases by at most 1 km per load week and has a ceiling per distance (parameter). In the deload week it is shorter.
 2. **Quality workouts** get the distance the chosen variant gives, including warm-up and cool-down (step 7).
 3. **Easy days** share the rest equally, with a minimum (e.g. 3 km). If the rest is too small, the long run and the easy days are cut, and the quality workout is protected (the paradigm).
-4. **Recovery days** are rest or an optional morning run, which does not count.
+4. **Recovery days** are rest or an optional recovery run, which does not count.
 
 #### Step 6: Choice of workout
 - Each day gets a workout of **the type the day's focus has**, chosen among the definition files (already exists as a rule).
@@ -90,7 +90,7 @@ The minutes are proposals. 5k-2026 writes "WU + 4×20″ strides + … + CD" wit
 
 #### Step 8: Pace, heart rate and check
 - Each step gets zone, pace and heart rate from the current zones (already exists).
-- **Validation at the end:** at most +10 % per week, at most two quality workouts, threshold ≤ 10 %, race week and at least 4 weeks. If a week breaks a rule, cuts are made in the priority order of the paradigm: morning runs first, then Sunday volume, and quality workouts last.
+- **Validation at the end:** at most +10 % per week, at most two quality workouts, threshold ≤ 10 %, race week and at least 4 weeks. If a week breaks a rule, cuts are made in the priority order of the paradigm: recovery runs first, then Sunday volume, and quality workouts last.
 
 ### Changes to the model (Feature-003)
 - **AGG-03 Training plan:** Weeks get `Phase` (general/sharpening) and `Role` (run-in, load, deload, test or race).
@@ -239,8 +239,8 @@ The README has 36 choices that the features say nothing about. They fall into fo
 | P3 | From next Monday: days before and days with a completed workout keep their workout. Weeks before keep Volume and Label. | Rule |
 | P4 | The steps' zone is derived from the middle of the pace or heart rate, because the imported steps have no zone. | Temporary |
 | P5 | With new zones, a step keeps its position in the zone. Heart rate values that are zone boundaries follow along. Other heart rate values keep their percentage of LT heart rate. | Rule |
-| P6 | Summary, Note, Splits, Target time and Garmin note follow the new numbers. Control rules are not changed. | Rule |
-| P7 | Test races are built according to their definition. 10 km and half marathon are not placed. A test race takes the quality workout's place, and the day before is only an easy run or a morning run. | Rule, solved by point 2 |
+| P6 | Summary, Note, Splits, Target time and Structure note follow the new numbers. Control rules are not changed. | Rule |
+| P7 | Test races are built according to their definition. 10 km and half marathon are not placed. A test race takes the quality workout's place, and the day before is only an easy run or a recovery run. | Rule, solved by point 2 |
 | P8 | Recovery after a test race: a quality workout before the first allowed day becomes the week's first easy run. | Rule |
 | P9 | Only 5k-2026's own race can really be the primary goal. | Temporary |
 | P10 | Blocks, deload and race week are the imported plan's. Label follows the test race. | Temporary |

@@ -56,7 +56,7 @@
         <mxCell id="EVT-03-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;" value="Event" vertex="1">
           <mxGeometry x="600" y="380" width="120" height="20" as="geometry" />
         </mxCell>
-        <UserObject id="CMD-03" label="Set available days" tooltip="The user marks available days and adds training focus for each day. The user can add multiple sessions to a single day. A primary that must have a training focus and a secondary easy run.&#10;&#10;Recovery&#10;Easy run&#10;Speed&#10;Threshold/tempo&#10;Long run">
+        <UserObject id="CMD-03" label="Set available days" tooltip="The user marks available days and adds training focus for each day. The user can add multiple sessions to a single day. A primary that must have a training focus and a secondary recovery run.&#10;&#10;Recovery&#10;Easy run&#10;Speed&#10;Threshold/tempo&#10;Long run">
           <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#66B2FF;strokeColor=#6C8EBF;" vertex="1">
             <mxGeometry x="200" y="600" width="120" height="120" as="geometry" />
           </mxCell>

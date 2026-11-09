@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Feature-002, the rules for CMD-04 "Calculate athlete zones" (AGG-04) and the default values in CMD-01: zones as
- * percentages of LT HR, whole beats without gaps or overlaps (B7), paces relative to LT pace (B8), Garmin zones and
+ * percentages of LT HR, whole beats without gaps or overlaps (B7), paces relative to LT pace (B8), HR zones and
  * default max HR (B9). Paces are seconds per km.
  */
 class AthleteZonesTest {
@@ -57,20 +57,20 @@ class AthleteZonesTest {
         )
     }
 
-    // Rule: "The Garmin HR zones are set from the zones ... Z5 Over LT2 up to max HR" (CMD-04)
+    // Rule: "The HR zones are set from the zones ... Z5 Over LT2 up to max HR" (CMD-04)
     @Test
-    fun `The Garmin zones are set from the zones, and Z5 goes up to max HR - CMD-04`() {
+    fun `The HR zones are set from the zones, and Z5 goes up to max HR - CMD-04`() {
         val zones = AthleteZones.calculate(ltHr = 169, ltPace = 269, maxHr = 189)
 
         assertEquals(
             listOf(
-                GarminZone(GarminZoneName.Z1, listOf(RECOVERY), HrRange(null, 129)),
-                GarminZone(GarminZoneName.Z2, listOf(EASY_LONG), HrRange(130, 145)),
-                GarminZone(GarminZoneName.Z3, listOf(GREY_ZONE, LT1_CEILING, GREY_ZONE_STEADY), HrRange(146, 158)),
-                GarminZone(GarminZoneName.Z4, listOf(SUB_THRESHOLD, THRESHOLD), HrRange(159, 169)),
-                GarminZone(GarminZoneName.Z5, listOf(OVER_LT2), HrRange(170, 189)),
+                HrZone(HrZoneName.Z1, listOf(RECOVERY), HrRange(null, 129)),
+                HrZone(HrZoneName.Z2, listOf(EASY_LONG), HrRange(130, 145)),
+                HrZone(HrZoneName.Z3, listOf(GREY_ZONE, LT1_CEILING, GREY_ZONE_STEADY), HrRange(146, 158)),
+                HrZone(HrZoneName.Z4, listOf(SUB_THRESHOLD, THRESHOLD), HrRange(159, 169)),
+                HrZone(HrZoneName.Z5, listOf(OVER_LT2), HrRange(170, 189)),
             ),
-            zones.garminZones,
+            zones.hrZones,
         )
     }
 
@@ -90,9 +90,9 @@ class AthleteZonesTest {
             for (range in zones.zones.mapNotNull { it.hr }) {
                 assertTrue((range.from ?: 1) >= 1 && (range.from ?: 1) <= (range.to ?: Int.MAX_VALUE), "LT HR $ltHr: $range")
             }
-            val garmin = zones.garminZones.map { it.hr }
-            for ((lower, upper) in garmin.zipWithNext()) {
-                assertEquals(checkNotNull(lower.to) + 1, upper.from, "LT HR $ltHr: Garmin $lower → $upper")
+            val hrZones = zones.hrZones.map { it.hr }
+            for ((lower, upper) in hrZones.zipWithNext()) {
+                assertEquals(checkNotNull(lower.to) + 1, upper.from, "LT HR $ltHr: HR zone $lower → $upper")
             }
         }
     }
@@ -143,10 +143,10 @@ class AthleteZonesTest {
     }
 
     @Test
-    fun `Max HR at or below LT HR gives no Garmin zone Z5 and is rejected - CMD-04`() {
+    fun `Max HR at or below LT HR gives no HR zone Z5 and is rejected - CMD-04`() {
         val e = assertFailsWith<InvalidZonesException> { AthleteZones.calculate(ltHr = 169, ltPace = 269, maxHr = 169) }
-        assertEquals("Max HR must be higher than LT HR, because Garmin zone Z5 goes from LT HR up to max HR.", e.message)
-        assertEquals(HrRange(170, 170), AthleteZones.calculate(ltHr = 169, ltPace = 269, maxHr = 170).garminZones.last().hr)
+        assertEquals("Max HR must be higher than LT HR, because HR zone Z5 goes from LT HR up to max HR.", e.message)
+        assertEquals(HrRange(170, 170), AthleteZones.calculate(ltHr = 169, ltPace = 269, maxHr = 170).hrZones.last().hr)
     }
 
     @Test

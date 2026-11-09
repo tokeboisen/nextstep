@@ -7,6 +7,7 @@ import dk.nextstep.runningcoach.athleteprofile.managegoals.ManageGoalsService
 import dk.nextstep.runningcoach.athleteprofile.managegoals.PlanTestRaces
 import dk.nextstep.runningcoach.athleteprofile.managegoals.PrimaryGoalRemoved
 import dk.nextstep.runningcoach.athleteprofile.managegoals.SetDefaultGoal
+import dk.nextstep.runningcoach.athleteprofile.managegoals.SetPlanStart
 import dk.nextstep.runningcoach.athleteprofile.managegoals.SetPrimaryGoal
 import dk.nextstep.runningcoach.athleteprofile.managegoals.TestRaceInput
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AvailableDayInput
@@ -224,6 +225,45 @@ class CalculateTrainingPlanTest : IntegrationTest() {
         assertEquals(updated.workouts.map { it.id }, updated(plan).workouts.map { it.id })
     }
 
+    // Automation, Scenario: The plan is recalculated when Plan start moves (R-90a)
+    @Test
+    fun `The plan is recalculated when Plan start moves - EVT-12 on Monday 9 November 2026 builds the week of 9 November`() {
+        profile()
+        // Given the training plan runs from Monday 16 November 2026 to Saturday 23 January 2027
+        goalsService.setPrimaryGoal(athlete, SetPrimaryGoal(GoalDistance.FIVE_KM.name, null, JANUARY_23_2027.toString()), NOVEMBER_9_2026)
+        assertTrue(engine.reactToStimuli(athlete, NOVEMBER_9_2026))
+        val plan = checkNotNull(trainingPlans.ofAthlete(athlete)).trainingPlan
+        assertEquals(NOVEMBER_16_2026, plan.start)
+
+        // When EVT-12 "Plan start set" has been recorded on Monday 9 November 2026 with Monday 9 November 2026
+        goalsService.setPlanStart(athlete, SetPlanStart(NOVEMBER_9_2026.toString()), NOVEMBER_9_2026)
+        assertTrue(engine.reactToStimuli(athlete, NOVEMBER_9_2026))
+
+        // Then the training plan runs from Monday 9 November 2026 with workouts in the week of 9 November 2026
+        val updated = updated(plan)
+        assertEquals(plan.id, updated.id)
+        assertEquals(NOVEMBER_9_2026, updated.start)
+        assertTrue(updated.workouts.any { it.week == 1 })
+        assertEquals(11, updated.weeks.size)
+        assertEquals(JANUARY_23_2027, updated.workouts.maxOf { updated.dateOf(it.week, it.day) })
+        assertEquals(emptyList(), checkNotNull(updated.qualityReport).failedRequirements())
+    }
+
+    // R-90a: "Workouts before the new Plan start are no longer part of the plan."
+    @Test
+    fun `A later Plan start leaves out the workouts before it - SVC-01`() {
+        val plan = created()
+        goalsService.setPlanStart(athlete, SetPlanStart(NOVEMBER_16_2026.toString()), NOVEMBER_11_2026)
+
+        assertTrue(engine.reactToStimuli(athlete, NOVEMBER_11_2026))
+
+        val updated = updated(plan)
+        assertEquals(NOVEMBER_16_2026, updated.start)
+        assertTrue(updated.workouts.all { updated.dateOf(it.week, it.day) >= NOVEMBER_16_2026 })
+        assertTrue(updated.workouts.any { it.week == 1 })
+        assertEquals(JANUARY_23_2027, updated.workouts.maxOf { updated.dateOf(it.week, it.day) })
+    }
+
     // Rule: "If one save records several Events that trigger SVC-01, the training plan is calculated once, after the last
     // of them." (B6)
     @Test
@@ -348,6 +388,9 @@ class CalculateTrainingPlanTest : IntegrationTest() {
         val OCTOBER_28_2026: LocalDate = LocalDate.of(2026, 10, 28)
         val NOVEMBER_1_2026: LocalDate = LocalDate.of(2026, 11, 1)
         val NOVEMBER_2_2026: LocalDate = LocalDate.of(2026, 11, 2)
+        val NOVEMBER_9_2026: LocalDate = LocalDate.of(2026, 11, 9)
+        val NOVEMBER_11_2026: LocalDate = LocalDate.of(2026, 11, 11)
+        val NOVEMBER_16_2026: LocalDate = LocalDate.of(2026, 11, 16)
         val DECEMBER_1_2026: LocalDate = LocalDate.of(2026, 12, 1)
         val JANUARY_23_2027: LocalDate = LocalDate.of(2027, 1, 23)
     }

@@ -41,6 +41,9 @@ interface EventStore {
     /** The most recently stored Event of type [type] across all streams, or null if there is none. */
     fun lastEventOfType(type: String): RecordedEvent?
 
+    /** All Events of type [type] across all streams, in the order they were stored. */
+    fun eventsOfType(type: String): List<RecordedEvent>
+
     /** The stream's first Event (version 1), or null if the stream is empty. */
     fun firstEvent(streamId: String): RecordedEvent?
 

@@ -34,7 +34,7 @@
         <mxCell id="CMD-01-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#007FFF;strokeColor=#6C8EBF;" value="Command" vertex="1">
           <mxGeometry x="200" y="-20" width="120" height="20" as="geometry" />
         </mxCell>
-        <UserObject id="AGG-01" label="&lt;b&gt;Workout&lt;/b&gt;&lt;br&gt;Training plan&lt;br&gt;Week&lt;br&gt;Day&lt;br&gt;Completed" tooltip="A workout in the training plan: what the athlete is to run on a given day, with the steps that are typed into Garmin.">
+        <UserObject id="AGG-01" label="&lt;b&gt;Workout&lt;/b&gt;&lt;br&gt;Training plan&lt;br&gt;Week&lt;br&gt;Day&lt;br&gt;Completed" tooltip="A workout in the training plan: what the athlete is to run on a given day, with the steps of its activity structure.">
           <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFFF66;strokeColor=#CCCC00;" vertex="1">
             <mxGeometry x="400" y="0" width="120" height="120" as="geometry" />
           </mxCell>
@@ -88,7 +88,7 @@
         <mxCell id="CMD-02-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#007FFF;strokeColor=#6C8EBF;" value="Command" vertex="1">
           <mxGeometry x="200" y="760" width="120" height="20" as="geometry" />
         </mxCell>
-        <UserObject id="AGG-02" label="&lt;b&gt;Workout&lt;/b&gt;&lt;br&gt;Training plan&lt;br&gt;Week&lt;br&gt;Day" tooltip="A workout in the training plan: what the athlete is to run on a given day, with the steps that are typed into Garmin.">
+        <UserObject id="AGG-02" label="&lt;b&gt;Workout&lt;/b&gt;&lt;br&gt;Training plan&lt;br&gt;Week&lt;br&gt;Day" tooltip="A workout in the training plan: what the athlete is to run on a given day, with the steps of its activity structure.">
           <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFFF66;strokeColor=#CCCC00;" vertex="1">
             <mxGeometry x="400" y="780" width="120" height="120" as="geometry" />
           </mxCell>

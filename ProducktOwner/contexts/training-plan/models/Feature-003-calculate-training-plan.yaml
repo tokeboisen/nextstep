@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 32
+version: 34
 status: draft
 created: '2026-10-27'
 use_case:
@@ -58,7 +58,7 @@ elements:
       - name: HR
       - name: Control rules
       - name: Splits
-      - name: Garmin note
+      - name: Structure note
       - name: Steps
         many: true
         attributes:
@@ -67,13 +67,13 @@ elements:
           - name: Duration
           - name: Repeat
           - name: Zone
-          - name: Garmin target
+          - name: Target
           - name: Pace
           - name: HR
           - name: Note
     description: >-
-      A workout in the training plan: what the athlete is to run on a given day, with the steps that are
-      typed into Garmin.
+      A workout in the training plan: what the athlete is to run on a given day, with the steps of its
+      activity structure.
   - id: EVT-06
     type: event
     name: Weekly distance set
@@ -128,6 +128,15 @@ elements:
       bounded_context: Athlete Profile
       use_case: Manage goals
       event: EVT-04
+  - id: EVT-12
+    type: event
+    name: Plan start set
+    col: 1
+    stack: 7
+    stimulus:
+      bounded_context: Athlete Profile
+      use_case: Manage goals
+      event: EVT-06
   - id: CMD-02
     type: command
     name: Plan blocks and weeks
@@ -187,6 +196,8 @@ flows:
     to: SVC-01
   - from: EVT-11
     to: SVC-01
+  - from: EVT-12
+    to: SVC-01
   - from: SVC-01
     to: CMD-02
   - from: CMD-02
@@ -198,20 +209,20 @@ rules:
       - CMD-01
     text: >-
       Pace and HR come from the athlete's current zones (Feature-002), never from the target form. Every
-      workout and every step gets both pace and HR. The field that is the target in Garmin is marked;
-      the other is control. When pace or HR cannot be a target (e.g. sprints, short repetitions or walking),
+      workout and every step gets both pace and HR. One of them is the step's target; the other is
+      control. When pace or HR cannot be a target (e.g. sprints, short repetitions or walking),
       the expected level is given as text.
   - applies_to:
       - CMD-01
     text: >-
       Workouts are only built from session types with a definition, and their type matches the focus of
-      the day (Feature-002, CMD-03). Recovery days are rest or an optional morning run in the recovery
+      the day (Feature-002, CMD-03). Recovery days are rest or an optional recovery run in the recovery
       zone (Training-Recovery.md).
   - applies_to:
       - AGG-02
     text: >-
-      The steps of a workout are the steps typed into Garmin, numbered in their order as in Garmin. A
-      repeat never contains another repeat.
+      The steps of a workout are its activity steps, numbered in their order. A repeat never contains
+      another repeat.
   - applies_to:
       - CMD-01
     text: >-
@@ -233,7 +244,9 @@ rules:
       - SVC-01
     text: >-
       A recalculation starts the next Monday; the current week is not changed, except when the injury
-      status changes. Completed and past workouts are never changed.
+      status changes. Completed and past workouts are never changed. When Plan start moves (EVT-12), the
+      weeks before the old Plan start are new and are built from the new Plan start, also the current week
+      when Plan start is today; workouts before the new Plan start are no longer part of the plan.
   - applies_to:
       - AGG-02
     text: >-
@@ -312,6 +325,15 @@ scenarios:
       When SVC-01 "Training plan engine" performs CMD-01 "Calculate workouts"
       Then Tuesday 1 December 2026 is the mile test instead of the Speed workout
       And Wednesday 2 December 2026 is a recovery day
+  - title: The plan is recalculated when Plan start moves
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given the training plan runs from Monday 16 November 2026 to Saturday 23 January 2027
+      When EVT-12 "Plan start set" has been recorded on Monday 9 November 2026 with Monday 9 November 2026
+      Then SVC-01 "Training plan engine" performs CMD-02 "Plan blocks and weeks" and CMD-01 "Calculate workouts"
+      And the training plan runs from Monday 9 November 2026 with workouts in the week of 9 November 2026
+      And EVT-02 "Training plan updated" is recorded
   - title: The plan is recalculated when the primary goal is removed
     applies_to:
       - SVC-01
@@ -352,12 +374,12 @@ open_questions:
     resolution: >-
       Goals are set in the use case Manage goals (Feature-006): a primary goal and test races. EVT-02
       "Primary goal set" and EVT-03 "Test races planned" start this use case, and the description now
-      says "when goals are changed".
+      says "when goals are changed". Version 33: EVT-06 "Plan start set" also starts it (EVT-12).
   - topic: Creating the training plan
     question: >-
       No use case creates the training plan; today it is built by hand from the training paradigm (blocks,
       deload weeks, tests and workouts from the definitions), and the week volume is the sum of the workouts'
-      distances without morning runs. Should "Create training plan" be modelled?
+      distances without recovery runs. Should "Create training plan" be modelled?
     status: resolved
     applies_to:
       - SVC-01
@@ -445,3 +467,15 @@ open_questions:
       requirements in Plan-rules.md take precedence. A training plan needs a primary goal, zones and
       available days (Feature-002, Feature-006); until the athlete has them, there is no training plan.
       Open decisions in Plan-rules.md use the proposed values until they are decided.
+  - topic: Names after Garmin
+    question: >-
+      Workouts are described with Garmin's names (Garmin setup, Garmin steps, Garmin target and Garmin
+      note), although only imports come from Garmin. Should the training plan use its own names?
+    status: resolved
+    applies_to:
+      - AGG-02
+    resolution: >-
+      Version 34: yes. Only imports from Garmin are named after Garmin. The steps are the activity steps
+      of the workout's activity structure, a step has a Target, and a workout has a Structure note. The
+      optional run in the recovery zone is a recovery run of the type Recovery, and a secondary session
+      is always a recovery run.

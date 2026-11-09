@@ -52,4 +52,4 @@ Heart rate controls, not pace. Concrete values are in Athlete-zones.md. If the L
 - Cardiac drift: if heart rate rises more than ~5 % in the second half at the same pace, the distance is on the high side right now
 - Share of time in the easy/long zone; time in the grey zone should be low
 - Same distance at a lower heart rate over several weeks = progress in aerobic base
-- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (morning runs are cut first)
+- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (recovery runs are cut first)

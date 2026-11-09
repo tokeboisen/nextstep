@@ -11,7 +11,7 @@ import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WeekRole
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.ZoneValues
 import java.time.DayOfWeek
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.ClosingMessage
-import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.GarminTarget
+import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepTarget
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Step
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepKind
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlan
@@ -63,7 +63,7 @@ object TestTrainingPlans {
         type: WorkoutType = WorkoutType.EASY,
         totalTime: Int? = 30,
         steps: List<Step> = listOf(
-            Step(number = 1, kind = StepKind.RUN, duration = "30:00", garminTarget = GarminTarget.HR, pace = "5:45–6:00", hr = "<140"),
+            Step(number = 1, kind = StepKind.RUN, duration = "30:00", target = StepTarget.HR, pace = "5:45–6:00", hr = "<140"),
         ),
     ) = Workout(
         id = UUID.randomUUID().toString(),

@@ -68,7 +68,7 @@ class ManageRunningProfileService(
         }
         if (maxHr == null && defaultMaxHr <= event.ltHr) {
             throw invalid(
-                "LT HR must be lower than the default max HR of $defaultMaxHr (208 − 0.7 × age), because Garmin zone Z5 " +
+                "LT HR must be lower than the default max HR of $defaultMaxHr (208 − 0.7 × age), because HR zone Z5 " +
                     "goes from LT HR up to max HR. Enter your max HR.",
             )
         }

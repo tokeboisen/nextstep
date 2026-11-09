@@ -2,7 +2,7 @@ package dk.nextstep.runningcoach.trainingplan.completeworkout
 
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Block
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.ClosingMessage
-import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.GarminTarget
+import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepTarget
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Phase
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.QualityReport
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Splits
@@ -39,8 +39,8 @@ data class TrainingPlanView(
 
 /**
  * A week in the filter Week. [runningTime] (minutes) adds up the total time of the week's workouts without
- * morning runs and without workouts without a total time. [completed]/[workouts] count all the week's workouts, also
- * morning runs. [previousWeek] and [nextWeek] are null in the first and last week, where ‹ and › are disabled.
+ * recovery runs and without workouts without a total time. [completed]/[workouts] count all the week's workouts, also
+ * recovery runs. [previousWeek] and [nextWeek] are null in the first and last week, where ‹ and › are disabled.
  */
 data class WeekView(
     val number: Int,
@@ -56,7 +56,7 @@ data class WeekView(
     val monday: LocalDate,
     val sunday: LocalDate,
     val runningTime: Int,
-    val morningRuns: Int,
+    val recoveryRuns: Int,
     val completed: Int,
     val workouts: Int,
     val previousWeek: Int?,
@@ -89,24 +89,24 @@ data class WorkoutView(
     val hr: String,
     val controlRules: List<String>,
     val splits: Splits?,
-    val garminNote: String?,
-    val garminSteps: Int,
+    val structureNote: String?,
+    val activitySteps: Int,
     val steps: List<StepView>,
     val completed: Boolean,
     val completedActivity: CompletedActivity?,
     val garminActivity: GarminCompletedActivity?,
 )
 
-/** A Garmin step. [garminPace] is the Garmin interval when pace is the target and is a number or a range. */
+/** An activity step. [paceRange] is the pace range when pace is the target and is a number or a range. */
 data class StepView(
     val number: Int?,
     val kind: StepKind?,
     val duration: String?,
     val repeat: Int?,
     val zone: String?,
-    val garminTarget: GarminTarget?,
+    val target: StepTarget?,
     val pace: String?,
-    val garminPace: String?,
+    val paceRange: String?,
     val hr: String?,
     val note: String?,
     val steps: List<StepView>?,
@@ -114,16 +114,16 @@ data class StepView(
 
 /** What the filter Today shows on a date (VIEW-01). */
 enum class TodayFilter {
-    /** The day has a workout, also if it is only a morning run: it is shown with the kicker "Today". */
+    /** The day has a workout, also if it is only a recovery run: it is shown with the kicker "Today". */
     WORKOUT,
 
-    /** Rest day: "<day date>: rest" and the next workout that is not a morning run ("Next workout"). */
+    /** Rest day: "<day date>: rest" and the next workout that is not a recovery run ("Next workout"). */
     REST,
 
     /** Before the training plan starts: "<day date>: before start" and the first workout ("Next workout"). */
     BEFORE_START,
 
-    /** No workout other than morning runs is left: "Training plan completed" and Closing message. */
+    /** No workout other than recovery runs is left: "Training plan completed" and Closing message. */
     COMPLETED,
 }
 
@@ -172,8 +172,8 @@ class TrainingPlanViews(
                     role = week.role,
                     monday = plan.dateOf(week.number, 0),
                     sunday = plan.dateOf(week.number, 6),
-                    runningTime = workouts.filter { it.type != WorkoutType.MORNING_RUN }.sumOf { it.totalTime ?: 0 },
-                    morningRuns = workouts.count { it.type == WorkoutType.MORNING_RUN },
+                    runningTime = workouts.filter { it.type != WorkoutType.RECOVERY }.sumOf { it.totalTime ?: 0 },
+                    recoveryRuns = workouts.count { it.type == WorkoutType.RECOVERY },
                     completed = workouts.count { it.completed },
                     workouts = workouts.size,
                     previousWeek = (week.number - 1).takeIf { it >= 1 },
@@ -203,8 +203,8 @@ class TrainingPlanViews(
         hr = workout.hr,
         controlRules = workout.controlRules,
         splits = workout.splits,
-        garminNote = workout.garminNote,
-        garminSteps = workout.garminSteps(),
+        structureNote = workout.structureNote,
+        activitySteps = workout.activitySteps(),
         steps = workout.steps.map(::view),
         completed = completion?.completed ?: false,
         completedActivity = completion?.completedActivity,
@@ -217,9 +217,9 @@ class TrainingPlanViews(
         duration = step.duration,
         repeat = step.repeat,
         zone = step.zone,
-        garminTarget = step.garminTarget,
+        target = step.target,
         pace = step.pace,
-        garminPace = step.pace?.takeIf { step.garminTarget == GarminTarget.PACE }?.let(GarminPace::interval),
+        paceRange = step.pace?.takeIf { step.target == StepTarget.PACE }?.let(PaceRange::interval),
         hr = step.hr,
         note = step.note,
         steps = step.steps?.map(::view),
@@ -227,8 +227,8 @@ class TrainingPlanViews(
 
     companion object {
         /**
-         * The filter Today (VIEW-01): with a workout today, also a morning run, it is shown. On a rest day and before
-         * the start, the next workout that is not a morning run is shown. If only morning runs are left, or the
+         * The filter Today (VIEW-01): with a workout today, also a recovery run, it is shown. On a rest day and before
+         * the start, the next workout that is not a recovery run is shown. If only recovery runs are left, or the
          * date is after the last day, the training plan is completed – also before its last day.
          */
         fun today(plan: TrainingPlan, date: LocalDate): TodayView {
@@ -240,7 +240,7 @@ class TrainingPlanViews(
                 val day = (index % 7).toInt()
                 if (plan.workoutOn(week, day) != null) return TodayView(date, TodayFilter.WORKOUT, week, day, currentWeek)
             }
-            val next = if (index < days) nextWorkoutNotMorningRun(plan, maxOf(0L, index + 1)) else null
+            val next = if (index < days) nextWorkoutNotRecoveryRun(plan, maxOf(0L, index + 1)) else null
             return when {
                 next == null -> TodayView(date, TodayFilter.COMPLETED, null, null, currentWeek)
                 index < 0 -> TodayView(date, TodayFilter.BEFORE_START, next.week, next.day, currentWeek)
@@ -248,19 +248,19 @@ class TrainingPlanViews(
             }
         }
 
-        private fun nextWorkoutNotMorningRun(plan: TrainingPlan, from: Long): Workout? =
+        private fun nextWorkoutNotRecoveryRun(plan: TrainingPlan, from: Long): Workout? =
             (from until plan.weeks.size * 7L).firstNotNullOfOrNull { i ->
-                plan.workoutOn((i / 7).toInt() + 1, (i % 7).toInt())?.takeIf { it.type != WorkoutType.MORNING_RUN }
+                plan.workoutOn((i / 7).toInt() + 1, (i % 7).toInt())?.takeIf { it.type != WorkoutType.RECOVERY }
             }
     }
 }
 
 /**
- * The Garmin interval for a pace that is the target (Feature-004, VIEW-01): a single pace ±5″ (4:30 gives
+ * The pace range for a pace that is the target (Feature-004, VIEW-01): a single pace ±5″ (4:30 gives
  * 4:25–4:35), a range −2″ at the start and +2″ at the end (4:40–4:45 gives 4:38–4:47). If the pace is text,
  * there is no interval.
  */
-object GarminPace {
+object PaceRange {
     private val PACE = Regex("""^(\d+):(\d\d)(?:–(\d+):(\d\d))?$""")
 
     fun interval(pace: String): String? {

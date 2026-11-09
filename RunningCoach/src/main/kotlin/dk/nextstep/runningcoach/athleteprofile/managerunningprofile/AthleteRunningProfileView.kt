@@ -21,7 +21,7 @@ data class AthleteRunningProfileView(
     val weeklyDistance: BigDecimal?,
     val availableDays: List<AvailableDay>?,
     val zones: List<ZoneView>,
-    val garminZones: List<GarminZone>,
+    val hrZones: List<HrZone>,
 )
 
 /** A zone with the rule's percentages of LT HR ([ltHrPercent] is null for zones without heart rate). */
@@ -45,7 +45,7 @@ class AthleteRunningProfileViews(
             weeklyDistance = profile.weeklyDistance,
             availableDays = profile.availableDays,
             zones = zones?.zones.orEmpty().map { ZoneView(it.zone, it.hr?.let { _ -> AthleteZones.LT_HR_PERCENT[it.zone] }, it.hr, it.pace) },
-            garminZones = zones?.garminZones.orEmpty(),
+            hrZones = zones?.hrZones.orEmpty(),
         )
     }
 }

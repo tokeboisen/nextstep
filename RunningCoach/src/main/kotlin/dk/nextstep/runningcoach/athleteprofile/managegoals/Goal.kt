@@ -38,7 +38,7 @@ enum class GoalDistance(val km: BigDecimal?, val label: String) {
 /**
  * EVT-02 "Primary goal set" from CMD-01 and EVT-05 "Primary goal set" from CMD-04 (same concept, AGG-01 Primary
  * goal: Distance, Date, Plan start, Target time). [distanceInKm] is only filled in for [GoalDistance.DISTANCE_IN_KM].
- * [planStart] is the Monday after the first goal was set, and carries over to each new goal. [targetTime] is optional
+ * [planStart] is the Monday after the first goal was set, or the one set with CMD-05, and carries over to each new goal. [targetTime] is optional
  * and in seconds.
  */
 data class PrimaryGoalSet(
@@ -63,6 +63,13 @@ data class TestRacesPlanned(val testRaces: List<TestRace>) {
     }
 }
 
+/** EVT-06 "Plan start set" (AGG-04 Plan start): the Monday the training plan starts, chosen by the athlete with CMD-05. */
+data class PlanStartSet(val planStart: LocalDate) {
+    companion object {
+        const val TYPE = "PlanStartSet"
+    }
+}
+
 /** A test race (AGG-02). */
 data class TestRace(val distance: GoalDistance, val date: LocalDate)
 
@@ -76,7 +83,7 @@ data class PrimaryGoalRemoved(val distance: GoalDistance, val distanceInKm: BigD
 /**
  * The athlete's Goal rebuilt from the stream `goal:<username>`. AGG-01 to AGG-03 are the same concept, Goal in Athlete
  * Profile, and therefore share a stream. [primaryGoal] is null until the first goal is set, and between EVT-04 and EVT-05.
- * [planStart] is kept, also when the primary goal is removed or replaced.
+ * [planStart] is kept, also when the primary goal is removed or replaced, until the athlete sets it with CMD-05 (EVT-06).
  */
 data class Goal(
     val version: Long,
@@ -102,6 +109,7 @@ class Goals(
                 TestRacesPlanned.TYPE ->
                     goal.copy(testRaces = jsonMapper.readValue(event.data, TestRacesPlanned::class.java).testRaces)
                 PrimaryGoalRemoved.TYPE -> goal.copy(primaryGoal = null)
+                PlanStartSet.TYPE -> goal.copy(planStart = jsonMapper.readValue(event.data, PlanStartSet::class.java).planStart)
                 else -> goal
             }.copy(version = event.version)
         }

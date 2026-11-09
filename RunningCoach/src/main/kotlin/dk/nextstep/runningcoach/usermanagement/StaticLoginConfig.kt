@@ -49,7 +49,8 @@ class StaticLoginConfig(
         require(BCRYPT_HASH.matches(passwordHash)) {
             "RUNNINGCOACH_LOGIN_PASSWORD_HASH must be a BCrypt hash (\$2a\$, \$2b\$ or \$2y\$)"
         }
-        val predefined = User.withUsername(USERNAME).password(passwordHash).build()
+        // Feature-010 (resolved question "Who is the admin"): the predefined user is the admin.
+        val predefined = User.withUsername(USERNAME).password(passwordHash).roles(ADMIN).build()
         return UserDetailsService { username ->
             if (username == USERNAME) {
                 User.withUserDetails(predefined).build()
@@ -75,6 +76,7 @@ class StaticLoginConfig(
             authorizeHttpRequests {
                 authorize("/login", permitAll)
                 authorize("/new-user", permitAll)
+                authorize("/admin/**", hasRole(ADMIN))
                 authorize("/app.css", permitAll)
                 authorize("/favicon.svg", permitAll)
                 authorize("/manifest.webmanifest", permitAll)
@@ -126,6 +128,9 @@ class StaticLoginConfig(
     companion object {
         /** The predefined user in Feature-001. */
         const val USERNAME = "toke@loenbro.dk"
+
+        /** The role of the admin (Feature-010). */
+        const val ADMIN = "ADMIN"
 
         const val REMEMBER_ME_COOKIE = "remember-me"
 

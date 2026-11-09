@@ -50,13 +50,13 @@ enum class TrainingFocus {
 }
 
 /**
- * An available day: the primary workout with its training focus and possibly one secondary workout, a morning run in
+ * An available day: the primary workout with its training focus and possibly one secondary workout, a recovery run in
  * the recovery zone (B11).
  */
 data class AvailableDay(val day: DayOfWeek, val focus: TrainingFocus, val secondarySession: Boolean)
 
 /**
- * EVT-05 "Athlete zones calculated" (AGG-04: Zones with Zone, HR and Pace) and the Garmin zones that CMD-04 sets
+ * EVT-05 "Athlete zones calculated" (AGG-04: Zones with Zone, HR and Pace) and the HR zones that CMD-04 sets
  * from the zones. [ltHr], [ltPace] and [maxHr] are the values the zones are calculated from; [maxHr] is always filled in,
  * also when it is the default max HR.
  */
@@ -65,7 +65,7 @@ data class AthleteZonesCalculated(
     val ltPace: Int,
     val maxHr: Int,
     val zones: List<Zone>,
-    val garminZones: List<GarminZone>,
+    val hrZones: List<HrZone>,
 ) {
     companion object {
         const val TYPE = "AthleteZonesCalculated"

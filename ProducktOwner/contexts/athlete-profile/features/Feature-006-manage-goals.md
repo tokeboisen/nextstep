@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-006-manage-goals.drawio
 semantics: event-modeling-semantik.md
-version: 12
+version: 13
 status: draft
 created: 2026-10-28
 ```
@@ -30,12 +30,15 @@ The athlete sets a primary goal and plans test races, so the training plan is bu
 | CMD-01 | Command | Set primary goal | 2 | 1 | – |
 | CMD-02 | Command | Plan test races | 2 | 2 | – |
 | CMD-03 | Command | Remove primary goal | 2 | 3 | – |
+| CMD-05 | Command | Set plan start | 2 | 4 | – |
 | AGG-01 | Aggregate | Goal | 3 | 1 | – |
 | AGG-02 | Aggregate | Goal | 3 | 2 | – |
 | AGG-03 | Aggregate | Goal | 3 | 3 | – |
+| AGG-04 | Aggregate | Goal | 3 | 4 | – |
 | EVT-02 | Event | Primary goal set | 4 | 1 | – |
 | EVT-03 | Event | Test races planned | 4 | 2 | – |
 | EVT-04 | Event | Primary goal removed | 4 | 3 | – |
+| EVT-06 | Event | Plan start set | 4 | 4 | – |
 | SVC-01 | Application Service | Set default goal | 5 | 3 | – |
 | CMD-04 | Command | Set primary goal | 6 | 3 | – |
 | EVT-05 | Event | Primary goal set | 7 | 3 | – |
@@ -53,9 +56,11 @@ The athlete sets a primary goal and plans test races, so the training plan is bu
 | VIEW-01 | Shows the primary goal, the planned test races and the length of the plan in weeks. Test races are listed by date with the weeks between them and to the primary goal. |
 | CMD-01 | Set the default "Run longer" goal |
 | CMD-02 | Adds, moves or removes test races (One mile, 5 km, 10 km or Half marathon) with a date. |
+| CMD-05 | Sets the Monday the training plan starts. |
 | AGG-01 | The athlete's primary goal and the test races towards it. |
 | AGG-02 | The athlete's primary goal and the test races towards it. |
 | AGG-03 | The athlete's primary goal and the test races towards it. |
+| AGG-04 | The athlete's primary goal and the test races towards it. |
 | CMD-04 | Set the default "Run longer" goal |
 
 ## 4. Flows
@@ -74,6 +79,9 @@ The athlete sets a primary goal and plans test races, so the training plan is bu
 | EVT-04 Primary goal removed | SVC-01 Set default goal |
 | SVC-01 Set default goal | CMD-04 Set primary goal |
 | CMD-04 Set primary goal | EVT-05 Primary goal set |
+| VIEW-01 Goals | CMD-05 Set plan start |
+| CMD-05 Set plan start | AGG-04 Goal |
+| AGG-04 Goal | EVT-06 Plan start set |
 
 ## 5. Data
 
@@ -100,6 +108,18 @@ The athlete sets a primary goal and plans test races, so the training plan is bu
 | Field |
 |---|
 | Primary goal |
+
+### CMD-05 Set plan start (VIEW-01 → AGG-04)
+
+| Field |
+|---|
+| Plan start |
+
+### AGG-04 Goal (CMD-05 → EVT-06)
+
+| Field |
+|---|
+| Plan start |
 
 ## 6. User stories
 
@@ -161,6 +181,30 @@ Scenario: The athlete removes the primary goal
   And the primary goal is "Run longer" on 1 September
 ```
 
+### US-04: Set plan start (CMD-05 → EVT-06)
+
+As an athlete I want to choose when my training plan starts, so that it fits when I am ready to begin.
+
+```gherkin
+Scenario: The athlete sets Plan start
+  Given the primary goal is 5 km on Saturday 23 January 2027 and Plan start is Monday 16 November 2026
+  When the athlete performs CMD-05 "Set plan start" on Monday 9 November 2026 with Monday 9 November 2026
+  Then EVT-06 "Plan start set" is recorded
+  And Plan start is Monday 9 November 2026
+
+Scenario: Plan start in the past or not on a Monday is rejected
+  Given today is Wednesday 11 November 2026
+  When the athlete performs CMD-05 "Set plan start" with Monday 9 November 2026 or Tuesday 17 November 2026
+  Then CMD-05 is rejected because Plan start must be a Monday on or after today
+  And no event is recorded
+
+Scenario: Plan start that makes the plan shorter than 4 weeks is rejected
+  Given the primary goal is 5 km on Saturday 5 December 2026
+  When the athlete performs CMD-05 "Set plan start" with Monday 16 November 2026
+  Then CMD-05 is rejected because the plan is shorter than 4 weeks
+  And no event is recorded
+```
+
 ## 7. Automation
 
 | Application Service | Triggered by | Performs | Results in |
@@ -170,11 +214,13 @@ Scenario: The athlete removes the primary goal
 ### Rules
 
 - The athlete has at most one primary goal. Its distance is One mile, 5 km, 10 km, Half marathon or a distance in km entered by the athlete (Distance in km is then required and greater than 0). A new primary goal replaces the old one. (CMD-01, AGG-01)
-- The plan starts the Monday after the goal is first set (Plan start). A plan is at least 4 weeks: the date of the primary goal is at least 28 days after Plan start. Otherwise CMD-01 is rejected with the reason. (CMD-01, AGG-01)
+- The plan starts the Monday after the goal is first set (Plan start), unless the athlete has set Plan start with CMD-05. A plan is at least 4 weeks: the date of the primary goal is at least 28 days after Plan start. Otherwise CMD-01 is rejected with the reason. (CMD-01, AGG-01)
 - Test races can only be planned when there is a primary goal. A test race is One mile, 5 km, 10 km or Half marathon, and its date is on or after Plan start. (CMD-02, AGG-02)
 - There are at least 28 days between two test races, and at least 28 days from the last test race to the primary goal. Otherwise CMD-02 is rejected with the reason. (CMD-02, AGG-02)
 - If a new date of the primary goal leaves less than 28 days after the last test race, CMD-01 is rejected; the athlete moves or removes the test race first. (CMD-01)
-- EVT-02 "Primary goal set" and EVT-03 "Test races planned" make the Training plan engine calculate the training plan (Calculate training plan): it is created when the first goal is set and recalculated when the primary goal or the test races change. (EVT-02, EVT-03)
+- Plan start is a Monday on or after today. When there is a primary goal, the plan must still be at least 4 weeks (the goal is at least 28 days after Plan start), and no test race may be before Plan start. Otherwise CMD-05 is rejected with the reason, and the athlete moves the goal or the test race first. Without a primary goal, Plan start is used when the first goal is set. (CMD-05, AGG-04)
+- When the athlete saves a new Plan start together with other changes, CMD-05 is performed first if Plan start moves earlier and last if it moves later, so each command is checked against data that already holds. (VIEW-01, CMD-05)
+- EVT-02 "Primary goal set", EVT-03 "Test races planned" and EVT-06 "Plan start set" make the Training plan engine calculate the training plan (Calculate training plan): it is created when the first goal is set and recalculated when the primary goal, the test races or Plan start change. (EVT-02, EVT-03, EVT-06)
 - A test race can be longer than the primary goal only if it is more than 8 weeks (56 days) before the goal. In the last 8 weeks (the race-specific phase and the taper) a test race is the goal distance or shorter, so it also works as race-specific training. Otherwise CMD-02 is rejected with the reason. (CMD-02)
 - The primary goal can have a target time. It is optional and only shown in VIEW-01 next to the predicted time from the current LT pace. It is never used to calculate paces; they always come from the current zones. (CMD-01, VIEW-01)
 - When the primary goal is removed, the standard goal "Run longer" becomes the primary goal. "Run longer" is a generic goal without a race distance; it keeps the date of the removed goal, so the timeframe is the same. The planned test races stay. "Run longer" cannot be removed; it is replaced when the athlete sets a new primary goal with CMD-01. (CMD-03, EVT-04)
@@ -192,13 +238,13 @@ Scenario: The athlete removes the primary goal
 
 | ID | Name | Fed by | Triggers |
 |---|---|---|---|
-| VIEW-01 | Goals | (starting point) | CMD-01, CMD-02, CMD-03 |
+| VIEW-01 | Goals | (starting point) | CMD-01, CMD-02, CMD-03, CMD-05 |
 
-**VIEW-01:** The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon or a distance in km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half marathon) with a date. Dates that break the rules are shown with the reason before the athlete saves. When the athlete saves, each command is performed if there are changes, and the athlete is told that the training plan is being calculated.
+**VIEW-01:** The athlete chooses the distance of the primary goal (One mile, 5 km, 10 km, Half marathon or a distance in km) and its date, and adds, moves or removes test races (One mile, 5 km, 10 km or Half marathon) with a date, and chooses Plan start: a Monday from today on. Dates that break the rules are shown with the reason before the athlete saves. When the athlete saves, each command is performed if there are changes, and the athlete is told that the training plan is being calculated.
 
 ## 10. Validation and open questions
 
-### Resolved in version 12
+### Resolved in version 13
 
 | # | Question | Resolution |
 |---|---|---|
@@ -207,6 +253,7 @@ Scenario: The athlete removes the primary goal
 | 3 | **Removing the primary goal:** What happens to the training plan and the test races if the athlete removes the primary goal without setting a new one? | Version 4: the standard goal "Run longer" becomes the primary goal with the same date, and the plan is recalculated with a progressive, realistic increase of endurance by that date (CMD-03, Feature-003). |
 | 4 | **Views the athlete opens:** Does an Event lead to VIEW-01 "Goals"? | No (version 5). The athlete opens VIEW-01 "Goals" and is not taken there by an Event, so it has no incoming arrow. An Event only leads to a view when the athlete is taken there automatically. |
 | 5 | **Decisions for the first app:** What does the first version of the app need that the model did not say? | Version 12: the predicted time with the VDOT formula (B12); the tab "Goals" and an English UI (B4). |
+| 6 | **Choosing Plan start:** Plan start is set by the first goal and cannot be changed. Can the athlete choose when the plan starts? | Version 13: yes, with CMD-05 "Set plan start". Plan start is a Monday on or after today, because the plan is built in weeks from Monday, and the plan must still be at least 4 weeks with no test race before Plan start. |
 
 ### Still open
 

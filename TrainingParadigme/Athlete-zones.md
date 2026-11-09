@@ -15,7 +15,7 @@
 
 | Zone | Heart rate | % of LT HR | Pace | Used for |
 |---|---|---|---|---|
-| Recovery | <130 | <77 % | 6:15+ | Morning runs, jog breaks, start of warm-up |
+| Recovery | <130 | <77 % | 6:15+ | Recovery runs, jog breaks, start of warm-up |
 | Easy / long | 130–145 | 77–86 % | 5:30–6:00 | Easy runs, long run, Sunday volume |
 | Grey zone | 146–149 | 86–88 % | – | Avoided for longer periods on long runs |
 | LT1 ceiling | 150–155 | 89–92 % | not measured | Upper limit for aerobic work – long runs are kept below |
@@ -34,9 +34,9 @@ The pace zones from sub-threshold and faster are always calculated from LT pace 
 - **Heat, wind, hills:** run by heart rate, not pace.
 - **Intervals above LT2:** pace from the current program (200 m/300 m); heart rate lags behind and is not used for control.
 
-## Garmin heart rate zones (set manually)
+## Heart rate zones Z1–Z5
 
-| Garmin zone | Heart rate | Corresponds to |
+| HR zone | Heart rate | Corresponds to |
 |---|---|---|
 | Z1 | <130 | Recovery |
 | Z2 | 130–145 | Easy / long |

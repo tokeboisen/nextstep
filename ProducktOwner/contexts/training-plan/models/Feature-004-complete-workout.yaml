@@ -1,6 +1,6 @@
 dsl_version: "0.7"
 product: Running Coach
-version: 23
+version: 24
 status: draft
 created: '2026-10-28'
 use_case:
@@ -23,11 +23,11 @@ elements:
     behavior: |-
       VIEW-01 and VIEW-03 are the same screen: the athlete's training plan. Today, Week and Workout are filters on the training plan, not separate views.
 
-      Today: the start screen, route #/ and the tab "Today" in the bottom menu; the app always opens here. With a workout today, also a morning run, it shows that workout with the kicker "Today – <day> <date> · Week n". On a rest day it shows the notice "<day date>: rest" and the next workout with the kicker "Next workout". Before the training plan starts it shows "<day date>: before start" with the start date and the first workout with the kicker "Next workout". When no workout other than morning runs is left, it shows "Training plan completed" and the training plan's closing message.
+      Today: the start screen, route #/ and the tab "Today" in the bottom menu; the app always opens here. With a workout today, also a recovery run, it shows that workout with the kicker "Today – <day> <date> · Week n". On a rest day it shows the notice "<day date>: rest" and the next workout with the kicker "Next workout". Before the training plan starts it shows "<day date>: before start" with the start date and the first workout with the kicker "Next workout". When no workout other than recovery runs is left, it shows "Training plan completed" and the training plan's closing message.
 
-      Week: route #/week/<n> and the tab "Plan". Shows, in this order: a hero with the kicker "Block b: <block name>", the heading "Week n" (with " – deload" or " – race") and key figures (week volume "~km", running time excluding morning runs, number of morning runs and completed "x/y"); the week strip with one button per week; the week navigation "‹ <dates Monday–Sunday> ›" with the week's label or block name; seven day cards, Monday to Sunday; and the training plan's footnote. A day card shows the workout type's colour as the left edge, the title, the summary, the time and "✓ Done" when the workout is completed; today's card has a ring. A day without a workout is shown as "Rest" and cannot be tapped. Tapping a day card shows the workout.
+      Week: route #/week/<n> and the tab "Plan". Shows, in this order: a hero with the kicker "Block b: <block name>", the heading "Week n" (with " – deload" or " – race") and key figures (week volume "~km", running time excluding recovery runs, number of recovery runs and completed "x/y"); the week strip with one button per week; the week navigation "‹ <dates Monday–Sunday> ›" with the week's label or block name; seven day cards, Monday to Sunday; and the training plan's footnote. A day card shows the workout type's colour as the left edge, the title, the summary, the time and "✓ Done" when the workout is completed; today's card has a ring. A day without a workout is shown as "Rest" and cannot be tapped. Tapping a day card shows the workout.
 
-      Workout: route #/workout/<week>/<day>, and the workout shown in Today. Shows, in this order: a hero with a bar in the workout type's colour, "‹ Week n" (only when opened from the week), the kicker "<day> <date> · Week n", the title, chips (workout type, level, deload) and key figures (total time, or target time for a race, pace, HR and number of Garmin steps); the summary on one line; the purpose ("Purpose"); splits, if the workout has them; the Garmin setup ("Garmin setup") with numbered steps and an optional Garmin note; the control rules ("Control"); and the completion button for today's and earlier workouts. Completing lets the athlete choose the Garmin activity that was run (CMD-03) or complete without one (CMD-01).
+      Workout: route #/workout/<week>/<day>, and the workout shown in Today. Shows, in this order: a hero with a bar in the workout type's colour, "‹ Week n" (only when opened from the week), the kicker "<day> <date> · Week n", the title, chips (workout type, level, deload) and key figures (total time, or target time for a race, pace, HR and number of activity steps); the summary on one line; the purpose ("Purpose"); splits, if the workout has them; the activity structure ("Activity structure") with numbered steps and an optional structure note; the control rules ("Control"); and the completion button for today's and earlier workouts. Completing lets the athlete choose the Garmin activity that was run (CMD-03) or complete without one (CMD-01).
 
       Garmin activities: the list the athlete chooses from when completing. It shows the athlete's runs from Garmin Connect from the last 7 days that have not been chosen, newest first. Each row shows date and time, name, type, distance, duration and average pace.
   - id: CMD-01
@@ -42,8 +42,8 @@ elements:
     type: aggregate
     name: Workout
     description: >-
-      A workout in the training plan: what the athlete is to run on a given day, with the steps that are
-      typed into Garmin.
+      A workout in the training plan: what the athlete is to run on a given day, with the steps of its
+      activity structure.
     col: 3
     stack: 1
     fields:
@@ -138,8 +138,8 @@ elements:
     type: aggregate
     name: Workout
     description: >-
-      A workout in the training plan: what the athlete is to run on a given day, with the steps that are
-      typed into Garmin.
+      A workout in the training plan: what the athlete is to run on a given day, with the steps of its
+      activity structure.
     col: 3
     stack: 3
     fields:
@@ -245,28 +245,27 @@ rules:
   - applies_to:
       - VIEW-01
     text: >-
-      In the filter Today, morning runs are never shown as the next workout: on a rest day and before
-      the start, the next workout that is not a morning run is shown. If a rest day has only morning runs
+      In the filter Today, recovery runs are never shown as the next workout: on a rest day and before
+      the start, the next workout that is not a recovery run is shown. If a rest day has only recovery runs
       after it, the training plan is shown as completed, even before its last day. The URL parameter ?date=YYYY-MM-DD
       replaces today's date, for testing and review.
   - applies_to:
       - VIEW-01
     text: >-
-      Every workout and every Garmin step shows both pace and HR. The field that is the target in Garmin
-      is marked "Garmin target"; the other is control. When pace is the target and is a number or a range,
-      the Garmin interval is shown after it: a single pace ±5″ (4:30 gives 4:25–4:35), a range −2″ at
+      Every workout and every activity step shows both pace and HR. When pace is the step's target and
+      is a number or a range, the pace range is shown after it: a single pace ±5″ (4:30 gives 4:25–4:35), a range −2″ at
       the start and +2″ at the end (4:40–4:45 gives 4:38–4:47).
   - applies_to:
       - VIEW-01
     text: >-
-      Each Garmin step shows its type (Warm-up, Run, Recovery, Rest or Cool-down), duration as time or
+      Each activity step shows its type (Warm-up, Run, Recovery, Rest or Cool-down), duration as time or
       distance, pace, HR and an optional note. A repeat is shown as a dashed block "Repeat n× – <note>"
-      with its steps inside; a repeat never contains another repeat, as in Garmin. The number of Garmin
+      with its steps inside; a repeat never contains another repeat. The number of activity
       steps counts each step inside a repeat once, not once per repetition.
   - applies_to:
       - VIEW-01
     text: >-
-      The workout types are Speed, Threshold, Tempo, Long run, Easy, Test race, Race and Morning run.
+      The workout types are Speed, Threshold, Tempo, Long run, Easy, Test race, Race and Recovery.
       Each type has a colour; Test race and Race share one. "‹ Week n" goes back in the history, or to
       the week if there is no history. A route to a day without a workout shows the filter Today.
   - applies_to:
@@ -302,8 +301,8 @@ rules:
       - VIEW-03
     text: >-
       The week volume "~km" is the volume the training plan gives for the week. The running time adds
-      up the total time of the week's workouts without morning runs and without workouts that have no
-      total time, e.g. a race with a target time. "Completed x/y" counts all the week's workouts, morning
+      up the total time of the week's workouts without recovery runs and without workouts that have no
+      total time, e.g. a race with a target time. "Completed x/y" counts all the week's workouts, recovery
       runs included, and "✓ Done" and x/y show the stored completion (CMD-01, CMD-02, CMD-03).
   - applies_to:
       - VIEW-01
@@ -427,7 +426,7 @@ scenarios:
       Given today is a rest day in the training plan
       When the athlete opens VIEW-01 "Training plan" with the filter Today
       Then the notice "<day date>: rest" is shown
-      And the next workout that is not a morning run is shown with the kicker "Next workout"
+      And the next workout that is not a recovery run is shown with the kicker "Next workout"
   - title: Today before the training plan starts
     applies_to:
       - VIEW-01
@@ -435,7 +434,7 @@ scenarios:
       Given today is before the training plan's first Monday
       When the athlete opens VIEW-01 "Training plan" with the filter Today
       Then the notice "<day date>: before start" is shown with the start date
-      And the first workout that is not a morning run is shown with the kicker "Next workout"
+      And the first workout that is not a recovery run is shown with the kicker "Next workout"
   - title: Today after the last day of the training plan
     applies_to:
       - VIEW-01
@@ -443,28 +442,28 @@ scenarios:
       Given today is after the training plan's last day
       When the athlete opens VIEW-01 "Training plan" with the filter Today
       Then "Training plan completed" is shown with the training plan's closing message
-  - title: Today with only a morning run
+  - title: Today with only a recovery run
     applies_to:
       - VIEW-01
     gherkin: |-
-      Given today's only workout is a morning run
+      Given today's only workout is a recovery run
       When the athlete opens VIEW-01 "Training plan" with the filter Today
-      Then the morning run is shown with the kicker "Today"
-  - title: Only morning runs are left
+      Then the recovery run is shown with the kicker "Today"
+  - title: Only recovery runs are left
     applies_to:
       - VIEW-01
     gherkin: |-
-      Given today is a rest day with only morning runs after it in the training plan
+      Given today is a rest day with only recovery runs after it in the training plan
       When the athlete opens VIEW-01 "Training plan" with the filter Today
       Then "Training plan completed" is shown
-  - title: A Garmin step with pace as target
+  - title: An activity step with pace as target
     applies_to:
       - VIEW-01
     gherkin: |-
-      Given a workout has a step with pace "4:30", HR "159–168" and pace as Garmin target
+      Given a workout has a step with pace "4:30", HR "159–168" and pace as target
       When the athlete opens the workout in VIEW-01 "Training plan"
-      Then the step shows "Pace 4:30 (Garmin 4:25–4:35)" marked "Garmin target"
-      And the step shows "HR 159–168" without a mark
+      Then the step shows "Pace 4:30 (4:25–4:35)"
+      And the step shows "HR 159–168"
   - title: Plan shows the week the athlete looked at last
     applies_to:
       - VIEW-01

@@ -42,7 +42,7 @@ class Levels(private val zones: ZoneValues) {
     /** Easy/long: warm-up, easy runs and long run (LT pace + 1:00 to + 1:30). */
     val easy get() = Level(ZoneName.EASY_LONG, pace(60, 90), mid(60, 90), hrText(hr(ZoneName.EASY_LONG)))
 
-    /** The recovery zone: cool-down and morning runs. */
+    /** The recovery zone: cool-down and recovery runs. */
     val recovery get() = Level(ZoneName.RECOVERY, pace(105, 135), mid(105, 135), hrText(hr(ZoneName.RECOVERY)))
 
     /** Jog recoveries in the recovery zone. */
@@ -98,12 +98,12 @@ class Levels(private val zones: ZoneValues) {
     }
 }
 
-/** A step in a workout before it becomes a Garmin step: duration as time ([seconds]) or distance ([meters]). */
+/** A step in a workout before it becomes an activity step: duration as time ([seconds]) or distance ([meters]). */
 private data class Part(
     val kind: StepKind,
     val level: Level,
     val note: String,
-    val target: GarminTarget,
+    val target: StepTarget,
     val seconds: Int? = null,
     val meters: Int? = null,
 ) {
@@ -127,16 +127,16 @@ class Sessions(private val planId: String, private val levels: Levels) {
     private val ltHr get() = levels.ltHr
 
     /** The wrapping in R-60: 15 min warm-up in the easy/long zone. */
-    private fun warmUp(minutes: Int = 15) = Part(StepKind.WARM_UP, levels.easy, "Easy start", GarminTarget.HR, seconds = minutes * 60)
+    private fun warmUp(minutes: Int = 15) = Part(StepKind.WARM_UP, levels.easy, "Easy start", StepTarget.HR, seconds = minutes * 60)
 
     /** The wrapping in R-60: cool-down in the recovery zone (10 min after quality workouts, 15 min after tests and races). */
-    private fun coolDown(minutes: Int) = Part(StepKind.COOL_DOWN, levels.recovery, "Easy – recovery zone", GarminTarget.HR, seconds = minutes * 60)
+    private fun coolDown(minutes: Int) = Part(StepKind.COOL_DOWN, levels.recovery, "Easy – recovery zone", StepTarget.HR, seconds = minutes * 60)
 
     private fun strides(count: Int) = Repeat(
         count,
         listOf(
-            Part(StepKind.RUN, levels.stride, "Stride – fast and relaxed, not a sprint", GarminTarget.NONE, seconds = 20),
-            Part(StepKind.RECOVERY, levels.walkOrJog, "", GarminTarget.NONE, seconds = 60),
+            Part(StepKind.RUN, levels.stride, "Stride – fast and relaxed, not a sprint", StepTarget.NONE, seconds = 20),
+            Part(StepKind.RECOVERY, levels.walkOrJog, "", StepTarget.NONE, seconds = 60),
         ),
         "Strides",
     )
@@ -147,14 +147,14 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val items = buildList<Any> {
             add(warmUp())
             for (block in 1..blocks) {
-                if (block > 1) add(Part(StepKind.REST, levels.walk, "Walk or standing rest", GarminTarget.NONE, seconds = 120))
+                if (block > 1) add(Part(StepKind.REST, levels.walk, "Walk or standing rest", StepTarget.NONE, seconds = 120))
                 add(
                     Repeat(
                         5,
                         listOf(
-                            Part(StepKind.RECOVERY, levels.jog30, "Easy jog (≈30 %)", GarminTarget.PACE, seconds = 30),
-                            Part(StepKind.RUN, levels.moderate20, "Moderate (≈60 %)", GarminTarget.PACE, seconds = 20),
-                            Part(StepKind.RUN, levels.sprint10, "Near-maximal sprint", GarminTarget.NONE, seconds = 10),
+                            Part(StepKind.RECOVERY, levels.jog30, "Easy jog (≈30 %)", StepTarget.PACE, seconds = 30),
+                            Part(StepKind.RUN, levels.moderate20, "Moderate (≈60 %)", StepTarget.PACE, seconds = 20),
+                            Part(StepKind.RUN, levels.sprint10, "Near-maximal sprint", StepTarget.NONE, seconds = 10),
                         ),
                         "Block $block",
                     ),
@@ -200,14 +200,14 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val items = buildList<Any> {
             add(warmUp())
             variant.pieces.forEachIndexed { i, minutes ->
-                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", GarminTarget.NONE, seconds = variant.jogSeconds))
+                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", StepTarget.NONE, seconds = variant.jogSeconds))
                 val short = minutes == 2 && !raceWeek
                 add(
                     Part(
                         StepKind.RUN,
                         if (short) levels.shortPieces else main,
                         if (short) "Short rep – faster than the long ones" else "Even pace",
-                        GarminTarget.PACE,
+                        StepTarget.PACE,
                         seconds = minutes * 60,
                     ),
                 )
@@ -253,8 +253,8 @@ class Sessions(private val planId: String, private val levels: Levels) {
         val items = buildList<Any> {
             add(warmUp())
             variant.pieces.forEachIndexed { i, minutes ->
-                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", GarminTarget.NONE, seconds = 120))
-                add(Part(StepKind.RUN, level, "Even pace – first km no faster than planned", GarminTarget.PACE, seconds = minutes * 60))
+                if (i > 0) add(Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", StepTarget.NONE, seconds = 120))
+                add(Part(StepKind.RUN, level, "Even pace – first km no faster than planned", StepTarget.PACE, seconds = minutes * 60))
             }
             add(coolDown(10))
         }
@@ -285,8 +285,8 @@ class Sessions(private val planId: String, private val levels: Levels) {
             Repeat(
                 count,
                 listOf(
-                    Part(StepKind.RUN, level, "Same pace on every rep", GarminTarget.PACE, meters = 400),
-                    Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", GarminTarget.NONE, meters = 200),
+                    Part(StepKind.RUN, level, "Same pace on every rep", StepTarget.PACE, meters = 400),
+                    Part(StepKind.RECOVERY, levels.jog, "Easy jog without stopping", StepTarget.NONE, meters = 200),
                 ),
                 "$count × 400 m",
             ),
@@ -328,7 +328,7 @@ class Sessions(private val planId: String, private val levels: Levels) {
                 "Strides should feel light and fast – not exhausting.",
             ),
             items = listOf(
-                Part(StepKind.RUN, easy, "HR controls – above $upper for a longer time: slow down", GarminTarget.HR, meters = km * 1000),
+                Part(StepKind.RUN, easy, "HR controls – above $upper for a longer time: slow down", StepTarget.HR, meters = km * 1000),
                 strides(4),
             ),
         )
@@ -349,28 +349,28 @@ class Sessions(private val planId: String, private val levels: Levels) {
                 "HR controls, not pace; if it feels easy, do not run faster.",
                 "Heat, strong wind or a hilly route: run by HR, not pace.",
             ),
-            items = listOf(Part(StepKind.RUN, easy, "HR controls", GarminTarget.HR, meters = km * 1000), strides(strides)),
+            items = listOf(Part(StepKind.RUN, easy, "HR controls", StepTarget.HR, meters = km * 1000), strides(strides)),
         )
     }
 
     /**
-     * An optional morning run: Training-Recovery.md (variant "Short morning run") on a recovery day, or
-     * Training-EasyRun.md (variant "Secondary workout") as the second workout on a day with a main workout.
+     * An optional recovery run: Training-Recovery.md (variant "Short recovery run") on a recovery day, and as the
+     * secondary session on a day with a main workout (a secondary session is always a recovery run).
      */
-    fun morningRun(week: Int, day: Int, secondary: Boolean): Workout {
+    fun recoveryRun(week: Int, day: Int): Workout {
         val level = levels.recovery
         return workout(
-            week, day, WorkoutType.MORNING_RUN,
-            if (secondary) "Training-EasyRun.md" else "Training-Recovery.md",
-            if (secondary) "Secondary workout" else "Short morning run",
-            title = "Morning run (optional)",
+            week, day, WorkoutType.RECOVERY,
+            "Training-Recovery.md",
+            "Short recovery run",
+            title = "Recovery (optional)",
             level = null,
             purpose = "Optional extra aerobic volume in the recovery zone.",
             summary = "15 min @${level.pace}, HR ${level.hr}",
             pace = level.pace,
             hr = level.hr,
             rules = listOf("The first thing to cut when fatigued."),
-            items = listOf(Part(StepKind.RUN, level, "HR controls", GarminTarget.HR, seconds = 15 * 60)),
+            items = listOf(Part(StepKind.RUN, level, "HR controls", StepTarget.HR, seconds = 15 * 60)),
         )
     }
 
@@ -394,7 +394,7 @@ class Sessions(private val planId: String, private val levels: Levels) {
             items = listOf(
                 warmUp(),
                 strides(4),
-                Part(StepKind.RUN, race, "Maximal and even – first 400 m no faster than planned", GarminTarget.NONE, meters = 1609),
+                Part(StepKind.RUN, race, "Maximal and even – first 400 m no faster than planned", StepTarget.NONE, meters = 1609),
                 coolDown(15),
             ),
             targetTime = "~${Levels.time(levels.predictedTime(km))}",
@@ -444,7 +444,7 @@ class Sessions(private val planId: String, private val levels: Levels) {
             items = listOf(
                 warmUp(if (halfMarathon) 10 else 15),
                 strides(strides),
-                Part(StepKind.RUN, race, "Evenly paced – first km no faster than planned", GarminTarget.NONE, meters = (km * 1000).roundToInt()),
+                Part(StepKind.RUN, race, "Evenly paced – first km no faster than planned", StepTarget.NONE, meters = (km * 1000).roundToInt()),
                 coolDown(15),
             ),
             targetTime = "~$predicted",
@@ -521,7 +521,7 @@ class Sessions(private val planId: String, private val levels: Levels) {
         kind = part.kind,
         duration = part.duration(),
         zone = part.level.zone?.name,
-        garminTarget = part.target,
+        target = part.target,
         pace = part.level.pace,
         hr = part.level.hr,
         note = part.note.ifBlank { null },

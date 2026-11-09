@@ -82,7 +82,7 @@ enum class WeekRole { RUN_IN, LOAD_1, LOAD_2, LOAD_3, DELOAD, RACE_WEEK }
 data class ClosingMessage(val title: String, val text: String)
 
 /**
- * AGG-02 "Workout" (Feature-003): what the athlete runs on a day, with the steps that are entered into Garmin.
+ * AGG-02 "Workout" (Feature-003): what the athlete runs on a day, with the steps of its activity structure.
  *
  * [id] is the workout's own ID (Feature-003: "Each workout has its own ID"). Completion belongs to the ID
  * (Feature-004), so it survives a recalculation of the training plan.
@@ -107,7 +107,7 @@ data class Workout(
     val hr: String,
     val controlRules: List<String> = emptyList(),
     val splits: Splits? = null,
-    val garminNote: String? = null,
+    val structureNote: String? = null,
     val steps: List<Step>,
     /** Definition: the definition file the workout is built from (e.g. "Training-Pyramid.md"). */
     val definition: String? = null,
@@ -115,17 +115,17 @@ data class Workout(
     val variant: String? = null,
 ) {
     /**
-     * Number of Garmin steps: a step in a repeat is counted once, not once per repetition
+     * Number of Activity steps: a step in a repeat is counted once, not once per repetition
      * (Feature-004, VIEW-01). (A function, so it is not stored in EVT-02.)
      */
-    fun garminSteps(): Int = steps.sumOf { step -> step.steps?.size ?: 1 }
+    fun activitySteps(): Int = steps.sumOf { step -> step.steps?.size ?: 1 }
 }
 
 /**
- * The workout types in Feature-004: Speed, Threshold, Tempo, Long run, Easy, Test race, Race and Morning run.
+ * The workout types in Feature-004: Speed, Threshold, Tempo, Long run, Easy, Test race, Race and Recovery.
  * No strength training (Feature-003/Feature-004: "running only").
  */
-enum class WorkoutType { SPEED, THRESHOLD, TEMPO, LONG_RUN, EASY, TEST_RACE, RACE, MORNING_RUN }
+enum class WorkoutType { SPEED, THRESHOLD, TEMPO, LONG_RUN, EASY, TEST_RACE, RACE, RECOVERY }
 
 /** Splits: heading and rows with distance and time. */
 data class Splits(val label: String, val rows: List<Split>)
@@ -133,11 +133,11 @@ data class Splits(val label: String, val rows: List<Split>)
 data class Split(val distance: String, val time: String)
 
 /**
- * Steps › Number, Kind, Duration, Repeat, Zone, Garmin target, Pace, HR and Note.
+ * Steps › Number, Kind, Duration, Repeat, Zone, target, Pace, HR and Note.
  *
- * A step is either a single Garmin step (kind, duration, pace, hr and garminTarget) or a repeat
- * ([repeat] times [steps]). A repeat never contains another repeat, as in Garmin.
- * [number] is the step's number in Garmin; steps inside a repeat have no number.
+ * A step is either a single activity step (kind, duration, pace, hr and target) or a repeat
+ * ([repeat] times [steps]). A repeat never contains another repeat.
+ * [number] is the step's number in the activity structure; steps inside a repeat have no number.
  */
 data class Step(
     val number: Int? = null,
@@ -146,15 +146,15 @@ data class Step(
     val duration: String? = null,
     val repeat: Int? = null,
     val zone: String? = null,
-    val garminTarget: GarminTarget? = null,
+    val target: StepTarget? = null,
     val pace: String? = null,
     val hr: String? = null,
     val note: String? = null,
     val steps: List<Step>? = null,
 )
 
-/** The Garmin steps' kinds: Warm-up, Run, Recovery, Rest and Cool-down (Feature-004). */
+/** The activity steps' kinds: Warm-up, Run, Recovery, Rest and Cool-down (Feature-004). */
 enum class StepKind { WARM_UP, RUN, RECOVERY, REST, COOL_DOWN }
 
-/** The field that is the target in Garmin; the other is a check. NONE: neither pace nor HR can be the target. */
-enum class GarminTarget { PACE, HR, NONE }
+/** The field that is the target; the other is a check. NONE: neither pace nor HR can be the target. */
+enum class StepTarget { PACE, HR, NONE }

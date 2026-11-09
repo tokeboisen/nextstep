@@ -41,7 +41,7 @@ class AthleteZonesCalculator(
             val profile = profiles.load(athlete)
             val maxHr = profile.lt?.maxHr ?: AthleteZones.defaultMaxHr(athlete.age(LocalDate.now(clock)))
             val calculated = AthleteZones.calculate(ltHr, ltPace, maxHr)
-            val event = AthleteZonesCalculated(ltHr, ltPace, maxHr, calculated.zones, calculated.garminZones)
+            val event = AthleteZonesCalculated(ltHr, ltPace, maxHr, calculated.zones, calculated.hrZones)
             try {
                 profiles.append(athlete, profile.version, AthleteZonesCalculated.TYPE, event)
                 return

@@ -254,7 +254,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(false, view.ltEstimated)
         assertEquals(false, view.maxHrDefault)
         val zones = profiles.load(athlete).zones!!
-        assertEquals(AthleteZones.calculate(172, 271, 189), CalculatedZones(zones.zones, zones.garminZones))
+        assertEquals(AthleteZones.calculate(172, 271, 189), CalculatedZones(zones.zones, zones.hrZones))
         assertEquals(HrRange(165, 172), view.zones.single { it.zone == ZoneName.THRESHOLD }.hr)
 
         val goalsView = goalsViews.view(athlete)
@@ -344,7 +344,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         // Half marathon with average HR 182 gives LT HR 190, which is not below max HR 189.
         val proposal = LtProposed(190, 265, RaceReference(GoalDistance.HALF_MARATHON, null, MARCH_6_2027))
         profiles.append(athlete, profileVersion(athlete), LtProposed.TYPE, proposal)
-        val reason = "The zones cannot be calculated from the proposed LT. Max HR must be higher than LT HR, because Garmin zone Z5 goes from LT HR up to max HR."
+        val reason = "The zones cannot be calculated from the proposed LT. Max HR must be higher than LT HR, because HR zone Z5 goes from LT HR up to max HR."
         assertEquals(reason, assertFailsWith<InvalidLtProposalException> { service.approveLt(athlete) }.message)
         assertEquals(reason, ltProposalViews.view(athlete, MARCH_7_2027).proposal?.problem)
         assertEquals(proposal, profiles.load(athlete).ltProposal)

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Users – Running Coach</title>
+<meta name="theme-color" content="#16232F">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main class="view">
+<header class="hero"><div class="wrap">
+  <p class="kicker">Running Coach · Admin</p>
+  <h1>Users</h1>
+</div></header>
+<div class="wrap">
+  {{message}}
+  <h2>Created users</h2>
+  <div class="card">{{users}}</div>
+  <h2>Reset password</h2>
+  <form class="card" method="post" action="/admin/users/reset-password">
+    <label class="field">User
+      <select name="username" required>{{options}}</select>
+    </label>
+    <label class="field">New password<small>12 to 128 characters</small>
+      <input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    </label>
+    <input type="hidden" name="{{csrfParameter}}" value="{{csrfToken}}">
+    <button class="donebtn" type="submit">Reset password</button>
+  </form>
+  <p class="muted" style="margin-top:1rem"><a href="/">Back to the app</a></p>
+</div>
+</main>
+</body>
+</html>

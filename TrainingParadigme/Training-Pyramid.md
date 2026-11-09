@@ -54,5 +54,5 @@ If LT pace or LT HR is revised in Athlete-zones.md, all levels shift accordingly
 - Pace stability within each rep: variation ≤ ~5″/km
 - End heart rate on the 5′ and 8′, and the heart rate rise during the 8′ (a gradual rise is normal; an early plateau at LT HR = too fast)
 - Compare with similar workouts in previous weeks: same pace at a 3–5 beats lower heart rate in 2 workouts in a row = progress → flag the LT values for revision in Athlete-zones.md
-- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (morning runs are cut first)
+- Rising heart rate at the same pace week after week = sign of fatigue → follow the fatigue rules (recovery runs are cut first)
 - Cadence and running form should be stable through the whole pyramid

@@ -39,3 +39,7 @@ layout:
     bounded_context: User Management
     x: 0
     'y': 0
+  - use_case: Reset password
+    bounded_context: User Management
+    x: 1400
+    'y': 0

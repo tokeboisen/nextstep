@@ -44,6 +44,13 @@ class GoalsController(
         service.planTestRaces(athlete(principal), command)
     }
 
+    /** CMD-05 "Set plan start" → EVT-06 "Plan start set". */
+    @PostMapping("/set-plan-start")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun setPlanStart(principal: Principal, @RequestBody command: SetPlanStart) {
+        service.setPlanStart(athlete(principal), command)
+    }
+
     /** CMD-03 "Remove primary goal" → EVT-04 "Primary goal removed" → SVC-01 → CMD-04 → EVT-05 "Primary goal set". */
     @PostMapping("/remove-primary-goal")
     @ResponseStatus(HttpStatus.NO_CONTENT)

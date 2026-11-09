@@ -162,7 +162,7 @@ class ParadigmChecks(
             val i = index(race)
             val ok = (1..recovery.recoveryDays).all { d ->
                 val after = byDay[i + d].orEmpty()
-                if (d == 1) after.isEmpty() else after.all { it.type == WorkoutType.MORNING_RUN }
+                if (d == 1) after.isEmpty() else after.all { it.type == WorkoutType.RECOVERY }
             } && (recovery.recoveryDays + 1 until recovery.firstQualityDay).none { d -> byDay[i + d].orEmpty().any { it.type in QUALITY } }
             if (!ok) failed += race.week
         }
@@ -367,7 +367,7 @@ class ParadigmChecks(
         plan.workouts.filter { it.week == week && (it.type == WorkoutType.SPEED || it.type == WorkoutType.THRESHOLD || it.type == WorkoutType.TEMPO) }.sumOf { it.totalTime ?: 0 }
 
     private fun matches(type: WorkoutType, focus: TrainingFocus?): Boolean = when (type) {
-        WorkoutType.TEST_RACE, WorkoutType.RACE, WorkoutType.MORNING_RUN -> true
+        WorkoutType.TEST_RACE, WorkoutType.RACE, WorkoutType.RECOVERY -> true
         // An easy run can replace a quality workout after a race or in a repair (R-71, R-96).
         WorkoutType.EASY -> true
         WorkoutType.SPEED -> focus == TrainingFocus.SPEED
@@ -406,7 +406,7 @@ class ParadigmChecks(
             return if (values.size >= 2) (values[0] + values[1]) / 2.0 else values.firstOrNull()?.toDouble() ?: 300.0
         }
 
-        /** All Garmin steps with the number of times they are run (a repeat's steps [repeat] times). */
+        /** All Activity steps with the number of times they are run (a repeat's steps [repeat] times). */
         private fun flatSteps(workout: Workout): List<Pair<Step, Int>> = workout.steps.flatMap { step ->
             if (step.steps != null) step.steps.map { it to (step.repeat ?: 1) } else listOf(step to 1)
         }
