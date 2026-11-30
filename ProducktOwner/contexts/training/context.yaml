@@ -1,0 +1,27 @@
+dsl_version: '0.9'
+product: Running Coach
+bounded_context:
+  name: Training
+  description: >-
+    The athlete's day-to-day training: today's workout, the week and each workout of the training plan
+    that Coach publishes, completing workouts with a Garmin activity or by entering duration, distance,
+    Effort and Feel, undoing a completion, and the athlete's statistics. It shows the coach feedback that
+    Coach publishes on each completed workout, and it publishes the completions, which Coach and Athlete
+    Profile react to.
+  vision: >-
+    Make it effortless to see what to run today and to tell the coach what was run.
+  domain: Athlete Training
+  system: Athlete
+  lifecycle: as-is
+  classification: supporting
+  capabilities:
+    - name: Follow the plan
+      description: Today, the week and each workout with its activity structure, and completing workouts.
+      lifecycle: as-is
+      use_cases:
+        - Complete workout
+    - name: Progress
+      description: Plan compliance, planned and run km and the weekly training load.
+      lifecycle: as-is
+      use_cases:
+        - View athlete statistics

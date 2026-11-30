@@ -1,0 +1,20 @@
+dsl_version: "0.9"
+product: Running Coach
+domain:
+  name: Athlete Training
+  description: >-
+    RunningCoach is an online running coach that is giving people the opportunity to get quality
+    coaching and quality running plans without the cost of a real human coach.
+
+
+    It is not replacing human coaches but focuses on coaching all those people who cannot affort a
+    human coach but would like more structured running plans and a great coaching experience.
+  vision: >-
+    A running coach that helps athletes realising their dreams. 
+
+
+    Helping humans with getting a better life and building motivation for the greatest running
+    experiences.
+
+
+    NextStep must be the best online running coach with a real coaching experience.

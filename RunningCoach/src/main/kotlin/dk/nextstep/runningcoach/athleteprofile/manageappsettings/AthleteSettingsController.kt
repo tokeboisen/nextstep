@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import dk.nextstep.runningcoach.usermanagement.Athletes
@@ -39,12 +41,10 @@ data class GarminConnectView(
     val checking: Boolean,
 )
 
-/** AGG-04 Coach feedback: [aiFeedback] and whether an AI API key has been set. The key is never shown again. */
-data class CoachFeedbackView(val aiFeedback: Boolean, val aiApiKeySet: Boolean)
-
-data class AthleteSettingsView(val today: LocalDate, val garminConnect: GarminConnectView, val coachFeedback: CoachFeedbackView)
+data class AthleteSettingsView(val today: LocalDate, val garminConnect: GarminConnectView)
 
 @Service
+@Profile(Apps.ATHLETE)
 class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
 
     fun view(athlete: Athlete, today: LocalDate): AthleteSettingsView {
@@ -62,7 +62,6 @@ class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
                 failedAt = latest?.failed,
                 checking = latest != null && !latest.accepted && latest.failure == null,
             ),
-            coachFeedback = CoachFeedbackView(current.coachFeedback.aiFeedback, current.coachFeedback.aiKey != null),
         )
     }
 }
@@ -76,11 +75,11 @@ class AthleteSettingsViews(private val settings: AthleteSettingsStore) {
  * replaces it); without `date` the server's date is used. It decides whether the expiry date has passed.
  */
 @RestController
+@Profile(Apps.ATHLETE)
 @RequestMapping("/api/athlete-settings")
 class AthleteSettingsController(
     private val athletes: Athletes,
     private val service: ManageGarminConnectAccountService,
-    private val coachFeedback: CoachFeedbackSettingsService,
     private val views: AthleteSettingsViews,
     private val clock: Clock,
 ) {
@@ -101,23 +100,14 @@ class AthleteSettingsController(
         service.setGarminConnectApiKey(athlete(principal), command, date ?: LocalDate.now(clock))
     }
 
-    /** CMD-04 "Set coach feedback" → EVT-05 "Coach feedback set". */
-    @PostMapping("/set-coach-feedback")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun setCoachFeedback(principal: Principal, @RequestBody command: SetCoachFeedback) {
-        coachFeedback.setCoachFeedback(athlete(principal), command)
-    }
-
     private fun athlete(principal: Principal): Athlete = athletes.find(principal.name) ?: throw AthleteNotFoundException(principal.name)
 }
 
 /** Rejected commands from Feature-008 as Problem Details (400 with the reason in English in `detail`). */
 @RestControllerAdvice
+@Profile(Apps.ATHLETE)
 class AthleteSettingsExceptionHandler {
 
     @ExceptionHandler(InvalidGarminConnectApiKeyException::class)
     fun badRequest(e: InvalidGarminConnectApiKeyException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
-
-    @ExceptionHandler(InvalidCoachFeedbackException::class)
-    fun badRequest(e: InvalidCoachFeedbackException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
 }

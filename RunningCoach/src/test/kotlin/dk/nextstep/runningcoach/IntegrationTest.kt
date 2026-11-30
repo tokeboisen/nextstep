@@ -1,5 +1,9 @@
 package dk.nextstep.runningcoach
 
+import dk.nextstep.runningcoach.usermanagement.Athlete
+import org.junit.jupiter.api.BeforeEach
+import dk.nextstep.runningcoach.usermanagement.Athletes
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsentService
 import dk.nextstep.runningcoach.garminconnect.FakeGarminConnect
 import dk.nextstep.runningcoach.usermanagement.StaticLoginConfig
 import jakarta.servlet.http.Cookie
@@ -30,6 +34,24 @@ abstract class IntegrationTest {
 
     @Autowired
     protected lateinit var mockMvc: MockMvc
+
+    @Autowired
+    private lateinit var healthDataConsentService: HealthDataConsentService
+
+    /**
+     * Feature-016: the predefined athlete has consented to health data, so the health features are on, as before the
+     * consent existed. Tests of the paused health features withdraw it themselves and give it back afterwards.
+     */
+    @BeforeEach
+    fun consentToHealthData() {
+        healthDataConsentService.setConsent(Athletes.PREDEFINED, true)
+    }
+
+    /** A test athlete that has consented to health data (Feature-016). */
+    protected fun consented(athlete: Athlete): Athlete {
+        healthDataConsentService.setConsent(athlete, true)
+        return athlete
+    }
 
     /** Logged in as the predefined athlete (Feature-001). The login itself is tested in StaticLoginTest. */
     protected fun athlete(): RequestPostProcessor = user(StaticLoginConfig.USERNAME)
@@ -63,6 +85,8 @@ abstract class IntegrationTest {
             registry.add("runningcoach.garmin.base-url") { FakeGarminConnect.baseUrl }
             // Feature-012: the tests give coach feedback themselves, so it does not run in the background during other tests.
             registry.add("runningcoach.coach-feedback.automatic") { "false" }
+            // Feature-003: the tests calculate training plans when they read them, as before; the engine does not react in the background.
+            registry.add("runningcoach.training-plan.automatic") { "false" }
         }
     }
 }

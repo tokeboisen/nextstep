@@ -1,0 +1,131 @@
+dsl_version: "0.9"
+product: Running Coach
+version: 1
+status: draft
+created: '2026-11-18'
+use_case:
+  name: Manage health data consent
+  bounded_context: Athlete Profile
+  lifecycle: planned
+  purpose:
+    derived: false
+    text: >-
+      For the athlete: give, withdraw and give again the explicit consent to NextStep processing the
+      athlete's health data (GDPR article 9), so the athlete decides whether heart rate, LT, zones and
+      completed activities are used, and NextStep only processes them with a valid consent.
+elements:
+  - id: VIEW-01
+    type: view
+    name: Health data consent
+    col: 1
+    stack: 1
+    actors: [Athlete]
+    description: The athlete's consent to NextStep processing health data.
+    behavior: >-
+      Shown under Athlete Settings as "Health data", with the current choice, when it was made, what
+      health data NextStep processes and why, a link to the privacy policy (Read privacy policy), and the
+      button "Give consent" or "Withdraw consent". While there is no consent, Today shows the notice
+      "Health features are paused" with a link to Athlete Settings.
+  - id: CMD-01
+    type: command
+    name: Set health data consent
+    col: 2
+    stack: 1
+    fields:
+      - name: Health data consent
+    story: >-
+      As an athlete I want to give or withdraw my consent to health data, so that I decide whether
+      NextStep uses my heart rate, LT and activities.
+  - id: AGG-01
+    type: aggregate
+    name: Athlete
+    description: The athlete, who has a user.
+    col: 3
+    stack: 1
+    fields:
+      - name: Health data consent
+      - name: Consent changed at
+  - id: EVT-01
+    type: event
+    name: Health data consent set
+    col: 4
+    stack: 1
+flows:
+  - from: VIEW-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-01
+rules:
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      Health data are heart rate, LT HR, LT pace, max HR, the zones, race results, Effort, Feel and the
+      Completed activities (Read privacy policy). The first choice is made when the user is created
+      (Create user, Create athlete); it is optional there. The athlete can withdraw it and give it again
+      at any time; each change is recorded with its time, so the consent can be documented.
+  - applies_to:
+      - AGG-01
+      - EVT-01
+    text: >-
+      Without consent the health features are paused: NextStep processes no new health data. Completing
+      a workout with Garmin, a file or details (Complete workout), setting LT HR and LT pace (Manage
+      athlete running profile) and recording a race result (Approve LT after race) are rejected with
+      "Give consent to health data under Athlete Settings"; marking a workout as completed still works.
+      The zones, the LT estimate, the weekly distance from activities, the training plan and the coach
+      feedback are not calculated, and the views hide the health data and say that it is paused.
+  - applies_to:
+      - AGG-01
+      - EVT-01
+    text: >-
+      Health data already stored is kept while paused and shown again when consent is given again; the
+      training plan stays as it was, without HR targets, and changes made while paused are used the next
+      time it is calculated. Erasure of health data is its own question (Read privacy policy).
+  - applies_to:
+      - AGG-01
+    text: >-
+      An athlete created before this use case has no consent and starts paused; Today asks the athlete to
+      give it. Consent to coach feedback with AI (Manage coach feedback settings) only has effect with
+      consent to health data.
+  - applies_to:
+      - EVT-01
+    text: >-
+      EVT-01 "Health data consent set" is published to Coach, which plans and gives feedback only with
+      consent.
+scenarios:
+  - title: The athlete withdraws the consent
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete has consented to health data
+      When the athlete performs CMD-01 "Set health data consent" with consent off
+      Then EVT-01 "Health data consent set" is recorded with consent off and the time
+      And Today shows "Health features are paused"
+  - title: The athlete gives the consent again
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete withdrew the consent to health data
+      When the athlete performs CMD-01 "Set health data consent" with consent on
+      Then EVT-01 "Health data consent set" is recorded with consent on
+      And the stored heart rate, LT and activities are shown again
+  - title: A completion with a file is rejected while paused
+    applies_to:
+      - AGG-01
+    gherkin: |-
+      Given the athlete has no consent to health data
+      When the athlete uploads a FIT file to complete a workout
+      Then the completion is rejected with "Give consent to health data under Athlete Settings"
+      And no Event is recorded
+open_questions:
+  - topic: Withdrawn consent
+    question: What happens when the athlete withdraws the consent, and is it required to create a user?
+    status: resolved
+    applies_to:
+      - CMD-01
+      - AGG-01
+    resolution: >-
+      Version 1: withdrawal pauses the health features, and the data already stored is kept and hidden
+      until consent is given again. The consent is optional when the user is created.

@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -17,6 +19,7 @@ class ResetPasswordFailed(val reasons: List<String>) : RuntimeException(reasons.
  * it (VIEW-01 is under /admin, which requires the role ADMIN; resolved question "Who is the admin").
  */
 @Service
+@Profile(Apps.ADMINISTRATION)
 class ResetPasswordService(
     private val users: Users,
     private val passwordEncoder: PasswordEncoder,

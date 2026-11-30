@@ -1,16 +1,19 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
 import java.time.LocalDate
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
-// Bounded context User Management, use case "Create new athlete": ProducktOwner/contexts/user-management/features/Feature-001-create-new-athlete.md
+// Bounded context User Management, use case "Create user": ProducktOwner/contexts/user-management/features/Feature-001-create-user.md
 
 /**
- * EVT-02 "User created" (AGG-02 User: Username, Password, Name, Gender, Birthdate). [passwordHash] is the password as a
- * BCrypt hash; the password itself is never stored.
+ * EVT-02 "User created" (AGG-02 User: Username, Password, Name, Gender, Birthdate, Health data consent, AI coach
+ * feedback). [passwordHash] is the password as a BCrypt hash; the password itself is never stored. [healthDataConsent] and
+ * [aiCoachFeedback] are the user's choices on "New user" (version 30); users created before have neither.
  */
 data class UserCreated(
     val username: String,
@@ -18,6 +21,8 @@ data class UserCreated(
     val name: String,
     val gender: String,
     val birthdate: LocalDate,
+    val healthDataConsent: Boolean = false,
+    val aiCoachFeedback: Boolean = false,
 ) {
     companion object {
         const val TYPE = "UserCreated"
@@ -34,8 +39,18 @@ data class PasswordReset(val username: String, val passwordHash: String) {
     }
 }
 
-/** EVT-01 "Athlete created" (AGG-01 Athlete: Username, Name, Gender, Birthdate), related to the user by the username. */
-data class AthleteCreated(val username: String, val name: String, val gender: String, val birthdate: LocalDate) {
+/**
+ * Feature-014 EVT-02 "Athlete created" (AGG-01 Athlete: Username, Name, Gender, Birthdate), related to the user by the
+ * username. Recorded by the Athlete app ([dk.nextstep.runningcoach.athleteprofile.createathlete.CreateAthleteService]).
+ */
+data class AthleteCreated(
+    val username: String,
+    val name: String,
+    val gender: String,
+    val birthdate: LocalDate,
+    /** The first choice of consent to health data (Feature-016); null for athletes created before it. */
+    val healthDataConsent: Boolean? = null,
+) {
     companion object {
         const val TYPE = "AthleteCreated"
     }
@@ -45,11 +60,12 @@ data class AthleteCreated(val username: String, val name: String, val gender: St
 data class StoredUser(val user: UserCreated, val version: Long)
 
 /**
- * Created users and athletes in the event store. Each user has the stream `user:<username>` with EVT-02 (and Feature-010
- * EVT-01 "Password reset"), and each athlete the stream `athlete:<username>` with EVT-01. The username is in lower case
- * (resolved question "Creating users").
+ * Created users in Administration's event store. Each user has the stream `user:<username>` with EVT-02 (and Feature-010
+ * EVT-01 "Password reset"); the athlete, who has the user, has the stream `athlete:<username>` in the Athlete app
+ * (Feature-014). The username is in lower case (resolved question "Creating users").
  */
 @Component
+@Profile(Apps.ADMINISTRATION)
 class Users(
     private val eventStore: EventStore,
     private val jsonMapper: JsonMapper,
@@ -81,22 +97,12 @@ class Users(
         eventStore.append(userStream(event.username), expectedVersion, listOf(NewEvent(PasswordReset.TYPE, event)))
     }
 
-    /** The created athlete for [username], or null. */
-    fun athlete(username: String): AthleteCreated? =
-        eventStore.readStream(athleteStream(username)).firstOrNull { it.type == AthleteCreated.TYPE }
-            ?.let { jsonMapper.readValue(it.data, AthleteCreated::class.java) }
-
     /**
      * Records EVT-02 as the first event in the user's stream. Two users with the same username cannot both be created:
      * the second append throws WrongExpectedVersionException.
      */
     fun record(event: UserCreated) {
         eventStore.append(userStream(event.username), 0L, listOf(NewEvent(UserCreated.TYPE, event)))
-    }
-
-    /** Records EVT-01 as the first event in the athlete's stream. */
-    fun record(event: AthleteCreated) {
-        eventStore.append(athleteStream(event.username), 0L, listOf(NewEvent(AthleteCreated.TYPE, event)))
     }
 
     companion object {

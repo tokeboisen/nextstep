@@ -1,5 +1,9 @@
 package dk.nextstep.runningcoach.trainingplan.completeworkout
 
+import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlans
+import java.time.temporal.ChronoUnit
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.manageappsettings.GarminConnectAccounts
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.eventstore.EventStore
@@ -32,11 +36,13 @@ import tools.jackson.databind.json.JsonMapper
  * as its Completed activity (EVT-04 without a later EVT-03), so CMD-02 makes it available again.
  */
 @Component
+@Profile(Apps.ATHLETE)
 class ChosenGarminActivities(
     private val eventStore: EventStore,
     private val jsonMapper: JsonMapper,
     private val jdbcClient: JdbcClient,
     transactionManager: PlatformTransactionManager,
+    private val trainingPlans: TrainingPlans,
 ) {
     private val transactionTemplate = TransactionTemplate(transactionManager)
 
@@ -52,11 +58,38 @@ class ChosenGarminActivities(
             .toSet()
     }
 
+    /**
+     * Those of [starts] that a workout has as its Completed activity's start, from a file (EVT-06) or from Garmin (EVT-04):
+     * an activity completes at most one workout, whatever its source (Feature-004 version 28). Only [athlete]'s own
+     * workouts count: two athletes can start a run in the same second.
+     */
+    fun chosenStarts(athlete: String, starts: Collection<LocalDateTime>): Set<LocalDateTime> {
+        if (starts.isEmpty()) return emptySet()
+        val wanted = starts.map { it.truncatedTo(ChronoUnit.SECONDS) }.toSet()
+        // Jackson writes a LocalDateTime as ISO with seconds ("2026-11-10T17:30:00"); toString() drops zero seconds.
+        val values = wanted.flatMap { listOf(it.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME), it.toString()) }.distinct()
+        val events = eventStore.eventsOfTypeWithValue(WorkoutCompletedWithActivityFile.TYPE, START_PATH, values) +
+            eventStore.eventsOfTypeWithValue(WorkoutCompletedWithGarminActivity.TYPE, START_PATH, values)
+        if (events.isEmpty()) return emptySet()
+        return eventStore.readStreams(events.map { it.streamId }.distinct())
+            .mapNotNull { (streamId, streamEvents) ->
+                val plan = streamEvents.lastOrNull { it.type in COMPLETING }?.let { jsonMapper.readTree(it.data).path("trainingPlan").asString() }
+                if (plan == null || trainingPlans.latest(plan)?.athlete != athlete) return@mapNotNull null
+                val completion = WorkoutCompletion.from(streamId.removePrefix(WorkoutCompletion.STREAM_PREFIX), streamEvents, jsonMapper)
+                (completion.fileActivity?.start ?: completion.garminActivity?.start)?.truncatedTo(ChronoUnit.SECONDS)
+            }
+            .filter { it in wanted }
+            .toSet()
+    }
+
     /** Runs [block] in one transaction with a lock on the Garmin activity, so only one workout at a time can choose it. */
-    fun whileLocked(garminActivityId: Long, block: () -> Unit) {
+    fun whileLocked(garminActivityId: Long, block: () -> Unit) = whileLocked("garmin-activity:$garminActivityId", block)
+
+    /** Runs [block] in one transaction with a lock on [lock], e.g. a run's start time. */
+    fun whileLocked(lock: String, block: () -> Unit) {
         transactionTemplate.executeWithoutResult {
             jdbcClient.sql("SELECT pg_advisory_xact_lock(hashtextextended(:lock, 0))")
-                .param("lock", "garmin-activity:$garminActivityId")
+                .param("lock", lock)
                 .query(RowCallbackHandler { })
             block()
         }
@@ -64,6 +97,8 @@ class ChosenGarminActivities(
 
     private companion object {
         val PATH = listOf("completedActivity", "garminActivityId")
+        val START_PATH = listOf("completedActivity", "start")
+        val COMPLETING = setOf(WorkoutCompletedWithActivityFile.TYPE, WorkoutCompletedWithGarminActivity.TYPE)
     }
 }
 
@@ -99,6 +134,7 @@ data class GarminActivitiesView(val status: GarminListStatus, val from: LocalDat
  * without the activities that have already been chosen.
  */
 @Service
+@Profile(Apps.ATHLETE)
 class GarminActivityList(
     private val garminConnect: GarminConnect,
     private val garminConnectAccounts: GarminConnectAccounts,
@@ -119,11 +155,13 @@ class GarminActivityList(
         }
         val runs = activities.filter { it.running && it.start?.toLocalDate()?.let { date -> date in from..today } == true }
         val chosen = chosenGarminActivities.chosen(runs.map { it.id })
+        // A run that has been uploaded as a file is not shown either (Feature-004 version 28).
+        val uploaded = chosenGarminActivities.chosenStarts(athlete.username, runs.mapNotNull { it.start })
         return GarminActivitiesView(
             GarminListStatus.ACTIVITIES,
             from,
             today,
-            runs.filter { it.id !in chosen }
+            runs.filter { it.id !in chosen && it.start?.truncatedTo(ChronoUnit.SECONDS) !in uploaded }
                 .sortedByDescending { it.start }
                 .map { GarminActivityRow(it.id, it.start, it.name, it.activityType, it.distance, it.duration, it.averagePace) },
         )
@@ -144,6 +182,7 @@ class GarminActivityList(
  * plan; without `date` the server's date is used.
  */
 @RestController
+@Profile(Apps.ATHLETE)
 class GarminActivitiesController(
     private val athletes: Athletes,
     private val list: GarminActivityList,

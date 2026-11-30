@@ -1,0 +1,29 @@
+dsl_version: '0.9'
+product: Running Coach
+bounded_context:
+  name: Coaching
+  description: >-
+    The coach: builds the training plan from the training paradigm and Plan-rules when the first goal is
+    set, recalculates and evaluates it when the athlete's profile, goals or completed workouts change
+    (including adapting down when the athlete runs less than planned), and assesses each completed workout
+    by Feedback-rules and writes the coach feedback – from templates or with AI, by the athlete's choice
+    and with the athlete's own AI API key, which only this context stores. It publishes the training plan
+    and the coach feedback.
+  vision: >-
+    A coach that plans, follows up and explains like an expert human coach.
+  domain: Athlete Training
+  system: Coach
+  lifecycle: as-is
+  classification: core
+  capabilities:
+    - name: Automatic plan generation
+      description: Personalized training plans built and recalculated from the paradigm and the athlete's data.
+      lifecycle: as-is
+      use_cases:
+        - Calculate training plan
+    - name: Coach feedback
+      description: Expert feedback on every completed workout, with or without AI.
+      lifecycle: as-is
+      use_cases:
+        - Coach feedback on completed workout
+        - Manage coach feedback settings

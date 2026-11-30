@@ -57,7 +57,7 @@ class ManageRunningProfileTest : IntegrationTest() {
     private val predefined = Athletes.PREDEFINED
 
     /** An athlete with their own stream who turns 48 today, so the default max HR is 174 (208 − 0.7 × 48 = 174.4). */
-    private fun testAthlete() = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.now().minusYears(48))
+    private fun testAthlete() = consented(Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.now().minusYears(48)))
 
     // US-01, Scenario: The athlete sets LT HR and LT pace
     @Test

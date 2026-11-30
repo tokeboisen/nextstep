@@ -110,7 +110,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
      * 6 March 2027 as the primary goal and [testRaces] as test races (Feature-006 CMD-01 and CMD-02).
      */
     private fun testAthlete(vararg testRaces: Pair<GoalDistance, LocalDate>, goal: GoalDistance = GoalDistance.TEN_KM): Athlete {
-        val athlete = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+        val athlete = consented(Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
         profileService.setLtHrAndLtPace(athlete, SetLtHrAndLtPace(BigDecimal(169), BigDecimal(269), BigDecimal(189)))
         val distanceInKm = if (goal == GoalDistance.DISTANCE_IN_KM) BigDecimal(8) else null
         goalService.setPrimaryGoal(athlete, SetPrimaryGoal(goal.name, distanceInKm, MARCH_6_2027.toString()), OCTOBER_28_2026)
@@ -350,7 +350,7 @@ class ApproveLtAfterRaceTest : IntegrationTest() {
         assertEquals(proposal, profiles.load(athlete).ltProposal)
 
         // Without an LT HR to keep, a proposal with LT pace only cannot be approved.
-        val noProfile = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+        val noProfile = consented(Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
         profiles.append(noProfile, 0, LtProposed.TYPE, LtProposed(null, 271, RaceReference(GoalDistance.FIVE_KM, null, JANUARY_23_2027)))
         assertEquals(
             "The proposal has LT pace only, and your running profile has no LT HR to keep. Set your LT HR in your running profile first.",

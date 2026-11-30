@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import java.time.Clock
 import java.time.LocalDate
@@ -7,16 +9,24 @@ import java.time.format.DateTimeParseException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 
-// Bounded context User Management, use case "Create new athlete": ProducktOwner/contexts/user-management/features/Feature-001-create-new-athlete.md
+// Bounded context User Management, use case "Create user": ProducktOwner/contexts/user-management/features/Feature-001-create-user.md
 
-/** CMD-02 "Create user": what VIEW-01 "New user" sends (Username, Password, Name, Gender, Birthdate). */
+/**
+ * CMD-02 "Create user": what VIEW-01 "New user" sends (Username, Password, Name, Gender, Birthdate, Health data consent and
+ * AI coach feedback). The two choices are checkboxes: any value means chosen.
+ */
 data class CreateUser(
     val username: String? = null,
     val password: String? = null,
     val name: String? = null,
     val gender: String? = null,
     val birthdate: String? = null,
-)
+    val healthDataConsent: String? = null,
+    val aiCoachFeedback: String? = null,
+) {
+    val consentsToHealthData: Boolean get() = !healthDataConsent.isNullOrBlank()
+    val wantsAiCoachFeedback: Boolean get() = !aiCoachFeedback.isNullOrBlank()
+}
 
 /** EVT-03 "Create user failed": the answer to VIEW-01 with the reasons. It changes no state, so it is not stored. */
 class CreateUserFailed(val reasons: List<String>) : RuntimeException(reasons.joinToString(" "))
@@ -27,14 +37,18 @@ class CreateUserFailed(val reasons: List<String>) : RuntimeException(reasons.joi
  * request (resolved question "Creating users").
  */
 @Service
+@Profile(Apps.ADMINISTRATION)
 class CreateUserService(
     private val users: Users,
     private val passwordEncoder: PasswordEncoder,
     private val clock: Clock,
 ) {
 
-    /** CMD-02 and SVC-01. Returns EVT-01 "Athlete created"; throws [CreateUserFailed] (EVT-03) with the reasons. */
-    fun createUser(command: CreateUser): AthleteCreated {
+    /**
+     * CMD-02 "Create user". Returns EVT-02 "User created"; throws [CreateUserFailed] (EVT-03) with the reasons. Athlete
+     * Profile creates the athlete when EVT-02 arrives (Feature-014 "Create athlete").
+     */
+    fun createUser(command: CreateUser): UserCreated {
         val username = Users.normalize(command.username.orEmpty())
         val password = command.password.orEmpty()
         val name = command.name.orEmpty().trim()
@@ -48,23 +62,24 @@ class CreateUserService(
             if (name.isEmpty()) add("Enter your name.")
             if (gender !in GENDERS) add("Choose a gender: ${GENDERS.joinToString(", ")}.")
             if (birthdate == null || !birthdate.isBefore(LocalDate.now(clock))) add("Enter a birthdate before today.")
+            if (command.wantsAiCoachFeedback && !command.consentsToHealthData) add("Coach feedback with AI requires consent to health data.")
         }
         if (reasons.isNotEmpty()) throw CreateUserFailed(reasons)
 
         // EVT-02 "User created": the password only as a BCrypt hash.
-        val created = UserCreated(username, checkNotNull(passwordEncoder.encode(password)), name, gender, checkNotNull(birthdate))
+        val created = UserCreated(
+            username, checkNotNull(passwordEncoder.encode(password)), name, gender, checkNotNull(birthdate),
+            healthDataConsent = command.consentsToHealthData,
+            aiCoachFeedback = command.wantsAiCoachFeedback,
+        )
         try {
             users.record(created)
         } catch (e: WrongExpectedVersionException) {
             // Someone created the same username at the same time.
             throw CreateUserFailed(listOf("The username is taken."))
         }
-        return createAthlete(created)
+        return created
     }
-
-    /** SVC-01 "Create athlete" reacts to EVT-02 and performs CMD-01 "Create athlete" → EVT-01, related by the username. */
-    private fun createAthlete(user: UserCreated): AthleteCreated =
-        AthleteCreated(user.username, user.name, user.gender, user.birthdate).also(users::record)
 
     private fun taken(username: String): Boolean =
         username == Users.normalize(StaticLoginConfig.USERNAME) || users.user(username) != null

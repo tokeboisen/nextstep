@@ -1,6 +1,21 @@
 spring:
   application:
     name: running-coach
+  profiles:
+    # The three NextStep apps are one codebase: SPRING_PROFILES_ACTIVE=administration, athlete or coach runs one of
+    # them (platform/SharedLogin.kt). Without it all three run together on one database, as in the tests.
+    default: administration,athlete,coach
+  servlet:
+    multipart:
+      # Feature-004 CMD-05: an activity file is at most 10 MB.
+      max-file-size: 10MB
+      max-request-size: 11MB
+  rabbitmq:
+    host: ${RUNNINGCOACH_RABBITMQ_HOST:localhost}
+    username: ${RUNNINGCOACH_RABBITMQ_USERNAME:guest}
+    password: ${RUNNINGCOACH_RABBITMQ_PASSWORD:guest}
+    # The outbox waits for RabbitMQ to confirm the Events before it moves on (RiverPublisher).
+    publisher-confirm-type: simple
   datasource:
     # The default values match docker-compose.yml and are only used locally.
     url: ${RUNNINGCOACH_DB_URL:jdbc:postgresql://localhost:5432/runningcoach}
@@ -31,3 +46,23 @@ runningcoach:
     encryption-key: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY}
     # Garmin Connect Personal API (EXT-01). Can be pointed at a fake Garmin for testing.
     base-url: ${RUNNINGCOACH_GARMIN_BASE_URL:https://personal.connectapi.garmin.com}
+  # Feature-012 EXT-01 "ChatGPT": NextStep's own OpenAI API key (never in the repository) and the model. Without the key the
+  # coach feedback is written from templates.
+  ai:
+    openai-api-key: ${RUNNINGCOACH_OPENAI_API_KEY:}
+    model: ${RUNNINGCOACH_OPENAI_MODEL:gpt-5}
+    base-url: ${RUNNINGCOACH_OPENAI_BASE_URL:https://api.openai.com}
+  # Feature-012: SVC-01 "Coach" writes feedback by itself when a workout gets a completed activity (Coach app).
+  coach-feedback:
+    automatic: ${RUNNINGCOACH_COACH_FEEDBACK_AUTOMATIC:true}
+  # Feature-003: the training plan engine recalculates the plan when a goal or the running profile changes (Coach app).
+  training-plan:
+    automatic: ${RUNNINGCOACH_TRAINING_PLAN_AUTOMATIC:true}
+    delay-ms: 2000
+  # The event river between Administration, Athlete and Coach (platform/River.kt). Off when all three run together on
+  # one database (the default and the tests); the Docker stack turns it on per app with RUNNINGCOACH_RIVER_*.
+  river:
+    enabled: ${RUNNINGCOACH_RIVER_ENABLED:false}
+    app: ${RUNNINGCOACH_RIVER_APP:running-coach}
+    publish: ${RUNNINGCOACH_RIVER_PUBLISH:}
+    consume: ${RUNNINGCOACH_RIVER_CONSUME:}

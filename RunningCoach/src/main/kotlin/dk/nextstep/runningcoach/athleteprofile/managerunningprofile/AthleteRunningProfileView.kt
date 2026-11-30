@@ -1,5 +1,8 @@
 package dk.nextstep.runningcoach.athleteprofile.managerunningprofile
 
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.time.Clock
@@ -24,19 +27,30 @@ data class AthleteRunningProfileView(
     val availableDays: List<AvailableDay>?,
     val zones: List<ZoneView>,
     val hrZones: List<HrZone>,
+    /** Feature-016: without consent to health data, LT, max HR and the zones are hidden. */
+    val healthDataPaused: Boolean = false,
 )
 
 /** A zone with the rule's percentages of LT HR ([ltHrPercent] is null for zones without heart rate). */
 data class ZoneView(val zone: ZoneName, val ltHrPercent: LtHrPercent?, val hr: HrRange?, val pace: PaceRange?)
 
 @Service
+@Profile(Apps.ATHLETE)
 class AthleteRunningProfileViews(
     private val profiles: AthleteRunningProfiles,
     private val clock: Clock,
+    private val consents: HealthDataConsents,
 ) {
 
     fun view(athlete: Athlete): AthleteRunningProfileView {
         val profile = profiles.load(athlete)
+        if (!consents.consented(athlete)) {
+            return AthleteRunningProfileView(
+                ltHr = null, ltPace = null, ltEstimated = false, maxHr = null, maxHrDefault = false,
+                weeklyDistance = profile.weeklyDistance, weeklyDistanceSource = profile.weeklyDistanceSource,
+                availableDays = profile.availableDays, zones = emptyList(), hrZones = emptyList(), healthDataPaused = true,
+            )
+        }
         val zones = profile.zones
         return AthleteRunningProfileView(
             ltHr = profile.lt?.ltHr,

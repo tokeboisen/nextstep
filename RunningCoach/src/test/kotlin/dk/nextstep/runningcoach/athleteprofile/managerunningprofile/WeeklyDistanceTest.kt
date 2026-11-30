@@ -40,7 +40,7 @@ class WeeklyDistanceTest : IntegrationTest() {
     // completed workout without a distance counts with its planned distance.
     @Test
     fun `CMD-05 records EVT-06 with the average run km of the complete weeks, and only when the value changes`() {
-        val athlete = Athlete("weekly-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+        val athlete = consented(Athlete("weekly-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
         val w1a = run(1, 0, WorkoutType.EASY, 10)
         val w1b = run(1, 3, WorkoutType.LONG_RUN, 8)
         val w1r = run(1, 4, WorkoutType.RECOVERY, 3)

@@ -266,7 +266,7 @@ class TrainingPlanViewTest : IntegrationTest() {
     // Feature-003: the athlete's training plan is the one SVC-01 recorded last for the athlete; plans without an athlete are not shown.
     @Test
     fun `The athlete's training plan is the one recorded last for the athlete - Feature-003 EVT-02`() {
-        val athlete = Athlete("view-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+        val athlete = consented(Athlete("view-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
         assertNull(views.current(athlete, LocalDate.of(2026, 11, 3)))
         val first = TestTrainingPlans.plan(TestTrainingPlans.uniqueId("first"), LocalDate.of(2026, 11, 2), weeks = 1, workouts = listOf(workout(1, 1)))
         trainingPlans.record(first, athlete)

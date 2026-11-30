@@ -1,14 +1,44 @@
-# Running Coach in production on one server (README.md, "Deploy to Hetzner"). Caddy takes HTTPS on ports 80 and 443 and
-# forwards to the app; the app and Postgres are only reachable on the internal network. The values come from .env next
-# to this file (see .env.example), which is never written in the repository.
+# NextStep in production on one server (README.md, "Deploy to Hetzner"): Administration, Athlete and Coach (one image,
+# three Spring profiles), RabbitMQ as the event river between them, Postgres with a database per app, and Caddy with
+# HTTPS and the shared login in front. Only Caddy has open ports; RabbitMQ's management UI listens on the server's
+# localhost only (reach it with an SSH tunnel). The values come from .env next to this file (see .env.example), which is
+# never written in the repository.
 
 # Docker's default log driver never deletes anything; "local" keeps at most 100 MB per container.
 x-logging: &logging
   driver: local
 
+# The image GitHub Actions builds from main (.github/workflows/running-coach.yml). deploy.sh sets the tag.
+x-app: &app
+  image: ${RUNNINGCOACH_IMAGE:-ghcr.io/tokeboisen/running-coach}:${RUNNINGCOACH_IMAGE_TAG:-latest}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  logging: *logging
+  restart: unless-stopped
+
+x-app-environment: &app-environment
+  # The athlete's time zone, so "today" on the server is the athlete's date. Three JVMs share 4 GB with Postgres and
+  # RabbitMQ, so each gets at most 512 MB heap.
+  JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Copenhagen -Xmx512m
+  RUNNINGCOACH_DB_PASSWORD: ${RUNNINGCOACH_DB_PASSWORD:?Set RUNNINGCOACH_DB_PASSWORD in .env}
+  RUNNINGCOACH_RABBITMQ_HOST: rabbitmq
+  RUNNINGCOACH_RABBITMQ_USERNAME: nextstep
+  RUNNINGCOACH_RABBITMQ_PASSWORD: ${RUNNINGCOACH_RABBITMQ_PASSWORD:?Set RUNNINGCOACH_RABBITMQ_PASSWORD in .env}
+  RUNNINGCOACH_RIVER_ENABLED: "true"
+  RUNNINGCOACH_LOGIN_PASSWORD_HASH: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH:?Set RUNNINGCOACH_LOGIN_PASSWORD_HASH in .env}
+  RUNNINGCOACH_REMEMBER_ME_KEY: ${RUNNINGCOACH_REMEMBER_ME_KEY:?Set RUNNINGCOACH_REMEMBER_ME_KEY in .env}
+  RUNNINGCOACH_GARMIN_ENCRYPTION_KEY: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY:?Set RUNNINGCOACH_GARMIN_ENCRYPTION_KEY in .env}
+
 services:
   caddy:
     image: caddy:2
+    depends_on:
+      - administration
+      - athlete
+      - coach
     environment:
       RUNNINGCOACH_DOMAIN: ${RUNNINGCOACH_DOMAIN:?Set RUNNINGCOACH_DOMAIN in .env}
     ports:
@@ -22,23 +52,67 @@ services:
     logging: *logging
     restart: unless-stopped
 
-  # The image GitHub Actions builds from main (.github/workflows/running-coach.yml). deploy.sh sets the tag.
-  app:
-    image: ${RUNNINGCOACH_IMAGE:-ghcr.io/tokeboisen/running-coach}:${RUNNINGCOACH_IMAGE_TAG:-latest}
-    depends_on:
-      postgres:
-        condition: service_healthy
+  # Users, login, password reset, the admin pages and the privacy policy. Owns the streams user:.
+  administration:
+    <<: *app
     environment:
-      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/runningcoach
-      RUNNINGCOACH_DB_PASSWORD: ${RUNNINGCOACH_DB_PASSWORD:?Set RUNNINGCOACH_DB_PASSWORD in .env}
-      # The athlete's time zone, so "today" on the server is the athlete's date.
-      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Copenhagen
-      RUNNINGCOACH_LOGIN_PASSWORD_HASH: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH:?Set RUNNINGCOACH_LOGIN_PASSWORD_HASH in .env}
-      RUNNINGCOACH_REMEMBER_ME_KEY: ${RUNNINGCOACH_REMEMBER_ME_KEY:?Set RUNNINGCOACH_REMEMBER_ME_KEY in .env}
-      RUNNINGCOACH_GARMIN_ENCRYPTION_KEY: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY:?Set RUNNINGCOACH_GARMIN_ENCRYPTION_KEY in .env}
+      <<: *app-environment
+      SPRING_PROFILES_ACTIVE: administration
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/nextstep_admin
+      RUNNINGCOACH_RIVER_APP: administration
+      RUNNINGCOACH_RIVER_PUBLISH: user
+      RUNNINGCOACH_RIVER_CONSUME: ""
+
+  # The app on the athlete's phone. Owns the athlete's streams and the workouts; receives users, training plans and
+  # coach feedback.
+  athlete:
+    <<: *app
+    environment:
+      <<: *app-environment
+      SPRING_PROFILES_ACTIVE: athlete
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/nextstep_athlete
+      RUNNINGCOACH_RIVER_APP: athlete
+      RUNNINGCOACH_RIVER_PUBLISH: athlete,athlete-profile,goal,race,athlete-settings,workout
+      RUNNINGCOACH_RIVER_CONSUME: user,training-plan,coach-feedback
+
+  # Generates and evaluates the training plans and gives feedback on activities. Owns the training plans, the coach
+  # feedback and its settings; receives the athlete, the goal, the running profile and the workouts.
+  coach:
+    <<: *app
+    environment:
+      <<: *app-environment
+      SPRING_PROFILES_ACTIVE: coach
+      # Feature-012 EXT-01 "ChatGPT": NextStep's own OpenAI API key; without it the coach feedback is written from templates.
+      RUNNINGCOACH_OPENAI_API_KEY: ${RUNNINGCOACH_OPENAI_API_KEY:-}
+      RUNNINGCOACH_OPENAI_MODEL: ${RUNNINGCOACH_OPENAI_MODEL:-gpt-5}
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/nextstep_coach
+      RUNNINGCOACH_RIVER_APP: coach
+      RUNNINGCOACH_RIVER_PUBLISH: training-plan,coach-feedback,coach-settings
+      RUNNINGCOACH_RIVER_CONSUME: user,athlete,athlete-profile,goal,workout
+
+  # The event river: the exchange nextstep.events and a durable queue per app, where Events wait while an app is
+  # stopped or being updated.
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: nextstep-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: nextstep
+      RABBITMQ_DEFAULT_PASS: ${RUNNINGCOACH_RABBITMQ_PASSWORD:?Set RUNNINGCOACH_RABBITMQ_PASSWORD in .env}
+    ports:
+      # The management UI, only on the server itself: ssh -L 15672:localhost:15672 deploy@<server>
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
     logging: *logging
     restart: unless-stopped
 
+  # One server with a database per app (nextstep_admin, nextstep_athlete, nextstep_coach), made by
+  # migrate-to-three-apps.py. The database runningcoach is the single app's from before the split, kept as a backup.
   postgres:
     image: postgres:17
     environment:
@@ -58,5 +132,6 @@ services:
 
 volumes:
   postgres-data:
+  rabbitmq-data:
   caddy-data:
   caddy-config:

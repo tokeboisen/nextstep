@@ -60,13 +60,13 @@ class CreateUserTest : IntegrationTest() {
         mockMvc.get("/login?created").andExpect { content { string(containsString("Your user has been created. Log in.")) } }
     }
 
-    // Automation, Scenario: The athlete is created for the new user
+    // Feature-014 "Create athlete", Scenario: The athlete is created for the new user
     @Test
-    fun `The athlete is created for the new user - SVC-01 performs CMD-01 and records EVT-01`() {
-        // Given EVT-02 "User created" has been recorded
+    fun `The athlete is created for the new user - SVC-01 performs CMD-01 and records EVT-02`() {
+        // Given EVT-01 "User created" has been recorded (Feature-001 EVT-02)
         createUser(username, password, name = "New Runner", gender = "Female", birthdate = "1990-05-17")
 
-        // Then CMD-01 "Create athlete" is performed, and EVT-01 "Athlete created" is recorded
+        // Then CMD-01 "Create athlete" is performed, and EVT-02 "Athlete created" is recorded
         assertEquals(listOf(AthleteCreated.TYPE), eventStore.readStream(Users.athleteStream(username)).map { it.type })
         assertEquals(Athlete(username, "New Runner", "Female", LocalDate.of(1990, 5, 17)), athletes.find(username))
     }

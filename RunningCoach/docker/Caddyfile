@@ -1,0 +1,45 @@
+# NextStep locally: one address (http://localhost:8080) in front of Administration, Athlete and Coach.
+#
+# Administration owns the login. For every other request Caddy asks Administration who is logged in (forward_auth to
+# /auth/check) and sends the user on in X-NextStep-User and X-NextStep-Roles. Without a login, Administration answers
+# 401 for the API and sends pages to /login.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	# The user headers only ever come from Administration, never from the browser.
+	request_header -X-NextStep-User
+	request_header -X-NextStep-Roles
+
+	# Administration: login, logout, Create user, the admin pages, the privacy policy and the current user.
+	@administration path /login /logout /new-user /privacy /admin /admin/* /api/current-user
+	handle @administration {
+		reverse_proxy administration:8080
+	}
+
+	# Static files the login page also uses; open to everyone.
+	@public path /app.css /favicon.svg /manifest.webmanifest /icons/*
+	handle @public {
+		reverse_proxy athlete:8080
+	}
+
+	# Coach: coach feedback and its settings.
+	handle /api/coach/* {
+		forward_auth administration:8080 {
+			uri /auth/check
+			copy_headers X-NextStep-User X-NextStep-Roles
+		}
+		reverse_proxy coach:8080
+	}
+
+	# Athlete: the web app and everything else.
+	handle {
+		forward_auth administration:8080 {
+			uri /auth/check
+			copy_headers X-NextStep-User X-NextStep-Roles
+		}
+		reverse_proxy athlete:8080
+	}
+}

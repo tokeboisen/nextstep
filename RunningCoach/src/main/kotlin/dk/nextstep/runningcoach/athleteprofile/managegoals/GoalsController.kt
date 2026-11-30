@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.managegoals
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import dk.nextstep.runningcoach.usermanagement.Athletes
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
  * changed; each command responds 204 No Content or 400 with the reason in `detail`.
  */
 @RestController
+@Profile(Apps.ATHLETE)
 @RequestMapping("/api/goals")
 class GoalsController(
     private val athletes: Athletes,
@@ -63,6 +66,7 @@ class GoalsController(
 
 /** Rejected commands from Feature-006 as Problem Details (400 with the reason in English in `detail`). */
 @RestControllerAdvice
+@Profile(Apps.ATHLETE)
 class GoalsExceptionHandler {
 
     @ExceptionHandler(InvalidGoalException::class)

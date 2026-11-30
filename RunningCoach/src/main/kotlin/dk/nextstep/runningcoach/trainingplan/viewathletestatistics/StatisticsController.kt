@@ -1,5 +1,8 @@
 package dk.nextstep.runningcoach.trainingplan.viewathletestatistics
 
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlanEngine
 import dk.nextstep.runningcoach.usermanagement.Athletes
 import java.security.Principal
@@ -15,10 +18,12 @@ import org.springframework.web.bind.annotation.RestController
  * ?date=YYYY-MM-DD replaces it); without `date` the server's date is used. 204 No Content: the athlete has no training plan.
  */
 @RestController
+@Profile(Apps.ATHLETE)
 class StatisticsController(
     private val views: AthleteStatisticsViews,
     private val athletes: Athletes,
-    private val engine: TrainingPlanEngine,
+    /** Feature-003 SVC-01 when Coach runs in the same app; on its own, Coach reacts to the Events on the river. */
+    private val engine: ObjectProvider<TrainingPlanEngine>,
 ) {
 
     @GetMapping("/api/statistics")
@@ -26,7 +31,7 @@ class StatisticsController(
         val today = date ?: LocalDate.now()
         val athlete = athletes.find(principal.name) ?: return ResponseEntity.noContent().build()
         // The statistics read the same training plan as the tab "Plan", so SVC-01 first reacts to new stimuli (Feature-003).
-        engine.reactToStimuli(athlete, today)
+        engine.ifAvailable { it.reactToStimuli(athlete, today) }
         return views.current(athlete, today)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
     }
 }

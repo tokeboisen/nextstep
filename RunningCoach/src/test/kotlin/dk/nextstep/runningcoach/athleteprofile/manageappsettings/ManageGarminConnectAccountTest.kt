@@ -57,7 +57,7 @@ class ManageGarminConnectAccountTest : IntegrationTest() {
     @Autowired
     private lateinit var views: AthleteSettingsViews
 
-    private fun testAthlete() = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+    private fun testAthlete() = consented(Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
 
     // Rule (CMD-02, SVC-02, EVT-01, SVC-03, CMD-03, EVT-04): the key is only used once Garmin has accepted it.
     @Test

@@ -1,0 +1,114 @@
+dsl_version: "0.9"
+product: Running Coach
+version: 3
+status: draft
+created: '2026-11-14'
+use_case:
+  name: Create athlete
+  bounded_context: Athlete Profile
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      For a new user: an athlete is created automatically when the user is created, so the user can set
+      a running profile and goals and get a training plan. An athlete is not a user but has one.
+elements:
+  - id: EVT-01
+    type: event
+    name: User created
+    col: 1
+    stack: 1
+    stimulus:
+      bounded_context: User Management
+      use_case: Create user
+      event: EVT-02
+  - id: SVC-01
+    type: service
+    name: Create athlete
+    col: 2
+    stack: 1
+    description: Creates a new athlete. Relates the user aggregate to the new athlete aggregate.
+  - id: CMD-01
+    type: command
+    name: Create athlete
+    col: 3
+    stack: 1
+  - id: AGG-01
+    type: aggregate
+    name: Athlete
+    description: The athlete, who has a user.
+    col: 4
+    stack: 1
+    fields:
+      - name: Username
+      - name: Name
+      - name: Gender
+      - name: Birthdate
+      - name: Health data consent
+  - id: EVT-02
+    type: event
+    name: Athlete created
+    col: 5
+    stack: 1
+flows:
+  - from: EVT-01
+    to: SVC-01
+  - from: SVC-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-02
+rules:
+  - applies_to:
+      - SVC-01
+      - AGG-01
+    text: >-
+      SVC-01 creates the athlete as soon as EVT-01 "User created" arrives from Administration, with the
+      user's Username, Name, Gender, Birthdate and Health data consent, the user's choice when the user
+      was created (Manage health data consent). The athlete has the user: it is keyed by the username
+      in lower case. A user gets at most one athlete; a repeated EVT-01 changes nothing.
+  - applies_to:
+      - AGG-01
+    text: >-
+      Age is not stored. It is always calculated from Birthdate, and it is used for the default LT HR
+      in Manage athlete running profile and when dosing training.
+  - applies_to:
+      - AGG-01
+    text: >-
+      The predefined user toke@loenbro.dk has the athlete Toke Boisen, Male, born 23 March 1978, who
+      starts with LT HR 169, LT pace 4:29/km, max HR 189 and a weekly distance of 25 km (Athlete.md and
+      Athlete-zones.md); they are health data, so they are stored when the athlete has consented to health data
+      (Manage health data consent). A new athlete has no running profile; it is set in Manage athlete running profile.
+  - applies_to:
+      - EVT-02
+    text: >-
+      EVT-02 "Athlete created" is published to Coach, which plans for the athlete.
+scenarios:
+  - title: The athlete is created for the new user
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given EVT-01 "User created" has arrived with Username "new@example.com", Name "New Runner", Gender "Other" and Birthdate 1988-08-08
+      When SVC-01 "Create athlete" reacts
+      Then CMD-01 "Create athlete" is performed
+      And EVT-02 "Athlete created" is recorded for "new@example.com"
+  - title: A user gets only one athlete
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given EVT-02 "Athlete created" has been recorded for "new@example.com"
+      When EVT-01 "User created" for "new@example.com" arrives again
+      Then no event is recorded
+open_questions:
+  - topic: An athlete has a user
+    question: >-
+      An athlete was created in Create new athlete together with the user. Where does it belong now that
+      Administration owns the users?
+    status: resolved
+    applies_to:
+      - SVC-01
+      - AGG-01
+    resolution: >-
+      Version 1 (moved from Create new athlete, version 27): in Athlete Profile, in the Athlete app, created
+      from the stimulus "User created". An athlete is not a user but has one.

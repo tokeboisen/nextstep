@@ -508,7 +508,7 @@ class CompleteWorkoutTest : IntegrationTest() {
     private fun command(plan: TrainingPlan, workout: Workout, name: String) =
         "/api/training-plans/${plan.id}/workouts/${workout.id}/$name"
 
-    private fun testAthlete() = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+    private fun testAthlete() = consented(Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
 
     /**
      * Connects the predefined athlete with a new key at the fake Garmin (Feature-008 CMD-02 → … → EVT-04) and

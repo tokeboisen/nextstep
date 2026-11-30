@@ -1,5 +1,8 @@
 package dk.nextstep.runningcoach.trainingplan.calculatetrainingplan
 
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goal
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goals
 import dk.nextstep.runningcoach.athleteprofile.managegoals.PlanStartSet
@@ -16,7 +19,7 @@ import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistan
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.WeeklyDistanceSource
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
-import dk.nextstep.runningcoach.trainingplan.completeworkout.CompleteWorkoutService
+import dk.nextstep.runningcoach.trainingplan.completeworkout.WorkoutCompletions
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -50,13 +53,15 @@ import org.springframework.stereotype.Service
  * records several Events that trigger SVC-01, the training plan is calculated once, after the last of them").
  */
 @Service
+@Profile(Apps.COACH)
 class TrainingPlanEngine(
     private val trainingPlans: TrainingPlans,
     private val profiles: AthleteRunningProfiles,
     private val goals: Goals,
     private val eventStore: EventStore,
-    private val completeWorkoutService: CompleteWorkoutService,
+    private val workoutCompletions: WorkoutCompletions,
     private val clock: Clock,
+    private val consents: HealthDataConsents,
 ) {
 
     /**
@@ -71,6 +76,8 @@ class TrainingPlanEngine(
      * "Run longer" has been set").
      */
     fun reactToStimuli(athlete: Athlete, today: LocalDate = LocalDate.now(clock)): Boolean {
+        // Without consent to health data SVC-01 does not calculate; the plan stays as it was (Feature-016).
+        if (!consents.consented(athlete)) return false
         repeat(ATTEMPTS) { attempt ->
             val goalEvents = eventStore.readStream(Goals.streamId(athlete))
             if (goalEvents.lastOrNull()?.type == PrimaryGoalRemoved.TYPE) return false
@@ -99,12 +106,7 @@ class TrainingPlanEngine(
     /** What the athlete is missing before SVC-01 can build a training plan: primary goal, zones, available days and weekly distance. */
     fun missing(athlete: Athlete): List<String> = missing(goals.load(athlete), profiles.load(athlete))
 
-    private fun missing(goal: Goal, profile: AthleteRunningProfile): List<String> = buildList {
-        if (goal.primaryGoal == null) add("primary goal")
-        if (profile.zones == null) add("LT HR and LT pace")
-        if (profile.availableDays.isNullOrEmpty()) add("available days")
-        if (profile.weeklyDistance == null) add("weekly distance")
-    }
+    private fun missing(goal: Goal, profile: AthleteRunningProfile): List<String> = PlanPrerequisites.missing(goal, profile)
 
     /**
      * CMD-02 and CMD-01 build the training plan from Plan start to the primary goal following Plan-rules.md → EVT-02, under
@@ -138,7 +140,7 @@ class TrainingPlanEngine(
         }
 
         val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
-        val completed = completeWorkoutService.completions(current.workouts.map { it.id }).filterValues { it.completed }.keys
+        val completed = workoutCompletions.completions(current.workouts.map { it.id }).filterValues { it.completed }.keys
         val end = fresh.end()
         fun TrainingPlan.date(w: Workout): LocalDate = dateOf(w.week, w.day)
 
@@ -203,7 +205,7 @@ class TrainingPlanEngine(
         val currentMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val complete = plan.weeks.filter { plan.dateOf(it.number, 0) < currentMonday && it.volume != null }.takeLast(PlanRules.ADAPT_WEEKS)
         if (complete.size < PlanRules.ADAPT_WEEKS) return false
-        val completions = completeWorkoutService.completions(plan.workouts.map { it.id })
+        val completions = workoutCompletions.completions(plan.workouts.map { it.id })
         val run = WeeklyDistance.completeWeeks(plan, completions, today).toMap()
         return complete.all { week ->
             (run[week.number] ?: BigDecimal.ZERO) < checkNotNull(week.volume).multiply(PlanRules.ADAPT_SHARE)

@@ -5,7 +5,7 @@ bounded_context: User Management
 product: Running Coach
 source: models/Feature-010-reset-password.drawio
 semantics: event-modeling-semantik.md
-version: 2
+version: 3
 status: draft
 created: 2026-11-08
 ```
@@ -44,7 +44,7 @@ For the admin: set a new password for a user who cannot log in, so the user can 
 |---|---|
 | VIEW-01 | The admin sees the created users and sets a new password for one of them. |
 | CMD-01 | A new password is set for a user. |
-| AGG-01 | A user is created when a new athlete is created |
+| AGG-01 | A person's user: the login and the personal data. An athlete is not a user but has one. |
 | EVT-02 | - If the user does not exist - If the new password is invalid |
 
 ## 4. Flows
@@ -107,7 +107,19 @@ Scenario: Reset password fails when the new password is too short
 
 ## 8. Integrations
 
-| ID | System | Incoming Command | Outgoing Event |
+| ID | System | API View | Incoming Command | Outgoing Event |
+|---|---|---|---|---|
+| – | – | – | – | – |
+
+### Responses
+
+| ID | Use case | Event in the use case |
+|---|---|---|
+| – | – | – |
+
+### API Views
+
+| ID | Name | Performs | Results in |
 |---|---|---|---|
 | – | – | – | – |
 
@@ -134,7 +146,7 @@ Scenario: Only the admin sees the link to Users
 
 ## 10. Validation and open questions
 
-### Resolved in version 2
+### Resolved in version 3
 
 | # | Question | Resolution |
 |---|---|---|

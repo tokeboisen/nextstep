@@ -58,6 +58,8 @@ data class WorkoutCompletedWithGarminActivity(
     val trainingPlan: String,
     val workout: String,
     val completedActivity: GarminCompletedActivity,
+    /** Version 29: the activity's original FIT file from Garmin, read like an uploaded file; null when Garmin gave none. */
+    val fileActivity: FileCompletedActivity? = null,
 ) {
     companion object {
         const val TYPE = "WorkoutCompletedWithGarminActivity"
@@ -156,28 +158,41 @@ data class WorkoutCompletion(
     val completedActivity: CompletedActivity?,
     /** AGG-03 from Garmin Connect (EVT-04). */
     val garminActivity: GarminCompletedActivity? = null,
-    /** Feature-012: the latest coach feedback on the Completed activity since it was completed; all feedback stays in the stream. */
+    /** Feature-012: the latest coach feedback on the Completed activity since it was completed ([WorkoutCompletions]). */
     val coachFeedback: CoachFeedbackWritten? = null,
+    /** The version of the latest EVT-02/EVT-04/EVT-06 that completed the workout; 0 when it has never been completed. */
+    val completedVersion: Long = 0L,
+    /** AGG-05: the Completed activity from an activity file (EVT-06); null otherwise. */
+    val fileActivity: FileCompletedActivity? = null,
 ) {
     companion object {
         const val STREAM_PREFIX = "workout:"
 
         fun streamId(workout: String) = STREAM_PREFIX + workout
 
+        /**
+         * Feature-012: the coach feedback on the workout is recorded by Coach in its own stream, `coach-feedback:<workout-ID>`
+         * (WorkoutAssessed and CoachFeedbackWritten), and the Athlete app reads it from there.
+         */
+        fun coachFeedbackStreamId(workout: String) = "coach-feedback:$workout"
+
         fun from(workout: String, events: List<RecordedEvent>, jsonMapper: JsonMapper): WorkoutCompletion =
             events.fold(WorkoutCompletion(workout, 0L, completed = false, completedActivity = null)) { state, event ->
                 when (event.type) {
-                    WorkoutCompleted.TYPE -> state.copy(completed = true, completedActivity = null, garminActivity = null, coachFeedback = null)
+                    WorkoutCompleted.TYPE -> state.copy(completed = true, completedActivity = null, garminActivity = null, fileActivity = null, coachFeedback = null, completedVersion = event.version)
                     WorkoutCompletedWithGarminActivity.TYPE -> {
                         val data = jsonMapper.readValue(event.data, WorkoutCompletedWithGarminActivity::class.java)
-                        state.copy(completed = true, completedActivity = null, garminActivity = data.completedActivity, coachFeedback = null)
+                        state.copy(completed = true, completedActivity = null, garminActivity = data.completedActivity, fileActivity = data.fileActivity, coachFeedback = null, completedVersion = event.version)
+                    }
+                    WorkoutCompletedWithActivityFile.TYPE -> {
+                        val data = jsonMapper.readValue(event.data, WorkoutCompletedWithActivityFile::class.java)
+                        state.copy(completed = true, completedActivity = null, garminActivity = null, fileActivity = data.completedActivity, coachFeedback = null, completedVersion = event.version)
                     }
                     WorkoutCompletedManually.TYPE -> {
                         val data = jsonMapper.readValue(event.data, WorkoutCompletedManually::class.java)
                         state.copy(completedActivity = CompletedActivity(data.duration, data.distance, data.effort, data.feel))
                     }
-                    WorkoutCompletionUndone.TYPE -> state.copy(completed = false, completedActivity = null, garminActivity = null, coachFeedback = null)
-                    CoachFeedbackWritten.TYPE -> state.copy(coachFeedback = jsonMapper.readValue(event.data, CoachFeedbackWritten::class.java))
+                    WorkoutCompletionUndone.TYPE -> state.copy(completed = false, completedActivity = null, garminActivity = null, fileActivity = null, coachFeedback = null)
                     else -> state
                 }.copy(version = event.version)
             }

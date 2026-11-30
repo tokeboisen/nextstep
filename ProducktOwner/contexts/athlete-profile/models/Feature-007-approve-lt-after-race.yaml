@@ -1,6 +1,6 @@
-dsl_version: "0.7"
+dsl_version: "0.9"
 product: Running Coach
-version: 9
+version: 11
 status: draft
 created: '2026-10-28'
 use_case:
@@ -62,7 +62,7 @@ elements:
   - id: AGG-02
     type: aggregate
     name: Athlete
-    description: Athlete is the main user.
+    description: The athlete, who has a user.
     col: 7
     stack: 1
     fields:
@@ -103,7 +103,7 @@ elements:
   - id: AGG-03
     type: aggregate
     name: Athlete
-    description: Athlete is the main user.
+    description: The athlete, who has a user.
     col: 11
     stack: 1
     fields:
@@ -189,6 +189,12 @@ rules:
       - AGG-02
     text: >-
       Proposed LT pace is rounded to whole seconds per km and proposed LT HR to whole beats.
+  - applies_to:
+      - CMD-01
+      - SVC-01
+    text: >-
+      Without consent to health data (Manage health data consent), CMD-01 "Record race result" is rejected
+      with "Give consent to health data under Athlete Settings", and SVC-01 does not react.
 scenarios:
   - title: The athlete records a 5 km test
     applies_to:

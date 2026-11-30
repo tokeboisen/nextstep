@@ -1,0 +1,15 @@
+dsl_version: '0.9'
+product: Running Coach
+system:
+  name: Coach
+  description: >-
+    The coaching intelligence of NextStep. It generates the athlete's training plan from the training
+    paradigm and Plan-rules, recalculates and evaluates the plan continuously as the athlete's profile,
+    goals and completed workouts arrive on the event river, and gives feedback on each completed activity
+    by Feedback-rules – written from templates or with AI, using the athlete's own AI API key, which only
+    Coach stores. It publishes the training plan and the coach feedback for the Athlete app.
+  vision: >-
+    A coach that plans, follows up and explains like an expert human coach, so every athlete trains with
+    a plan that fits their form and their goal.
+  lifecycle: as-is
+  colour: '#0891b2'

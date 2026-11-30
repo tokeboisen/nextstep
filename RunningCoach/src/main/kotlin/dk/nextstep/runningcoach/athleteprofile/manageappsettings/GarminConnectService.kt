@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import dk.nextstep.runningcoach.garminconnect.GarminApiKey
 import dk.nextstep.runningcoach.garminconnect.GarminConnect
@@ -28,6 +30,7 @@ data class GarminConnectedRecorded(val athlete: Athlete, val event: GarminConnec
  *   connected".
  */
 @Service
+@Profile(Apps.ATHLETE)
 class GarminConnectService(
     private val settings: AthleteSettingsStore,
     private val apiKeys: GarminApiKeys,
@@ -126,6 +129,7 @@ class GarminConnectService(
  * Garmin list). The rule "The key is only used after Garmin Connect has accepted it (EVT-01)": only the key from EVT-04 is used.
  */
 @Component
+@Profile(Apps.ATHLETE)
 class GarminConnectAccounts(
     private val settings: AthleteSettingsStore,
     private val apiKeys: GarminApiKeys,

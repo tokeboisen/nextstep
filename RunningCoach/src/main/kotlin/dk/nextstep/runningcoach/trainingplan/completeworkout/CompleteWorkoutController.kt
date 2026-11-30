@@ -1,5 +1,11 @@
 package dk.nextstep.runningcoach.trainingplan.completeworkout
 
+import dk.nextstep.runningcoach.trainingplan.completeworkout.activityfile.InvalidActivityFileException
+import dk.nextstep.runningcoach.trainingplan.completeworkout.activityfile.ActivityFiles
+import org.springframework.web.multipart.MultipartFile
+import org.springframework.web.bind.annotation.RequestPart
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.usermanagement.Athletes
 import java.math.BigDecimal
@@ -27,6 +33,7 @@ data class CompleteWithGarminActivity(val garminActivityId: Long? = null)
 
 /** The commands in Feature-004 address the workout's ID (B1, B2). All answer 204 No Content. */
 @RestController
+@Profile(Apps.ATHLETE)
 @RequestMapping("/api/training-plans/{trainingPlan}/workouts/{workout}")
 class CompleteWorkoutController(
     private val service: CompleteWorkoutService,
@@ -60,6 +67,24 @@ class CompleteWorkoutController(
         service.completeWithGarminActivity(athlete, trainingPlan, workout, garminActivityId, date ?: LocalDate.now(clock))
     }
 
+    /**
+     * CMD-05 "Complete with activity file" → AGG-05 → EVT-06 "Workout completed with activity file": a multipart upload with
+     * the FIT or TCX file in `file` and the optional `effort` (1–10) and `feel` (0, 25, 50, 75 or 100).
+     */
+    @PostMapping("/complete-with-activity-file", consumes = ["multipart/form-data"])
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun completeWithActivityFile(
+        @PathVariable trainingPlan: String,
+        @PathVariable workout: String,
+        @RequestPart("file") file: MultipartFile,
+        @RequestParam(required = false) effort: Int?,
+        @RequestParam(required = false) feel: Int?,
+    ) {
+        if (file.isEmpty) throw InvalidActivityFileException("Choose a FIT or TCX file.")
+        if (file.size > ActivityFiles.MAX_BYTES) throw InvalidActivityFileException("The file is larger than 10 MB.")
+        service.completeWithActivityFile(trainingPlan, workout, file.bytes, effort, feel)
+    }
+
     /** CMD-02 "Undo workout completion" → EVT-03 "Workout completion undone". */
     @PostMapping("/undo-workout-completion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -87,6 +112,7 @@ class CompleteWorkoutController(
  * Settings (Feature-008).
  */
 @RestControllerAdvice
+@Profile(Apps.ATHLETE)
 class CompleteWorkoutExceptionHandler {
 
     @ExceptionHandler(TrainingPlanNotFoundException::class, WorkoutNotFoundException::class)
@@ -97,8 +123,12 @@ class CompleteWorkoutExceptionHandler {
         CompletedActivityAlreadySetException::class,
         WorkoutAlreadyCompletedException::class,
         GarminActivityAlreadyChosenException::class,
+        ActivityAlreadyChosenException::class,
     )
     fun conflict(e: RuntimeException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.message)
+
+    @ExceptionHandler(InvalidActivityFileException::class)
+    fun invalidFile(e: InvalidActivityFileException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
 
     @ExceptionHandler(ConnectGarminAgainException::class)
     fun connectGarminAgain(e: ConnectGarminAgainException): ProblemDetail =

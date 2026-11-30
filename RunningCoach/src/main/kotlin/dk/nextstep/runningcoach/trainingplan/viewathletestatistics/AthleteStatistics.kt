@@ -1,10 +1,12 @@
 package dk.nextstep.runningcoach.trainingplan.viewathletestatistics
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlan
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlans
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Workout
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WorkoutType
-import dk.nextstep.runningcoach.trainingplan.completeworkout.CompleteWorkoutService
+import dk.nextstep.runningcoach.trainingplan.completeworkout.WorkoutCompletions
 import dk.nextstep.runningcoach.trainingplan.completeworkout.WorkoutCompletion
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
@@ -25,6 +27,8 @@ data class StatisticsView(
     val compliance: PlanCompliance,
     val weeks: List<WeekStatistics>,
     val trainingLoad: TrainingLoad,
+    /** Feature-016: without consent to health data only the planned km per week are shown; the rest is empty. */
+    val healthDataPaused: Boolean = false,
 )
 
 /** Completed of planned; [percent] is rounded to a whole number, and null when nothing is planned yet. */
@@ -85,15 +89,23 @@ data class TrainingLoad(
 }
 
 @Service
+@Profile(Apps.ATHLETE)
 class AthleteStatisticsViews(
     private val trainingPlans: TrainingPlans,
-    private val completeWorkoutService: CompleteWorkoutService,
+    private val workoutCompletions: WorkoutCompletions,
+    private val consents: dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents,
 ) {
 
     /** [athlete]'s statistics on [today]; null when the athlete has no training plan. */
     fun current(athlete: Athlete, today: LocalDate): StatisticsView? =
         trainingPlans.ofAthlete(athlete)?.trainingPlan?.let { plan ->
-            AthleteStatistics.of(plan, completeWorkoutService.completions(plan.workouts.map { it.id }), today)
+            if (!consents.consented(athlete)) {
+                AthleteStatistics.of(plan, emptyMap(), today).let { view ->
+                    view.copy(weeks = view.weeks.map { it.copy(runKm = null, garminLoad = null, estimatedLoad = null) }, healthDataPaused = true)
+                }
+            } else {
+                AthleteStatistics.of(plan, workoutCompletions.completions(plan.workouts.map { it.id }), today)
+            }
         }
 }
 

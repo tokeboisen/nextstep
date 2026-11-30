@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-007-approve-lt-after-race.drawio
 semantics: event-modeling-semantik.md
-version: 9
+version: 11
 status: draft
 created: 2026-10-28
 ```
@@ -53,9 +53,9 @@ After a test race or the primary goal the athlete records the result, the system
 |---|---|
 | VIEW-01 | Shows the test races and the primary goal that have been run and lets the athlete enter the result. |
 | AGG-01 | A test race or the primary goal and its result. |
-| AGG-02 | Athlete is the main user. |
+| AGG-02 | The athlete, who has a user. |
 | VIEW-02 | Shows the current and the proposed LT HR and LT pace, the change, the race it comes from and how the zones will change. |
-| AGG-03 | Athlete is the main user. |
+| AGG-03 | The athlete, who has a user. |
 
 ## 4. Flows
 
@@ -152,6 +152,7 @@ Scenario: The athlete rejects the new LT
 - EVT-03 "LT approved" makes the Athlete zones calculator calculate the zones (Manage athlete running profile), and the training plan is recalculated from the next Monday (Calculate training plan). (EVT-03)
 - LT is always updated from races and test races, including the primary goal race: every recorded result gives an LT proposal (CMD-02). LT is not revised from threshold activities. The proposal is only set when the athlete approves it (CMD-03). (CMD-01, CMD-02, CMD-03)
 - Proposed LT pace is rounded to whole seconds per km and proposed LT HR to whole beats. (CMD-02, AGG-02)
+- Without consent to health data (Manage health data consent), CMD-01 "Record race result" is rejected with "Give consent to health data under Athlete Settings", and SVC-01 does not react. (CMD-01, SVC-01)
 
 ```gherkin
 Scenario: LT pace is estimated from the result
@@ -163,7 +164,19 @@ Scenario: LT pace is estimated from the result
 
 ## 8. Integrations
 
-| ID | System | Incoming Command | Outgoing Event |
+| ID | System | API View | Incoming Command | Outgoing Event |
+|---|---|---|---|---|
+| – | – | – | – | – |
+
+### Responses
+
+| ID | Use case | Event in the use case |
+|---|---|---|
+| – | – | – |
+
+### API Views
+
+| ID | Name | Performs | Results in |
 |---|---|---|---|
 | – | – | – | – |
 
@@ -180,7 +193,7 @@ Scenario: LT pace is estimated from the result
 
 ## 10. Validation and open questions
 
-### Resolved in version 9
+### Resolved in version 11
 
 | # | Question | Resolution |
 |---|---|---|

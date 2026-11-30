@@ -94,4 +94,10 @@ interface GarminConnect {
 
     /** One activity with intervals and the workout performed in it, or null if Garmin does not know it. */
     fun activity(key: GarminApiKey, id: Long): GarminActivity?
+
+    /**
+     * Feature-004 version 29: the activity's original FIT file, so a run from the Garmin list gets periods and running
+     * dynamics like an uploaded file; null when the API does not give it. It never throws.
+     */
+    fun activityFile(key: GarminApiKey, id: Long): ByteArray? = null
 }

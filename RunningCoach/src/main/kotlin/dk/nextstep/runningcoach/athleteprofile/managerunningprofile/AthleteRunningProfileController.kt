@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.managerunningprofile
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import dk.nextstep.runningcoach.usermanagement.Athletes
 import java.security.Principal
@@ -21,6 +23,7 @@ class AthleteNotFoundException(username: String) : RuntimeException("The athlete
  * whose data has changed; each command responds 204 No Content or 400 with the reason in `detail`.
  */
 @RestController
+@Profile(Apps.ATHLETE)
 @RequestMapping("/api/athlete-running-profile")
 class AthleteRunningProfileController(
     private val athletes: Athletes,
@@ -57,6 +60,7 @@ class AthleteRunningProfileController(
 
 /** Errors from Feature-002's commands and view as Problem Details. */
 @RestControllerAdvice
+@Profile(Apps.ATHLETE)
 class AthleteRunningProfileExceptionHandler {
 
     @ExceptionHandler(InvalidRunningProfileException::class)

@@ -2,14 +2,17 @@
 
 Running Coach: Kotlin, Spring Boot 4.1, Java 21 and PostgreSQL 17, with a web app (single-page app) in English that Spring Boot serves. All state is stored as events in a single append-only table (`events`), and Flyway creates the table at startup.
 
-The code is written from the features in `../ProducktOwner/features/`. This slice covers:
+NextStep is three IT systems (`../ProducktOwner/systems/`) built from this one codebase and run as three apps with a Spring profile each – **Administration** (users, login, password reset, admin pages, privacy policy), **Athlete** (the app on the athlete's phone) and **Coach** (training plans and coach feedback) – with RabbitMQ as the event river between them and Caddy in front. Without a profile all three run together in one process on one database, as in `bootRun` and the tests. See "Architecture: three apps".
+
+The code is written from the features in `../ProducktOwner/contexts/*/features/`. This slice covers:
 
 - **Feature-004 "Complete workout"**: VIEW-01/VIEW-03 "Training plan" with the filters Today, Week and Workout; CMD-01 "Mark workout completed" → EVT-02 "Workout completed"; CMD-03 "Complete with Garmin activity" → EXT-01 "Garmin Connect" → AGG-03 Completed activity (the fields from Garmin, B15) → EVT-04 "Workout completed with Garmin activity" with the Garmin list (the athlete's runs from the last 7 days that have not been chosen) and VIEW-04 "Completed activity"; CMD-02 "Undo workout completion" → EVT-03 "Workout completion undone"; VIEW-05 "Manual complete workout" → CMD-04 "Set completed activity details" → AGG-04 Completed activity (Duration, Distance) → EVT-05 "Workout completed manually"; VIEW-06 shows the stored Completed activity. Completion is stored on the server and belongs to the workout's ID (B1, B2).
-- **Feature-001 "Create new athlete"** (version 26): the predefined user `toke@loenbro.dk` with the static login, and Create user: VIEW-01 "New user" (`/new-user`, linked from the login page) → CMD-02 "Create user" → EVT-02 "User created" (stream `user:<username>`, the password only as a BCrypt hash) or EVT-03 "Create user failed" (the reasons, not stored), and SVC-01 "Create athlete" → CMD-01 → EVT-01 "Athlete created" (stream `athlete:<username>`). The username is an email address and unique regardless of case; the password is 12 to 128 characters (B16). The athlete logs in on the login page and stays logged in with a cookie (B3).
+- **Feature-001 "Create user"** (version 28, Administration): the predefined user `toke@loenbro.dk` with the static login, and Create user: VIEW-01 "New user" (`/new-user`, linked from the login page) → CMD-02 "Create user" → EVT-02 "User created" (stream `user:<username>`, the password only as a BCrypt hash) or EVT-03 "Create user failed" (the reasons, not stored).
+- **Feature-014 "Create athlete"** (Athlete): an athlete is not a user but has one. SVC-01 "Create athlete" reacts to the stimulus EVT-01 "User created" (in the same process or from the river) → CMD-01 → AGG-01 Athlete → EVT-02 "Athlete created" (stream `athlete:<username>`). The username is an email address and unique regardless of case; the password is 12 to 128 characters (B16). The athlete logs in on the login page and stays logged in with a cookie (B3).
 - **Feature-010 "Reset password"**: VIEW-01 "Users" (`/admin/users`, only for the admin: the predefined user) lists the created users → CMD-01 "Reset password" → EVT-01 "Password reset" (in the user's stream, the new password only as a BCrypt hash) or EVT-02 "Reset password failed" (the reasons, not stored). The predefined user's password is set outside the app. After a reset only the new password works, and remember-me cookies from before stop working.
 - **Feature-013 "Read privacy policy"**: VIEW-01 "Privacy policy" (`/privacy`, open without login, no third-party resources) – an information view linked from "New user" and from the bottom of the "Profile" tab. Heart rate, LT, zones and completed workouts are treated as health data (GDPR article 9). Open questions: explicit consent at Create user, erasure in the append-only event store, and the data controller's details (placeholders on the page).
 - **Feature-011 "View athlete statistics"**: VIEW-01 "Statistics" (the "Statistics" tab, right of "Goals") only shows information: plan compliance up to and including today (workouts, distance and quality workouts, without recovery runs), the planned and the run km per week, and the weekly training load. The load is Garmin's Training load, or estimated as minutes × a factor for the workout type when there is none. A warning shows early signs of overload when the last 7 days are more than 1.3 times the average of the last 28 days, once the plan has run for 28 days.
-- **Feature-012 "Coach feedback on completed workout"** (version 3): SVC-01 "Coach" reacts in the background to Feature-004 EVT-04/EVT-05 (or the athlete asks with "Get coach feedback") and performs CMD-01 "Assess workout" → EVT-03 "Workout assessed" by `TrainingParadigme/Feedback-rules.md` (verdict, findings, data basis, not assessed). SVC-02 "Feedback writer" then writes the feedback from templates (CMD-03) or with AI (CMD-02 → EXT-01 "Claude", the athlete's own AI API key) → EVT-04/EVT-05 "Coach feedback written". All feedback is kept on the Completed activity in the workout's stream with its feedback model (Templates or AI, the AI model and the reason when AI was not used); the workout shows the latest.
+- **Feature-012 "Coach feedback on completed workout"** (version 3): SVC-01 "Coach" reacts in the background to Feature-004 EVT-04/EVT-05 (or the athlete asks with "Get coach feedback") and performs CMD-01 "Assess workout" → EVT-03 "Workout assessed" by `TrainingParadigme/Feedback-rules.md` (verdict, findings, data basis, not assessed). SVC-02 "Feedback writer" then writes the feedback from templates (CMD-03) or with AI (CMD-02 → EXT-01 "Claude", the athlete's own AI API key) → EVT-04/EVT-05 "Coach feedback written". All feedback is kept on the Completed activity in Coach's stream `coach-feedback:<workout-ID>` with the version of the completion it assesses and its feedback model (Templates or AI, the AI model and the reason when AI was not used); the workout shows the latest.
 - **Feature-003 "Calculate training plan"** (version 34): AGG-03 Training plan and AGG-02 Workout. SVC-01 "Training plan engine" reacts to stimuli from Feature-002 and Feature-006 and always builds the training plan from scratch according to `../TrainingParadigme/Plan-rules.md` (CMD-02 "Plan blocks and weeks" and CMD-01 "Calculate workouts" → EVT-02): blocks and weeks (`PlanWeeks`), days, runs, recovery and distribution of volume (`BuildTrainingPlan`) and workouts according to the definition files (`Sessions`). Each plan is checked against the paradigm with the checks K-01 to K-27 (`ParadigmChecks`) and stored with a quality report, which the Plan tab shows below the week. The parameters are in `PlanRules`. A training plan requires a primary goal, LT, available days and weekly distance; until then `GET /api/training-plan` answers 204, and Today shows what is missing (`GET /api/training-plan/missing`). The former 5 km program (5k-2026) has been removed from the solution; plans from before version 31 that are still in the event store are not used.
 - **Feature-002 "Manage athlete running profile"**: VIEW-01 "Athlete running profile" (the "Profile" tab) with CMD-01 "Set LT HR and LT Pace" → EVT-02 "LT updated", CMD-02 "Set current weekly distance" → EVT-03 "Weekly distance set" and CMD-03 "Set available days" → EVT-04 "Available days set". SVC-01 "Athlete zones calculator" reacts to EVT-02 and executes CMD-04 "Calculate athlete zones" → EVT-05 "Athlete zones calculated" with heart rate and pace zones and the HR zones Z1–Z5. If the athlete has no running profile at startup, the start values from Feature-001 are stored: LT HR 169, LT pace 4:29/km, max HR 189 and 25 km per week. SVC-02 "Weekly distance calculator" reacts to completed workouts (Feature-004 EVT-03/EVT-04/EVT-05) and records EVT-06 "Weekly distance calculated": the average run km of the latest 4 complete weeks with completed workouts (at least 2, recovery runs not counted, whole km). A weekly distance the athlete enters applies until there are 2 complete weeks after it. The plan's start volume stays locked (Plan-rules.md R-20), and the plan only adapts down when the athlete runs less than 80 % of the planned volume in 2 complete weeks in a row (R-27).
 
@@ -17,9 +20,12 @@ The code is written from the features in `../ProducktOwner/features/`. This slic
 
 - **Feature-007 "Approve LT after race"**: VIEW-01 "Race result" (`#/race-result`) with CMD-01 "Record race result" → AGG-01 Race → EVT-01 "Race result recorded". SVC-01 "LT estimator" reacts to EVT-01 and executes CMD-02 "Estimate LT" → AGG-02 Athlete → EVT-02 "LT proposed" with LT pace from Jack Daniels' VDOT and LT HR from 10 km (average HR) or half marathon (average HR / 0.96), rounded to whole seconds and whole beats. EVT-02 leads to VIEW-02 "LT proposal" (`#/lt-proposal`), where the athlete executes CMD-03 "Approve LT" → AGG-03 Athlete → EVT-03 "LT approved" or CMD-04 "Reject LT" → EVT-04 "LT rejected". EVT-03 is the stimulus EVT-07 in Feature-002: Feature-002 SVC-01 calculates the zones (EVT-05), and Feature-002 VIEW-01 and Feature-006's predicted time follow the approved LT.
 
-- **Feature-008 "Manage app settings"** (version 18): VIEW-01 "Athlete Settings" (`#/settings`, opened from the "Profile" tab) with CMD-02 "Set Garmin Connect API key" → AGG-02 Athlete Settings → EVT-02 "Garmin Connect API key updated". SVC-02 "Garmin Connect Service" reacts to EVT-02 and executes CMD-01 "Get userprofile/settings" in EXT-01 "Garmin Connect" → EVT-01 "Garmin Connected" or EVT-03 "Garmin connection failed" (the key is discarded, and VIEW-01 shows why). SVC-03 "Garmin Connect Service" reacts to EVT-01 and executes CMD-03 "Update Athlete settings" → AGG-03 → EVT-04 "Garmin Connect account connected". The key is stored encrypted and is never shown again. CMD-04 "Set coach feedback" → EVT-05 "Coach feedback set": coach feedback with or without AI, and the AI API key (stored encrypted in `ai_api_keys`, never in an event, never shown again).
+- **Feature-008 "Manage app settings"** (version 18): VIEW-01 "Athlete Settings" (`#/settings`, opened from the "Profile" tab) with CMD-02 "Set Garmin Connect API key" → AGG-02 Athlete Settings → EVT-02 "Garmin Connect API key updated". SVC-02 "Garmin Connect Service" reacts to EVT-02 and executes CMD-01 "Get userprofile/settings" in EXT-01 "Garmin Connect" → EVT-01 "Garmin Connected" or EVT-03 "Garmin connection failed" (the key is discarded, and VIEW-01 shows why). SVC-03 "Garmin Connect Service" reacts to EVT-01 and executes CMD-03 "Update Athlete settings" → AGG-03 → EVT-04 "Garmin Connect account connected". The key is stored encrypted and is never shown again.
+- **Feature-016 "Manage health data consent"** (Athlete): the consent to health data (GDPR article 9) is optional on "New user" and can be withdrawn and given again under Athlete Settings (`/api/health-data-consent`, event `HealthDataConsentSet` in `athlete:<username>`). Without it the health features are paused: completing with Garmin, a file or details, setting LT and recording race results answer `409` with `code` = `HEALTH_DATA_CONSENT_REQUIRED`; zones, LT estimate, weekly distance, the training plan and coach feedback are not calculated; the views hide the health data (`healthDataPaused`). The predefined athlete's starting values are stored when it gives the consent.
+- **Feature-017 "Set AI API key"** (Coach, admin only): the admin sets NextStep's OpenAI API key on the page "AI settings" (Profile → "AI settings", `#/admin/ai`, API `/api/coach/admin/ai-settings`). It is stored encrypted in the table `ai_api_key` and never shown again; until it is set, `RUNNINGCOACH_OPENAI_API_KEY` is used, and without any key the feedback is written from templates.
+- **Feature-015 "Manage coach feedback settings"** (Coach): VIEW-01 "Coach feedback settings" (on the Athlete settings page) → CMD-01 "Set coach feedback" → AGG-01 Coach feedback settings → EVT-01 "Coach feedback set" (stream `coach-settings:<username>`): the athlete's consent to coach feedback with AI (version 3; also given on "New user"). NextStep uses one key of its own (Feature-017); the athletes' own AI keys were dropped (V5).
 
-Feature-006's EVT-02, EVT-03, EVT-04 and EVT-06 are stimuli to Feature-003 SVC-01 (EVT-09, EVT-10, EVT-11 and EVT-12), and Feature-007's EVT-03 "LT approved" leads via Feature-002 EVT-05 to EVT-08, so the training plan is recalculated from the next Monday after an approved LT. SVC-01 reads stimuli in the streams `athlete-profile:<username>` and `goal:<username>`; Athlete Profile does not know Training Plan.
+Feature-006's EVT-02, EVT-03, EVT-04 and EVT-06 are stimuli to Feature-003 SVC-01 (EVT-09, EVT-10, EVT-11 and EVT-12), and Feature-007's EVT-03 "LT approved" leads via Feature-002 EVT-05 to EVT-08, so the training plan is recalculated from the next Monday after an approved LT. SVC-01 reads stimuli in the streams `athlete-profile:<username>` and `goal:<username>`; Athlete Profile does not know the training plan. In the Coach app `TrainingPlanTrigger` reacts when those streams arrive from the river (2 seconds after the latest change); with all apps in one process the plan is calculated when it is read.
 
 ## Prerequisites
 
@@ -106,27 +112,36 @@ No training plan is imported. Set a primary goal (Goals) and available days (Pro
 
 ## Run in Docker
 
-The app can also run as a container next to Postgres. The `Dockerfile` builds the jar with the Gradle wrapper (without the tests) and runs it on a Java 21 JRE as a non-root user. In `docker-compose.yml` the service `app` has the profile `app`, so `docker compose up -d` still starts only Postgres for `bootRun`.
+`docker-compose.yml` runs NextStep as in "Architecture: three apps": Postgres, RabbitMQ, the three apps (one image, `nextstep-app`) and Caddy. Everything except Postgres has the profile `app`, so `docker compose up -d` still starts only Postgres for `bootRun`. The `Dockerfile` builds the jar with the Gradle wrapper (without the tests) and runs it on a Java 21 JRE as a non-root user.
 
-Set the three environment variables (see above) in the shell, then build and start:
+Besides the three environment variables above, the stack needs `RUNNINGCOACH_RABBITMQ_PASSWORD`: the password of the RabbitMQ user `nextstep`, also for the management UI. Keep it with the others, e.g. in `~/.config/runningcoach/env`, then build and start:
 
 ```bash
-docker compose --profile app up -d --build
+set -a; . ~/.config/runningcoach/env; set +a
+docker compose -p runningcoach --profile app up -d --build
 ```
 
-The app answers on http://localhost:8080 and uses the same database as `bootRun` (the volume `postgres-data`). The server runs in the time zone Europe/Copenhagen. Follow the log with `docker compose --profile app logs -f app`, and stop it with `docker compose --profile app stop app`. Do not run `bootRun` on port 8080 at the same time.
+| Address | What |
+|---|---|
+| http://localhost:8080 | NextStep through Caddy (also http://nextstep with the local DNS) |
+| http://localhost:15672 | RabbitMQ management: exchanges, queues, messages and consumers (user `nextstep`) |
+
+The apps use their own databases on the Postgres server: `nextstep_admin`, `nextstep_athlete` and `nextstep_coach` (created by `docker/postgres-init/` when the volume is new). `bootRun` uses `runningcoach`. The servers run in the time zone Europe/Copenhagen. Follow a log with `docker compose -p runningcoach logs -f athlete`. Do not run `bootRun` on port 8080 at the same time.
+
+**From one database to three.** `deploy/migrate-to-three-apps.py` moved the data in `runningcoach` into the three databases on 14 November 2026 (see the script for what it moves). Run it only on empty databases, before the apps start the first time. The database `runningcoach` is kept unchanged as a backup.
 
 ## Deploy to Hetzner
 
-In production Running Coach runs on one Hetzner Cloud server (CPX22: 2 vCPU, 4 GB RAM) with Caddy, the app and Postgres in Docker Compose. The files are in `deploy/`:
+In production NextStep runs on one Hetzner Cloud server (CPX22: 2 vCPU, 4 GB RAM) with Caddy, Administration, Athlete, Coach, RabbitMQ and Postgres in Docker Compose, as in "Architecture: three apps". The three apps are one image with a Spring profile each and get at most 512 MB heap each. The files are in `deploy/`:
 
 | File | What it does |
 |---|---|
-| `compose.prod.yml` | Caddy, the app and Postgres. Only Caddy has open ports (80 and 443); the app and Postgres are only reachable on the internal network |
-| `Caddyfile` | HTTPS with a certificate from Let's Encrypt for the domain in `RUNNINGCOACH_DOMAIN`, forwarded to the app |
+| `compose.prod.yml` | Caddy, the three apps, RabbitMQ and Postgres (a database per app). Only Caddy has open ports (80 and 443); RabbitMQ's management UI listens on the server's localhost only |
+| `Caddyfile` | HTTPS with a certificate from Let's Encrypt for the domain in `RUNNINGCOACH_DOMAIN`, the routing by path and the shared login (the same as `docker/Caddyfile`) |
 | `.env.example` | The values the server needs; copied to `.env` on the server |
-| `deploy.sh` | Pulls the image from GitHub Container Registry and starts it; `runningcoach-deploy.timer` runs it every 5 minutes |
-| `backup.sh` | Backs up the database to a Storage Box with restic; `runningcoach-backup.timer` runs it every night at 03:30 |
+| `deploy.sh` | Pulls the image from GitHub Container Registry, moves the data the first time (`migrate-to-three-apps.py`) and starts the apps; `runningcoach-deploy.timer` runs it every 5 minutes |
+| `migrate-to-three-apps.py` | Moves the single app's database into the three apps' databases once, before they start (see the script). Needs `python3`, which the server has |
+| `backup.sh` | Backs up the databases to a Storage Box with restic; `runningcoach-backup.timer` runs it every night at 03:30 |
 | `cloud-init.yml` | Sets up the server when it is created: the user `deploy`, SSH without root and passwords, restic and nightly security updates |
 
 GitHub Actions (`../.github/workflows/running-coach.yml`) runs the tests on every push to `main` that changes `RunningCoach/`, builds the image and pushes it to `ghcr.io/tokeboisen/running-coach` with the tags `latest` and `sha-<commit>` (the first 7 characters). The server pulls `latest` itself, so GitHub needs no access to the server, and SSH stays closed to everyone but you.
@@ -147,11 +162,11 @@ GitHub Actions (`../.github/workflows/running-coach.yml`) runs the tests on ever
 From this folder on your machine, copy the files to the server:
 
 ```powershell
-scp deploy/compose.prod.yml deploy/Caddyfile deploy/.env.example deploy/deploy.sh deploy/backup.sh deploy@<server>:/opt/runningcoach/
+scp deploy/compose.prod.yml deploy/Caddyfile deploy/.env.example deploy/deploy.sh deploy/migrate-to-three-apps.py deploy/backup.sh deploy@<server>:/opt/runningcoach/
 scp deploy/runningcoach-deploy.service deploy/runningcoach-deploy.timer deploy/runningcoach-backup.service deploy/runningcoach-backup.timer deploy@<server>:/tmp/
 ```
 
-On the server, fill in `.env` (see `.env.example`): the domain, a database password (`openssl rand -hex 32`) and the three secrets from "Environment variables" in single quotes. Keep a copy of `.env` in a password manager: without `RUNNINGCOACH_GARMIN_ENCRYPTION_KEY`, the stored Garmin and AI API keys cannot be read after a restore.
+On the server, fill in `.env` (see `.env.example`): the domain, a database password (`openssl rand -hex 32`), a RabbitMQ password (`openssl rand -hex 24`) and the three secrets from "Environment variables" in single quotes. Keep a copy of `.env` in a password manager: without `RUNNINGCOACH_GARMIN_ENCRYPTION_KEY`, the stored Garmin and AI API keys cannot be read after a restore.
 
 ```bash
 cd /opt/runningcoach
@@ -168,7 +183,15 @@ The image is private on GitHub Container Registry until it is made public (on Gi
 docker login ghcr.io -u tokeboisen
 ```
 
-Open `https://<the domain>`. Follow the app's log with `docker compose logs -f app` in `/opt/runningcoach` (`.env` sets `COMPOSE_FILE`, so plain `docker compose` uses `compose.prod.yml`).
+Open `https://<the domain>`. Follow an app's log with e.g. `docker compose logs -f athlete` in `/opt/runningcoach` (`.env` sets `COMPOSE_FILE`, so plain `docker compose` uses `compose.prod.yml`). RabbitMQ's management UI (queues, messages, consumers; user `nextstep`) is reached through an SSH tunnel: `ssh -L 15672:localhost:15672 deploy@<server>`, then http://localhost:15672.
+
+### From the single app to three apps
+
+A server that runs the single app from before the split (compose service `app`, database `runningcoach`) is moved like this:
+
+1. Until the files on the server are replaced, the timer keeps pulling `latest` and runs the new image as the single app: without a Spring profile all three apps run in one process on `runningcoach`, without the river. Nothing changes for the athlete.
+2. Add `RUNNINGCOACH_RABBITMQ_PASSWORD` to `.env` (`openssl rand -hex 24`), copy the files in `deploy/` to the server (above) and run `bash deploy.sh`. It stops the single app, moves its data into `nextstep_admin`, `nextstep_athlete` and `nextstep_coach`, marks them as migrated and starts the three apps; `--remove-orphans` removes the old container. The database `runningcoach` is kept unchanged.
+3. If the move fails, the script drops the new databases again and starts the single app, so the timer simply tries again in 5 minutes; `journalctl -u runningcoach-deploy` shows why. The move was tested locally on a copy of the data, from the old `compose.prod.yml` to the new one.
 
 ### Updates and rollback
 
@@ -179,11 +202,11 @@ bash /opt/runningcoach/deploy.sh sha-1a2b3c4
 bash /opt/runningcoach/deploy.sh latest
 ```
 
-The timer only pulls the app. Caddy and Postgres (minor versions of `postgres:17`) are updated by hand, e.g. once a month, with `docker compose pull && docker compose up -d` in `/opt/runningcoach`. A new major version of Postgres requires a dump and a restore. If a file in `deploy/` changes, copy it to the server again and run `bash deploy.sh`; after a change to a unit, run `sudo systemctl daemon-reload` first.
+The timer only pulls the apps' image. Caddy, RabbitMQ and Postgres (minor versions of `postgres:17`) are updated by hand, e.g. once a month, with `docker compose pull && docker compose up -d` in `/opt/runningcoach`. A new major version of Postgres requires a dump and a restore. If a file in `deploy/` changes, copy it to the server again and run `bash deploy.sh`; after a change to a unit, run `sudo systemctl daemon-reload` first.
 
 ### Backups
 
-Hetzner's Backups copy the whole server every day and keep 7 copies. In addition, `backup.sh` dumps the database every night and stores it encrypted with restic on a Storage Box, so the data survives even if the server is lost.
+Hetzner's Backups copy the whole server every day and keep 7 copies. In addition, `backup.sh` dumps the databases every night (`nextstep_admin`, `nextstep_athlete`, `nextstep_coach` and the old `runningcoach`, one file each) and stores them encrypted with restic on a Storage Box, so the data survives even if the server is lost.
 
 1. Order a Storage Box (BX11) and turn on SSH support in its settings. Its user is called e.g. `u123456`.
 2. On the server as `deploy`, make a key and give it to the Storage Box (port 23):
@@ -221,19 +244,24 @@ Hetzner's Backups copy the whole server every day and keep 7 copies. In addition
 
 ### Restore
 
-Try a restore once before the data matters. It replaces the database with the newest backup:
+Try a restore once before the data matters. It replaces the three apps' databases with the newest backup (snapshots from before the split hold only `runningcoach.dump`):
 
 ```bash
 cd /opt/runningcoach
 export RESTIC_REPOSITORY=sftp:storagebox:runningcoach RESTIC_PASSWORD_FILE=/opt/runningcoach/restic-password
 restic snapshots
-restic dump latest runningcoach.dump > /tmp/runningcoach.dump
-docker compose stop app
-docker compose exec -T postgres dropdb -U runningcoach runningcoach
-docker compose exec -T postgres createdb -U runningcoach runningcoach
-docker compose exec -T postgres pg_restore -U runningcoach -d runningcoach < /tmp/runningcoach.dump
-docker compose start app
-rm /tmp/runningcoach.dump
+docker compose stop administration athlete coach
+for db in nextstep_admin nextstep_athlete nextstep_coach; do
+  restic dump latest "/opt/runningcoach/backup-dumps/$db.dump" > "/tmp/$db.dump"
+  docker compose exec -T postgres dropdb -U runningcoach --force "$db"
+  docker compose exec -T postgres createdb -U runningcoach "$db"
+  docker compose exec -T postgres pg_restore -U runningcoach -d "$db" < "/tmp/$db.dump"
+  # Sends the app's Events to the river again: the others skip copies they already have and get those they miss.
+  docker compose exec -T postgres psql -U runningcoach -d "$db" -c "UPDATE river_outbox SET position = 0"
+  rm "/tmp/$db.dump"
+done
+docker compose exec -T postgres psql -U runningcoach -d postgres -c "COMMENT ON DATABASE nextstep_admin IS 'NextStep: migrated from runningcoach'"
+docker compose start administration athlete coach
 ```
 
 The login password, the cookie key and the encryption key are not in the backup; they come from `.env`.
@@ -261,7 +289,7 @@ Today (`#/`) shows a message with the button "Record race result" from the day a
 
 ## API
 
-All endpoints require login (cookie). Without login, `/api/…` answers `401`. `day` is the weekday from 0 (Monday) to 6 (Sunday), and `week` counts from 1.
+All endpoints require login (cookie). Without login, `/api/…` answers `401`. `day` is the weekday from 0 (Monday) to 6 (Sunday), and `week` counts from 1. Through Caddy, `/api/coach/…` goes to Coach, `/api/current-user` to Administration and the rest to Athlete.
 
 | Method | Path | Model |
 |---|---|---|
@@ -289,8 +317,12 @@ All endpoints require login (cookie). Without login, `/api/…` answers `401`. `
 | POST | `/api/lt-proposal/approve-lt` | Feature-007 CMD-03 → EVT-03 → Feature-002 EVT-07 → Feature-002 SVC-01 → CMD-04 → EVT-05; no body |
 | POST | `/api/lt-proposal/reject-lt` | Feature-007 CMD-04 → EVT-04; no body |
 | GET | `/api/athlete-settings?date=YYYY-MM-DD` | Feature-008 VIEW-01: `garminConnect` with `connected`, `expiry`, `connectedAt`, `expired` (the expiry date has passed), `failure` and `failedAt` (Garmin rejected the latest key) and `checking`. The key is never included |
-| POST | `/api/athlete-settings/set-coach-feedback` | Feature-008 CMD-04 → EVT-05; body `{"aiFeedback": true, "aiApiKey": "…"}` (the key only when a new one is entered) |
-| POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/coach-feedback` | Feature-012 CMD-01 → EVT-03 → CMD-02/CMD-03 → EVT-04/EVT-05; answers the written feedback |
+| GET | `/api/coach/settings` | Feature-015 VIEW-01 (Coach): `aiFeedback` and `aiApiKeySet`. The key is never included |
+| POST | `/api/coach/settings` | Feature-015 CMD-01 → EVT-01 (Coach); body `{"aiFeedback": true, "aiApiKey": "…"}` (the key only when a new one is entered); `204` or `400` with the reason in `detail` |
+| POST | `/api/training-plans/{trainingPlan}/workouts/{workout}/complete-with-activity-file` | Feature-004 CMD-05 → EVT-06; multipart with the FIT or TCX file in `file` (≤ 10 MB) and the optional `effort` and `feel`; `400` when the file cannot be used, `409` when the run already completed a workout |
+| GET/POST | `/api/health-data-consent` | Feature-016 VIEW-01 / CMD-01; body `{"consent": true}` |
+| GET/POST | `/api/coach/admin/ai-settings` | Feature-017 VIEW-01 / CMD-01 (admin only, else `403`); body `{"aiApiKey": "…"}`; the key is never returned |
+| POST | `/api/coach/feedback/{trainingPlan}/{workout}` | Feature-012 CMD-01 → EVT-03 → CMD-02/CMD-03 → EVT-04/EVT-05 (Coach); answers the written feedback |
 | POST | `/api/athlete-settings/set-garmin-connect-api-key?date=YYYY-MM-DD` | Feature-008 CMD-02 → EVT-02 → SVC-02 → CMD-01 → EXT-01 → EVT-01 → SVC-03 → CMD-03 → EVT-04, or EVT-03; body `{"apiKey": "<the key>", "expiry": "2027-01-30"}` |
 
 The GET response has weeks with days, workouts (with `id`, `completed`, `completedActivity` (AGG-04) and `garminActivity` (AGG-03)), the week's key figures (`runningTime` in minutes without recovery runs, `recoveryRuns`, `completed`/`workouts`, `previousWeek`/`nextWeek`) and `today`: what the Today filter shows on the date (`WORKOUT`, `REST`, `BEFORE_START` or `COMPLETED`), and `currentWeek`. Activity steps with pace as the target have `paceRange` (the pace range). Without `date`, the server's date is used.
@@ -341,20 +373,36 @@ src/main/kotlin/dk/nextstep/runningcoach/
   athleteprofile/managerunningprofile/ Feature-002: CMD-01–CMD-04, SVC-01, the zone calculation and VIEW-01; the fold of Athlete also reads Feature-007's EVT-02–EVT-04
   athleteprofile/managegoals/          Feature-006: AGG-01–AGG-04 Goal, CMD-01–CMD-05, SVC-01 "Set default goal" and VIEW-01
   athleteprofile/approveltafterrace/   Feature-007: AGG-01 Race, CMD-01–CMD-04, SVC-01 "LT estimator", VIEW-01 "Race result" and VIEW-02 "LT proposal"
-  athleteprofile/manageappsettings/  Feature-008: AGG-02–AGG-04 Athlete Settings, CMD-01–CMD-04 (coach feedback setting and AI API keys), SVC-02/SVC-03 "Garmin Connect Service", the encrypted key and VIEW-01 "Athlete Settings"
+  athleteprofile/manageappsettings/  Feature-008: AGG-02/AGG-03 Athlete Settings, CMD-01–CMD-03, SVC-02/SVC-03 "Garmin Connect Service", the encrypted key and VIEW-01 "Athlete Settings"; CoachFeedbackSettings.kt is Feature-015 in Coach (the coach feedback setting and AI API keys)
+  athleteprofile/createathlete/       Feature-014: SVC-01 "Create athlete"
   trainingplan/calculatetrainingplan/  Feature-003: AGG-03 Training plan, AGG-02 Workout, EVT-02, SVC-01 "Training plan engine" (TrainingPlanEngine), CMD-01 (CalculateWorkouts and WorkoutZones) and CMD-02 (PlanBlocksAndWeeks)
   trainingplan/completeworkout/        Feature-004: CMD-01–CMD-04, EVT-02–EVT-05, AGG-03/AGG-04, the Garmin list and the read side for VIEW-01/VIEW-03
   trainingplan/viewathletestatistics/ Feature-011: VIEW-01 "Statistics" (plan compliance, km per week, training load)
   trainingplan/coachfeedback/        Feature-012: WorkoutAssessor (Feedback-rules.md), templates, ClaudeFeedbackAi (Anthropic Java SDK) and CoachService
-  usermanagement/                      Feature-001: static login, login page, remember-me cookie and CSRF
+  usermanagement/                      Feature-001, Feature-010 and Feature-013 (Administration): static login, Create user, login page, remember-me cookie, CSRF, admin pages and the privacy policy
+  platform/                            the three apps: the profiles, the shared login (SharedLogin.kt) and the event river (River.kt)
 src/main/resources/
-  db/migration/                        Flyway migrations (V1__events.sql, V2__garmin_connect_keys.sql, V3__ai_api_keys.sql)
+  db/migration/                        Flyway migrations (V1__events.sql, V2__garmin_connect_keys.sql, V3__ai_api_keys.sql, V4__river_outbox.sql)
   pages/login.html                     the login page
   static/                              the web app: index.html, app.js, app.css (the design system's CSS), icons and manifest
 src/test/kotlin/…                      integration tests against Postgres in Testcontainers and a fake Garmin (garminconnect/FakeGarminConnect.kt)
 ```
 
-The packages follow the bounded contexts (Athlete Profile, Training Plan, User Management) and use cases, and the code mentions the element IDs, so it can be traced back to the model.
+The packages follow the use cases (the bounded contexts are now User Management, Athlete Profile, Training and Coaching; the package names are from before the split), and the code mentions the element IDs, so it can be traced back to the model.
+
+## Architecture: three apps
+
+| App | Profile | Owns (sends to the river) | Receives | Database |
+|---|---|---|---|---|
+| Administration | `administration` | `user` | – | `nextstep_admin` |
+| Athlete | `athlete` | `athlete`, `athlete-profile`, `goal`, `race`, `athlete-settings`, `workout` | `user`, `training-plan`, `coach-feedback` | `nextstep_athlete` |
+| Coach | `coach` | `training-plan`, `coach-feedback`, `coach-settings` | `user`, `athlete`, `athlete-profile`, `goal`, `workout` | `nextstep_coach` |
+
+- **Commands and queries** are a REST API per app. Caddy (`docker/Caddyfile`) gives one address and routes by path.
+- **Shared login:** Administration owns the login (session and remember-me cookie). For every other request Caddy asks Administration (`forward_auth` to `/auth/check`) and sends the user on in `X-NextStep-User` and `X-NextStep-Roles`; it removes those headers from the browser's request first. Athlete and Coach trust the headers (`TrustedHeaderSecurityConfig`), have no session of their own and are reachable only inside the Docker network. CSRF is the same double-submit cookie in all three.
+- **Event river:** RabbitMQ with the topic exchange `nextstep.events` and the routing key `<category>.<type>` (e.g. `goal.PrimaryGoalSet`). Each app sends its own Events through an outbox (`RiverPublisher`, the table `river_outbox`: it reads the event store in order and waits for RabbitMQ's confirm), so nothing is lost when RabbitMQ or the app restarts. Each app has a durable queue `<app>.events`, where Events wait while the app is stopped or being updated. `RiverConsumer` stores received Events as copies with their stream and version (`appendReplica`, a copy it already has is skipped), and the app reacts to copies like to its own (`EventsAppended`). A message that cannot be read is logged and dropped; a database error puts it back in the queue.
+- **Reactions across apps:** Athlete creates the athlete when a user is created (Feature-014). Coach recalculates the training plan when a goal or the running profile changes (Feature-003) and gives feedback when a workout gets a completed activity (Feature-012).
+- The settings are `runningcoach.river.*` (`RUNNINGCOACH_RIVER_ENABLED`, `_APP`, `_PUBLISH`, `_CONSUME`); without them the river is off.
 
 ### Event store
 
@@ -363,7 +411,10 @@ The table `events` has `position` (global order), `stream_id`, `version`, `type`
 | Stream | Events |
 |---|---|
 | `training-plan:<id>` | `TrainingPlanUpdated` (Feature-003 EVT-02) with the whole training plan (including Primary goal), all workouts with ID and the steps' zone, and `athlete`: the username of the athlete the plan belongs to. Plans from before version 31 (e.g. the formerly imported 5k-2026) are not used |
-| `workout:<workout-ID>` | `WorkoutCompleted` (EVT-02), `WorkoutCompletedWithGarminActivity` (EVT-04) with AGG-03 Completed activity from Garmin in `completedActivity` (among others `garminActivityId`, which marks the activity as chosen), `WorkoutCompletedManually` (EVT-05) and `WorkoutCompletionUndone` (EVT-03). AGG-03 and AGG-04 are the same concept, Completed activity, and are in the workout's stream, so CMD-02 removes them |
+| `workout:<workout-ID>` | `WorkoutCompleted` (EVT-02), `WorkoutCompletedWithGarminActivity` (EVT-04) with AGG-03 Completed activity from Garmin in `completedActivity` (among others `garminActivityId`, which marks the activity as chosen), `WorkoutCompletedManually` (EVT-05) and `WorkoutCompletionUndone` (EVT-03). AGG-03 and AGG-04 are the same concept, Completed activity, and are in the workout's stream, so CMD-02 removes them. Owned by Athlete |
+| `coach-feedback:<workout-ID>` | Feature-012 (Coach): `WorkoutAssessed` (EVT-03) and `CoachFeedbackWritten` (EVT-04/EVT-05) with `completionVersion`, the version of the workout's stream it assesses. A workout shows the latest feedback written since it was last completed |
+| `coach-settings:<username>` | Feature-015 (Coach): `CoachFeedbackSet` (EVT-01) with `aiFeedback` and `aiKey` (id of the encrypted key) |
+| `user:<username>` / `athlete:<username>` | Feature-001 `UserCreated` and Feature-010 `PasswordReset` (Administration; the river empties `passwordHash`), Feature-014 `AthleteCreated` (Athlete) |
 | `athlete-profile:<username>` | Feature-002: `LtUpdated` (EVT-02), `WeeklyDistanceSet` (EVT-03), `AvailableDaysSet` (EVT-04) and `AthleteZonesCalculated` (EVT-05). Feature-007: `LtProposed` (EVT-02) with Proposed LT HR, Proposed LT Pace and the race, `LtApproved` (EVT-03, Feature-002's stimulus EVT-07) with the new LT HR and LT pace, and `LtRejected` (EVT-04). Feature-002's AGG-01 to AGG-04 and Feature-007's AGG-02 and AGG-03 are the same concept, Athlete, and share a stream. The athlete's current LT is the latest `LtUpdated` or `LtApproved` (max HR is kept) |
 | `race:<username>` | Feature-007: `RaceResultRecorded` (EVT-01, AGG-01 Race: distance, `distanceInKm`, date, finishing time and average HR). Race is its own concept and has its own stream |
 | `athlete-settings:<username>` | Feature-008: `GarminConnectApiKeyUpdated` (EVT-02) with `key` (id of the encrypted key, never the key itself) and `expiry`, `GarminConnected` (EVT-01), `GarminConnectionFailed` (EVT-03) with the reason, and `GarminConnectAccountConnected` (EVT-04, AGG-03: Key, Expiry and Connected). AGG-02 and AGG-03 are the same concept, Athlete Settings |
@@ -438,4 +489,8 @@ After a Save in Profile and Goals and after "Approve LT", the web app fetches th
 
 ## Coach feedback with AI (Feature-012)
 
-With AI chosen in Athlete settings, `ClaudeFeedbackAi` calls the Claude API with the official Anthropic Java SDK (`com.anthropic:anthropic-java`) and the athlete's own AI API key: one request per feedback to the model `claude-opus-5-5` (property `runningcoach.ai.model`), with the assessment, the planned workout and the zones, and a typed JSON answer (summary, went well, adjust, next workouts). The athlete's name, email and other personal data are never sent. If Claude rejects the key, declines or cannot be reached, the feedback is written from templates and says why. The tests use `FakeFeedbackAi`; they never call Claude. `runningcoach.coach-feedback.automatic=false` switches off the automatic feedback after a completion.
+The coach is a hybrid (Feedback-rules.md version 2): the rules measure the workout and propose a verdict (`WorkoutAssessor`, `PeriodAssessor` for the periods of an activity file and the running form), and the AI – ChatGPT through OpenAI's Responses API (`OpenAiFeedbackAi`) – is the coach that writes the feedback as structured output. Everything to and from the AI passes the anti-corruption layer `AiCoachAcl`: out only whitelisted data without name, email, birthdate (only an age group), GPS or free text, with local references (S2.3, P4); in the answer must follow the schema, refer only to steps and periods that exist and use only numbers from the input, without LT changes or diagnoses. An answer that fails, a missing consent, the limits (3 AI feedbacks per workout and 10 per day per athlete) or an AI error give feedback from templates with the reason. The model is `RUNNINGCOACH_OPENAI_MODEL` (default `gpt-5`), the key is the admin's (Feature-017) or `RUNNINGCOACH_OPENAI_API_KEY`. The tests use `FakeFeedbackAi`; they never call OpenAI. `runningcoach.coach-feedback.automatic=false` switches off the automatic feedback after a completion, and `runningcoach.training-plan.automatic=false` Coach's automatic recalculation of the training plan.
+
+## Activity files (Feature-004 CMD-05)
+
+`trainingplan/completeworkout/activityfile/` reads FIT (an own decoder, no SDK) and TCX (StAX, XXE safe) into a normalized activity and matches its periods to the planned steps: by the watch's workout steps, by laps that follow the steps, or by detecting work and recovery from pace (thresholds as named constants in `ActivityPeriods`, to be tuned on real files); an easy run is split into thirds. GPS positions, names, notes and serial numbers are never read into the model, and the file is not kept. A run from the Garmin list also gets periods when Garmin gives its original FIT file (`/download-service/files/activity/{id}`; not yet verified against the Personal API).

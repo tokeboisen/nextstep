@@ -1,6 +1,32 @@
-dsl_version: '0.7'
+dsl_version: '0.9'
 product: Running Coach
 bounded_context:
   name: User Management
-  description: Manages users
+  description: >-
+    Users and their access: create a user with username (email), password, name, gender and birthdate,
+    log in and out, the shared login cookie for all NextStep apps, the admin role, resetting a user's
+    password and the privacy policy. The password is only stored as a hash and never leaves the context.
+    An athlete is not a user; Athlete Profile creates an athlete for each new user.
+  vision: >-
+    Every person has exactly one user, kept safely in one place, and the rest of NextStep only needs to
+    know who is logged in.
+  domain: Athlete Training
+  system: Administration
   lifecycle: as-is
+  classification: generic
+  capabilities:
+    - name: User accounts
+      description: Creating users and logging in with one shared login for all NextStep apps.
+      lifecycle: as-is
+      use_cases:
+        - Create user
+    - name: User administration
+      description: The admin resets a user's password.
+      lifecycle: as-is
+      use_cases:
+        - Reset password
+    - name: Privacy
+      description: The privacy policy for users and athletes (GDPR).
+      lifecycle: as-is
+      use_cases:
+        - Read privacy policy

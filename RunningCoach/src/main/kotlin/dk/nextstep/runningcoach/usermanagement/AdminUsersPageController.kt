@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import org.springframework.core.io.ClassPathResource
@@ -21,6 +23,7 @@ import org.springframework.web.util.HtmlUtils
  * admin can open it (every page under /admin requires the role ADMIN). The texts are in English (Feature-004, B4).
  */
 @Controller
+@Profile(Apps.ADMINISTRATION)
 class AdminUsersPageController(
     private val users: Users,
     private val service: ResetPasswordService,

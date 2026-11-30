@@ -1,6 +1,0 @@
-dsl_version: '0.7'
-product: Running Coach
-bounded_context:
-  name: Training Plan
-  description: ''
-  lifecycle: as-is

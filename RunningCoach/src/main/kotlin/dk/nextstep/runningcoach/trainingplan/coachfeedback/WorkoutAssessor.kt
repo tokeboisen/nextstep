@@ -9,14 +9,17 @@ import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WorkoutType
 import dk.nextstep.runningcoach.trainingplan.completeworkout.CompletedActivity
 import dk.nextstep.runningcoach.trainingplan.completeworkout.CompletedInterval
 import dk.nextstep.runningcoach.trainingplan.completeworkout.GarminCompletedActivity
+import dk.nextstep.runningcoach.trainingplan.completeworkout.FileCompletedActivity
+import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.PlannedSteps
 import java.math.BigDecimal
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * What CMD-01 "Assess workout" assesses: the planned [workout], its Completed activity from Garmin ([garmin]) or entered by
- * the athlete ([entered]), the athlete's [zones], whether View athlete statistics shows the overload warning, and the
- * same definition and variant run earlier with a Garmin activity ([previous]).
+ * What CMD-01 "Assess workout" assesses: the planned [workout], its Completed activity from an activity file ([file]), from
+ * Garmin ([garmin]) or entered by the athlete ([entered]), the athlete's [zones], whether View athlete statistics shows the
+ * overload warning, the same definition and variant run earlier ([previous]), and the athlete's earlier easy runs and long
+ * runs from activity files, newest first, for the running form baseline ([baseline], F-91).
  */
 data class AssessmentInput(
     val workout: Workout,
@@ -25,10 +28,22 @@ data class AssessmentInput(
     val zones: AthleteZonesCalculated?,
     val overloadWarning: Boolean,
     val previous: GarminCompletedActivity?,
+    val file: FileCompletedActivity? = null,
+    val baseline: List<FileCompletedActivity> = emptyList(),
 )
 
-/** The assessment of CMD-01, before it is recorded as EVT-03. */
-data class WorkoutAssessment(val verdict: Verdict, val findings: List<Finding>, val notAssessed: List<String>, val dataBasis: DataBasis)
+/**
+ * The assessment of CMD-01, before it is recorded as EVT-03: the proposed [verdict], the findings, what was not assessed,
+ * the data basis, the [measurements] and, for a quality workout from an activity file, the [quality] assessment.
+ */
+data class WorkoutAssessment(
+    val verdict: Verdict,
+    val findings: List<Finding>,
+    val notAssessed: List<String>,
+    val dataBasis: DataBasis,
+    val measurements: List<Measurement> = emptyList(),
+    val quality: QualityAssessment? = null,
+)
 
 /** CMD-01 "Assess workout" by TrainingParadigme/Feedback-rules.md. The rule IDs (F-xx, FP-xx) refer to that file. */
 object WorkoutAssessor {
@@ -63,10 +78,15 @@ object WorkoutAssessor {
 
     fun assess(input: AssessmentInput): WorkoutAssessment {
         val w = input.workout
-        val g = input.garmin
-        val dataBasis = if (g != null) DataBasis.GARMIN_SUMMARY else DataBasis.ENTERED
+        // F-05: an activity file is assessed by sections 3 and 4 from its summary, and by sections 3a and 5 from its periods.
+        val g = input.file?.summary() ?: input.garmin
+        val dataBasis = when {
+            input.file != null -> DataBasis.ACTIVITY_FILE
+            g != null -> DataBasis.GARMIN_SUMMARY
+            else -> DataBasis.ENTERED
+        }
         val findings = mutableListOf<Finding>()
-        val notAssessed = notAssessed(w, g)
+        val notAssessed = input.file?.let { notAssessed(it) } ?: notAssessed(w, g)
         val active = g?.intervals?.filter { it.kind == StepKind.RUN }.orEmpty()
         val activeHr = active.weightedAverage { it.averageHr } ?: g?.averageHr
         val activeMax = active.mapNotNull { it.maxHr }.maxOrNull() ?: g?.maxHr
@@ -126,13 +146,27 @@ object WorkoutAssessor {
 
         every(input, activePace, activeHr, findings)
 
+        var periods: PeriodAssessment? = null
+        if (input.file != null) {
+            // F-21 and F-24 are replaced by F-80 – F-83 when the periods are known.
+            findings.removeAll { it.rule == "F-21" || it.rule == "F-24" || it.rule == "F-04" }
+            periods = PeriodAssessor.assess(w.type, PlannedSteps.flatten(w), input.file, ltHr, input.baseline)
+            findings += periods.findings
+        }
+
         val verdict = when {
             incomplete -> Verdict.INCOMPLETE
             findings.any { it.assessment == Assessment.TOO_HARD } -> Verdict.TOO_HARD
             findings.any { it.assessment == Assessment.TOO_EASY } -> Verdict.TOO_EASY
             else -> Verdict.AS_PLANNED
         }
-        return WorkoutAssessment(verdict, findings, notAssessed, dataBasis)
+        return WorkoutAssessment(verdict, findings, notAssessed, dataBasis, periods?.measurements.orEmpty(), periods?.quality)
+    }
+
+    /** F-03: what an activity file cannot show. */
+    private fun notAssessed(file: FileCompletedActivity): List<String> = buildList {
+        if (file.averageHr == null && file.periods.none { it.averageHr != null }) add("HR")
+        if (!file.hasRunningDynamics()) add("running form")
     }
 
     /** F-20 – F-27: quality workouts. */

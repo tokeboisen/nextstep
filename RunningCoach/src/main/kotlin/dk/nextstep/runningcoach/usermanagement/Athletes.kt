@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import dk.nextstep.runningcoach.eventstore.EventStore
+import tools.jackson.databind.json.JsonMapper
 import java.time.LocalDate
 import java.time.Period
 import org.springframework.stereotype.Component
@@ -15,15 +17,21 @@ data class Athlete(val username: String, val name: String, val gender: String, v
 }
 
 /**
- * The athletes: the predefined athlete that belongs to the static login, and the athletes created with Create user
- * (Feature-001 EVT-01 "Athlete created").
+ * The athletes: the predefined athlete that belongs to the static login, and the athletes created for new users
+ * (Feature-014 "Create athlete"). An athlete is not a user but has one; Athlete and Coach both read athletes.
  */
 @Component
-class Athletes(private val users: Users) {
+class Athletes(
+    private val eventStore: EventStore,
+    private val jsonMapper: JsonMapper,
+) {
 
+    /** The predefined athlete, or the athlete created for the user (Feature-014 EVT-02 "Athlete created", stream `athlete:<username>`). */
     fun find(username: String): Athlete? =
         PREDEFINED.takeIf { it.username == username }
-            ?: users.athlete(username)?.let { Athlete(it.username, it.name, it.gender, it.birthdate) }
+            ?: eventStore.readStream(Users.athleteStream(username)).firstOrNull { it.type == AthleteCreated.TYPE }
+                ?.let { jsonMapper.readValue(it.data, AthleteCreated::class.java) }
+                ?.let { Athlete(it.username, it.name, it.gender, it.birthdate) }
 
     companion object {
         /** Feature-001: "the athlete Toke Boisen, Male, born 23 March 1978". */

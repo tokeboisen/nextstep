@@ -1,8 +1,45 @@
-# HTTPS for Running Coach (compose.prod.yml). Caddy gets the certificate from Let's Encrypt for the domain in
-# RUNNINGCOACH_DOMAIN and renews it itself; the domain's DNS record must point at the server, and ports 80 and 443 must
-# be open. Caddy sends X-Forwarded-Proto and X-Forwarded-For, which the app reads (forward-headers-strategy in
+# HTTPS and the shared login for NextStep (compose.prod.yml). Caddy gets the certificate from Let's Encrypt for the
+# domain in RUNNINGCOACH_DOMAIN and renews it itself; the domain's DNS record must point at the server, and ports 80 and
+# 443 must be open. Caddy sends X-Forwarded-Proto and X-Forwarded-For, which the apps read (forward-headers-strategy in
 # application.yml).
+#
+# Administration owns the login. For every other request Caddy asks Administration who is logged in (forward_auth to
+# /auth/check) and sends the user on in X-NextStep-User and X-NextStep-Roles. Without a login, Administration answers
+# 401 for the API and sends pages to /login. The routing is the same as docker/Caddyfile locally.
 {$RUNNINGCOACH_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy app:8080
+
+	# The user headers only ever come from Administration, never from the browser.
+	request_header -X-NextStep-User
+	request_header -X-NextStep-Roles
+
+	# Administration: login, logout, Create user, the admin pages, the privacy policy and the current user.
+	@administration path /login /logout /new-user /privacy /admin /admin/* /api/current-user
+	handle @administration {
+		reverse_proxy administration:8080
+	}
+
+	# Static files the login page also uses; open to everyone.
+	@public path /app.css /favicon.svg /manifest.webmanifest /icons/*
+	handle @public {
+		reverse_proxy athlete:8080
+	}
+
+	# Coach: coach feedback and its settings.
+	handle /api/coach/* {
+		forward_auth administration:8080 {
+			uri /auth/check
+			copy_headers X-NextStep-User X-NextStep-Roles
+		}
+		reverse_proxy coach:8080
+	}
+
+	# Athlete: the web app and everything else.
+	handle {
+		forward_auth administration:8080 {
+			uri /auth/check
+			copy_headers X-NextStep-User X-NextStep-Roles
+		}
+		reverse_proxy athlete:8080
+	}
 }

@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.core.io.ClassPathResource
 import org.springframework.security.web.csrf.CsrfToken
@@ -13,6 +15,7 @@ import org.springframework.web.util.HtmlUtils
  * been created (EVT-01 "Athlete created"), it says so. The texts are in English (Feature-004, B4).
  */
 @Controller
+@Profile(Apps.ADMINISTRATION)
 class LoginPageController {
 
     private val template: String = ClassPathResource("pages/login.html").inputStream.use { String(it.readAllBytes(), Charsets.UTF_8) }

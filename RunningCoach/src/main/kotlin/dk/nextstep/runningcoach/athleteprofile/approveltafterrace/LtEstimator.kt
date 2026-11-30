@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.approveltafterrace
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunningProfiles
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import dk.nextstep.runningcoach.usermanagement.Athlete
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service
  * approves it (CMD-03).
  */
 @Service
+@Profile(Apps.ATHLETE)
 class LtEstimator(private val profiles: AthleteRunningProfiles) {
 
     /** EVT-01 "Race result recorded" → SVC-01 → CMD-02. */

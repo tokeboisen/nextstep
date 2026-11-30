@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.managegoals
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.time.LocalDate
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service
  * EVT-05 "Primary goal set" with the default goal "Run longer".
  */
 @Service
+@Profile(Apps.ATHLETE)
 class SetDefaultGoal(private val goals: Goals) {
 
     /** EVT-04 "Primary goal removed" → SVC-01 → CMD-04. */

@@ -91,7 +91,17 @@ async function api(method,path,body){
   }
   return res.status===204?null:res.json();
 }
-async function load(){PLAN=await api('GET','/api/training-plan?date='+iso(todayDate()));LOAD_ERROR=false;MISSING=PLAN?null:await api('GET','/api/training-plan/missing')}
+let HEALTH=null;        // Feature-016: HealthDataConsent from GET /api/health-data-consent
+async function load(){
+  const [plan,health]=await Promise.all([api('GET','/api/training-plan?date='+iso(todayDate())),api('GET','/api/health-data-consent').catch(()=>HEALTH)]);
+  PLAN=plan;HEALTH=health;LOAD_ERROR=false;MISSING=PLAN?null:await api('GET','/api/training-plan/missing');
+}
+const paused=()=>!!(HEALTH&&!HEALTH.consent);
+/* Feature-016: while there is no consent to health data, Today says that the health features are paused */
+function pausedNoticeHTML(){
+  return paused()?`<div class="notice"><h3>Health features are paused</h3><p>Without your consent to health data, NextStep does not use your heart rate, LT, zones or activities: workouts can only be marked as completed, and the training plan and coach feedback are not updated. Your stored data is kept and shown again when you give the consent.</p>
+    <button type="button" class="navbtn wide" onclick="go('#/settings')">Athlete settings: health data ›</button></div>`:'';
+}
 /* Fetches the training plan again and only renders if something has changed (so a half-filled form is kept) */
 async function refresh(force){
   const before=JSON.stringify(PLAN);
@@ -102,6 +112,8 @@ async function refresh(force){
    stimuli when the plan is fetched after the last command, so it is calculated once (B6), and Today and Plan show the new plan */
 function reloadPlan(){return refresh(false)}
 const command=(id,name,body)=>api('POST',`/api/training-plans/${enc(PLAN.id)}/workouts/${enc(id)}/${name}`,body);
+/* Feature-012 CMD-01 "Assess workout" in the Coach app */
+const coachFeedback=id=>api('POST',`/api/coach/feedback/${enc(PLAN.id)}/${enc(id)}`);
 
 /* CMD-01 / CMD-02: the button toggles between "Mark as completed" and "✓ Completed". If it cannot be saved,
    the athlete is told, and the button keeps its state. CMD-01 is performed from the choice in completeWorkout. */
@@ -148,7 +160,7 @@ let PICK=null;   // the choice in the dialog: {id, list, failed, error, code, sa
 function completeWorkout(id){
   PICK={id,list:null,failed:false,error:'',code:'',saving:false};
   showPick();
-  loadGarminList();
+  if(!paused())loadGarminList();
 }
 async function loadGarminList(){
   const p=PICK;if(!p)return;
@@ -168,23 +180,63 @@ function garminRowHTML(a,disabled){
   return `<li><button type="button" class="garminrow" onclick="chooseGarmin(${a.garminActivityId})" ${disabled?'disabled':''}>
     <small>${esc(whenText(a.start))}</small><b>${esc(a.name||'Garmin activity')}</b><span>${esc(facts.join(' · '))}</span></button></li>`;
 }
+/* Feature-004: the three choices in this order – "Manual" (CMD-01, then VIEW-05), "Upload Garmin file" (CMD-05) and
+   "Choose from Garmin list" (CMD-03). Without consent to health data only "Manual" marks the workout as completed. */
 function showPick(){
   const p=PICK;if(!p)return;
-  let h=`<h3 id="dialog-title">Complete workout</h3><p class="muted" style="margin:0">Choose the Garmin activity you ran, or complete the workout without one.</p>`;
-  if(p.error)h+=`<div class="notice" role="alert"><p>${esc(p.error)}</p>${p.code==='CONNECT_GARMIN_AGAIN'?SETTINGS_BUTTON:''}</div>`;
-  if(!p.list&&!p.failed)h+=`<p class="muted" aria-live="polite">Loading your Garmin activities…</p>`;
-  else if(p.failed||p.list.status==='UNAVAILABLE'){
-    h+=`<div class="notice"><h3>Garmin Connect could not be reached</h3><p>Try again, or complete the workout without a Garmin activity.</p>
-      <button type="button" class="navbtn wide" onclick="loadGarminList()">Try again</button></div>`;
+  let h=`<h3 id="dialog-title">Complete workout</h3>`;
+  if(p.error)h+=`<div class="notice" role="alert"><p>${esc(p.error)}</p>${p.code==='CONNECT_GARMIN_AGAIN'||p.code==='HEALTH_DATA_CONSENT_REQUIRED'?SETTINGS_BUTTON:''}</div>`;
+  h+=`<h2>Manual</h2><p class="hint">${paused()?'Marks the workout as completed. Duration, distance and the activity need your consent to health data.':'Enter duration, distance, effort and feel yourself.'}</p>
+    <button class="donebtn" type="button" onclick="completeWithout()" ${p.saving?'disabled':''}>Complete manually</button>`;
+  if(paused()){
+    h+=`<div class="notice"><p>Uploading a Garmin file and choosing from the Garmin list are paused until you give your consent to health data.</p>${SETTINGS_BUTTON}</div>`;
+  }else{
+    h+=`<h2>Upload Garmin file</h2><form id="file-form" onsubmit="return uploadFile(event)" novalidate>
+      <label class="field">Activity file<small>A FIT or TCX file from Garmin Connect or from the watch, at most 10 MB. GPS positions are not kept.</small>
+        <input type="file" name="file" accept=".fit,.tcx,application/octet-stream,application/xml" ${p.saving?'disabled':''}></label>
+      <label class="field">Effort<small>Optional – only if the file has none. 1 (very easy) to 10 (maximal)</small><select name="effort"><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+      <label class="field">Feel<small>Optional – only if the file has none</small><select name="feel"><option value="">–</option>${[0,25,50,75,100].map(n=>`<option value="${n}">${feelText(n)}</option>`).join('')}</select></label>
+      <button class="donebtn" type="submit" ${p.saving?'disabled':''}>Upload and complete</button></form>
+      <h2>Choose from Garmin list</h2>`;
+    if(!p.list&&!p.failed)h+=`<p class="muted" aria-live="polite">Loading your Garmin activities…</p>`;
+    else if(p.failed||p.list.status==='UNAVAILABLE'){
+      h+=`<div class="notice"><h3>Garmin Connect could not be reached</h3><p>Try again, or use another choice.</p>
+        <button type="button" class="navbtn wide" onclick="loadGarminList()">Try again</button></div>`;
+    }
+    else if(p.list.status==='CONNECT_GARMIN_AGAIN'){
+      h+=`<div class="notice"><h3>Connect Garmin again</h3><p>Garmin Connect is not connected, or Garmin rejected the key. Connect it in Athlete settings under Profile, or use another choice.</p>${SETTINGS_BUTTON}</div>`;
+    }
+    else if(!p.list.activities.length)h+=`<p class="hint">No runs from the last 7 days that have not been chosen.</p>`;
+    else h+=`<p class="hint">Your runs from Garmin Connect from the last 7 days, newest first.</p><ul class="glist">${p.list.activities.map(a=>garminRowHTML(a,p.saving)).join('')}</ul>`;
   }
-  else if(p.list.status==='CONNECT_GARMIN_AGAIN'){
-    h+=`<div class="notice"><h3>Connect Garmin again</h3><p>Garmin Connect is not connected, or Garmin rejected the key. Connect it in Athlete settings under Profile. You can still complete the workout without a Garmin activity.</p>${SETTINGS_BUTTON}</div>`;
-  }
-  else if(!p.list.activities.length)h+=`<p class="hint">No runs from the last 7 days that have not been chosen.</p>`;
-  else h+=`<p class="hint">Your runs from Garmin Connect from the last 7 days, newest first.</p><ul class="glist">${p.list.activities.map(a=>garminRowHTML(a,p.saving)).join('')}</ul>`;
-  h+=`<button class="donebtn" type="button" onclick="completeWithout()" ${p.saving?'disabled':''}>Complete without a Garmin activity</button>
-    <button class="navbtn wide" type="button" onclick="closePick()" ${p.saving?'disabled':''}>Cancel</button>`;
+  h+=`<button class="navbtn wide" type="button" onclick="closePick()" ${p.saving?'disabled':''}>Cancel</button>`;
   showDialog(h);
+}
+/* CMD-05 "Complete with activity file": the file is sent as multipart; the server reads it and keeps only AGG-05 */
+async function uploadFile(e){
+  e.preventDefault();
+  const p=PICK;if(!p||p.saving)return false;
+  const f=e.target, file=f.elements.file.files[0];
+  if(!file){p.error='Choose a FIT or TCX file.';showPick();return false}
+  if(file.size>10*1024*1024){p.error='The file is larger than 10 MB.';showPick();return false}
+  const body=new FormData();body.append('file',file);
+  if(f.elements.effort.value)body.append('effort',f.elements.effort.value);
+  if(f.elements.feel.value)body.append('feel',f.elements.feel.value);
+  p.saving=true;p.error='';p.code='';showPick();
+  try{
+    const res=await fetch(`/api/training-plans/${enc(PLAN.id)}/workouts/${enc(p.id)}/complete-with-activity-file`,
+      {method:'POST',headers:{'X-XSRF-TOKEN':cookie('XSRF-TOKEN'),'Accept':'application/json'},body,credentials:'same-origin'});
+    if(res.status===401){location.href='/login';return false}
+    if(!res.ok){let j={};try{j=await res.json()}catch(x){}throw Object.assign(new Error('HTTP '+res.status),{status:res.status,detail:j.detail,code:j.code})}
+    delete ERRORS[p.id];
+    PICK=null;closeDialog();
+    await refresh(true);
+    awaitFeedback(p.id);
+  }catch(x){
+    if(PICK!==p)return false;
+    p.saving=false;p.error=x.detail&&[400,409,413].includes(x.status)?x.detail:x.status===413?'The file is larger than 10 MB.':SAVE_ERROR;p.code=x.code||'';showPick();
+  }
+  return false;
 }
 function closePick(){PICK=null;closeDialog()}
 /* CMD-03: the Garmin activity is fetched from Garmin Connect and stored as the Completed activity (EVT-04). If the server
@@ -244,6 +296,49 @@ function garminActivityHTML(a){
       </tbody></table></div>`;
   }
   return h+`<p class="hint">From Garmin Connect.</p>`;
+}
+
+/* VIEW-04 "Completed activity" from an activity file (AGG-05): the summary, the periods against their planned steps,
+   a chart of HR and pace, and running dynamics when the file has them */
+function fileActivityHTML(s,a,fromGarmin){
+  const facts=[
+    [km(a.distance),'distance'],[fmtDuration(a.duration),'duration'],
+    [a.movingTime!=null?fmtDuration(a.movingTime):null,'moving time'],[a.averagePace!=null?fmtPace(a.averagePace):null,'average pace /km'],
+    [a.averageHr,'average HR'],[a.maxHr,'max HR'],[a.cadence,'cadence (spm)'],
+    [a.elevationGain!=null?a.elevationGain+' m':null,'ascent'],[a.aerobicEffect,'aerobic effect'],[a.anaerobicEffect,'anaerobic effect'],
+    [a.effort!=null?a.effort+'/10':null,'effort'],[a.feel!=null?feelText(a.feel):null,'feel'],
+  ].filter(f=>f[0]!=null);
+  const run=parseDate(s.date), start=localDateTime(a.start);
+  const other=start&&iso(start)!==iso(run)?` · Run on ${dayName(start)} ${dLong(start)}`:'';
+  let h=fromGarmin?`<h2>Periods</h2>`:`<h2>Completed activity</h2><div class="card">
+    <p style="margin:0"><b>Activity file (${esc(a.fileType)})</b></p><p class="muted" style="margin:.1rem 0 0">${esc(whenText(a.start)+other)}${a.device?' · '+esc(a.device):''}</p>
+    <div class="actmeta" style="margin-top:.8rem">${facts.map(([v,l])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div></div>
+    <h2>Periods</h2>`;
+  const checks=Object.fromEntries((s.periodChecks||[]).map(c=>[c.period,c]));
+  const mark=ok=>ok==null?'':ok?' <span class="ok" title="On target">✓</span>':' <span class="off" title="Not on target">✗</span>';
+  const c=v=>v==null?'–':esc(v);
+  h+=`<div class="card tablewrap"><table><thead><tr><th>Period</th><th>Step</th><th>Duration</th><th>Distance</th><th>Pace /km</th><th>HR</th><th>Max HR</th><th>Cadence</th></tr></thead><tbody>
+    ${a.periods.map((p,i)=>{const k=checks['P'+(i+1)]||{};return `<tr><td><b>P${i+1}</b></td><td>${esc(k.step||(p.kind?(KIND[p.kind]||[p.kind])[0]:['First third','Middle third','Last third'][i]||''))}</td>
+      <td class="n">${fmtDuration(p.duration)}</td><td class="n">${km(p.distance/1000)}</td><td class="n">${p.averagePace!=null?fmtPace(p.averagePace):'–'}${mark(k.paceOnTarget)}</td>
+      <td class="n">${c(p.averageHr)}${mark(k.hrOnTarget)}</td><td class="n">${c(p.maxHr)}</td><td class="n">${c(p.cadence)}</td></tr>`}).join('')}
+    </tbody></table></div>`;
+  if(a.samples&&a.samples.length>2)h+=`<h2>Heart rate and pace</h2><div class="card">${sampleChartSVG(a.samples)}</div>`;
+  if(a.periods.some(p=>p.strideLength!=null||p.groundContactTime!=null)){
+    h+=`<h2>Running dynamics</h2><div class="card tablewrap"><table><thead><tr><th>Period</th><th>Stride (m)</th><th>Ground contact (ms)</th><th>Balance (% left)</th><th>Vertical osc. (cm)</th><th>Vertical ratio (%)</th></tr></thead><tbody>
+      ${a.periods.map((p,i)=>`<tr><td><b>P${i+1}</b></td><td class="n">${c(p.strideLength)}</td><td class="n">${c(p.groundContactTime)}</td><td class="n">${c(p.groundContactBalance)}</td><td class="n">${c(p.verticalOscillation)}</td><td class="n">${c(p.verticalRatio)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+  return h+(fromGarmin?'':`<p class="hint">From the activity file. The file itself and its GPS positions are not kept.</p>`);
+}
+/* HR (line) and pace (line, faster up) over time from the samples every 10 seconds */
+function sampleChartSVG(samples){
+  const W=320,H=120,P=4, t1=samples[samples.length-1].offset||1;
+  const hr=samples.filter(x=>x.hr!=null), pace=samples.filter(x=>x.pace!=null&&x.pace<900);
+  const line=(pts,val,lo,hi,inv)=>pts.map((x,i)=>`${i?'L':'M'}${(P+x.offset/t1*(W-2*P)).toFixed(1)} ${(P+(inv?(val(x)-lo):(hi-val(x)))/((hi-lo)||1)*(H-2*P)).toFixed(1)}`).join(' ');
+  let h=`<svg viewBox="0 0 ${W} ${H}" class="samplechart" role="img" aria-label="Heart rate and pace over time">`;
+  if(hr.length){const lo=Math.min(...hr.map(x=>x.hr)),hi=Math.max(...hr.map(x=>x.hr));h+=`<path d="${line(hr,x=>x.hr,lo,hi,false)}" fill="none" stroke="var(--speed)" stroke-width="1.5"/>`}
+  if(pace.length){const lo=Math.min(...pace.map(x=>x.pace)),hi=Math.max(...pace.map(x=>x.pace));h+=`<path d="${line(pace,x=>x.pace,lo,hi,true)}" fill="none" stroke="var(--thr)" stroke-width="1.5"/>`}
+  return h+`</svg><p class="hint" style="margin:.3rem 0 0"><span style="color:var(--speed)">━</span> HR · <span style="color:var(--thr)">━</span> pace (faster is up) · ${fmtDuration(t1)}</p>`;
 }
 
 /* ============ Statistics: VIEW-01 "Statistics" (Feature-011 "View athlete statistics") ============ */
@@ -322,6 +417,9 @@ function statsHTML(){
       :'<p class="muted" style="margin-top:2rem">Loading…</p>'}</div>`;
   }
   const s=STATS, c=s.compliance, l=s.trainingLoad;
+  if(s.healthDataPaused)return head()+`<div class="wrap">${pausedNoticeHTML()||'<div class="notice"><h3>Health features are paused</h3></div>'}
+    <h2>Planned km per week</h2><div class="card tablewrap"><table><thead><tr><th>Week</th><th>Planned km</th></tr></thead><tbody>
+    ${s.weeks.map(w=>`<tr><td>Week ${w.number}</td><td class="n">${w.plannedKm!=null?esc(w.plannedKm):'–'}</td></tr>`).join('')}</tbody></table></div></div>`;
   const meta=`<div class="meta">
     <div><b>${pct(c.workouts.percent)}</b><span>workouts · ${c.workouts.completed} of ${c.workouts.planned}</span></div>
     <div><b>${pct(c.distancePercent)}</b><span>distance · ${km1(c.runKm)} of ${km1(c.plannedKm)} km</span></div>
@@ -350,7 +448,12 @@ window.addEventListener('resize',()=>{const w=document.documentElement.clientWid
 
 /* ============ Feature-012 "Coach feedback on completed workout": VIEW-01 and VIEW-02 ============ */
 const VERDICT={AS_PLANNED:'As planned',TOO_HARD:'Too hard',TOO_EASY:'Too easy',INCOMPLETE:'Incomplete'};
-const BASIS={GARMIN_SUMMARY:'Garmin summary',ENTERED:'Entered by you'};
+const BASIS={ACTIVITY_FILE:'Activity file',GARMIN_SUMMARY:'Garmin summary',ENTERED:'Entered by you'};
+const STIMULUS={YES:'Yes',PARTLY:'Partly',NO:'No'};
+const PACING={EVEN:'Even',NEGATIVE_SPLIT:'Negative split',FAST_START:'Fast start',FADED:'Faded',ERRATIC:'Uneven'};
+const REP={ON_TARGET:'On target',TOO_FAST:'Too fast',TOO_SLOW:'Too slow',HR_TOO_HIGH:'HR too high',MISSING:'Missing'};
+const RECOVERIES={ENOUGH:'Enough',TOO_SHORT:'Too short',TOO_FAST:'Too fast',NOT_ASSESSED:'Not assessed'};
+const READY={YES:'Ready for the next quality workout',CAUTION:'Take care before the next quality workout',NO:'Not ready for the next quality workout'};
 let COACHING={};   // workouts whose feedback is being written: id → true
 /* VIEW-02 "Coach feedback": the latest feedback with its feedback model; VIEW-01 when there is none */
 function coachFeedbackHTML(s){
@@ -363,17 +466,24 @@ function coachFeedbackHTML(s){
   }
   const list=(t,items)=>items&&items.length?`<h3>${t}</h3><ul class="rules">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
   const model=f.feedbackModel==='AI'?`Written with AI (${esc(f.aiModel||'')})`:`Written from templates${f.reason?` – ${esc(f.reason)}`:''}`;
+  const q=f.quality, rf=f.runningForm, rec=f.recovery;
+  const quality=q?`<h3>Quality session</h3><p style="margin:.2rem 0">Stimulus achieved: <b>${esc(STIMULUS[q.stimulusAchieved]||q.stimulusAchieved)}</b> · Pacing: <b>${esc(PACING[q.pacing]||q.pacing)}</b></p>
+    ${q.repetitions&&q.repetitions.length?`<ul class="rules">${q.repetitions.map(r=>`<li><b>${esc(r.stepRef)}${r.periodRef?' ('+esc(r.periodRef)+')':''}</b>: ${esc(REP[r.assessment]||r.assessment)}${r.comment?' – '+esc(r.comment):''}</li>`).join('')}</ul>`:''}
+    <p style="margin:.2rem 0">Recoveries: <b>${esc(RECOVERIES[q.recoveries]||q.recoveries)}</b>${q.recoveriesComment?' – '+esc(q.recoveriesComment):''}</p>${q.comment?`<p style="margin:.2rem 0">${esc(q.comment)}</p>`:''}`:'';
+  const form=rf?`<h3>Running form</h3>${rf.observations&&rf.observations.length?`<ul class="rules">${rf.observations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${rf.advice?`<p style="margin:.2rem 0">${esc(rf.advice)}</p>`:''}`:'';
+  const recovery=rec?`<h3>Recovery</h3><p style="margin:.2rem 0"><b>${esc(READY[rec.readyForNextQuality]||rec.readyForNextQuality)}</b>. ${esc(rec.advice)}</p>`:'';
   return `<h2>Coach feedback</h2><div class="card coach v-${esc(f.verdict.toLowerCase())}">
     <p class="kicker" style="margin:0">${esc(VERDICT[f.verdict]||f.verdict)}</p>
-    <p style="margin:.2rem 0 .4rem"><b>${esc(f.summary)}</b></p>
-    ${list('Went well',f.wentWell)}${list('Adjust',f.adjust)}
+    ${f.headline?`<p style="margin:.2rem 0 .2rem"><b>${esc(f.headline)}</b></p><p style="margin:0 0 .4rem">${esc(f.summary)}</p>`:`<p style="margin:.2rem 0 .4rem"><b>${esc(f.summary)}</b></p>`}
+    ${f.verdictReason?`<p class="hint">Why the verdict: ${esc(f.verdictReason)}</p>`:''}
+    ${list('Went well',f.wentWell)}${list('Adjust',f.adjust)}${quality}${form}${recovery}
     <h3>Next workouts</h3><p>${esc(f.nextWorkouts)}</p>
     <p class="hint">Based on: ${esc(BASIS[f.dataBasis]||f.dataBasis)}${f.notAssessed&&f.notAssessed.length?`. Not assessed: ${esc(f.notAssessed.join(', '))}`:''}. ${model}. ${esc(f.feedbackRules)}.</p></div>`;
 }
 /* CMD-01 "Assess workout" from VIEW-01 */
 async function askFeedback(id){
   COACHING[id]=true;render(true);
-  try{await command(id,'coach-feedback');delete ERRORS[id]}catch(x){ERRORS[id]='The coach feedback could not be written. Try again.'}
+  try{await coachFeedback(id);delete ERRORS[id]}catch(x){ERRORS[id]=x.code==='HEALTH_DATA_CONSENT_REQUIRED'?x.detail:'The coach feedback could not be written. Try again.'}
   delete COACHING[id];
   await refresh(true);
 }
@@ -406,7 +516,7 @@ function stepHTML(st,num){
   const [label,cls]=KIND[st.kind]||[st.kind,'run'];
   const inner=`<div class="srow"><span class="stype k-${cls}"><i></i>${esc(label)}</span><span class="sdur">${esc(st.duration)}</span></div>
     <div class="stgt">Pace ${esc(st.pace)}${st.paceRange?` (${esc(st.paceRange)})`:''}</div>
-    <div class="stgt">HR ${esc(st.hr)}</div>${st.note?`<div class="snote">${esc(st.note)}</div>`:''}`;
+    ${st.hr!=null?`<div class="stgt">HR ${esc(st.hr)}</div>`:''}${st.note?`<div class="snote">${esc(st.note)}</div>`:''}`;
   return num===''?`<li class="step"><div>${inner}</div></li>`:`<li class="step"><div class="num">${num}</div><div>${inner}</div></li>`;
 }
 
@@ -442,7 +552,7 @@ function detailHTML(s,opts={}){
     <ul class="chips">${chips.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
     <div class="meta"><div><b>${esc(tLabel(s))}</b><span>${s.totalTime==null&&s.targetTime?'target time':'total time'}</span></div>
     <div><b>${esc(s.pace)}</b><span>pace</span></div>
-    <div><b>${esc(s.hr)}</b><span>HR</span></div>
+    ${s.hr?`<div><b>${esc(s.hr)}</b><span>HR</span></div>`:''}
     <div><b>${s.activitySteps}</b><span>Activity steps</span></div></div>
   </div></header><div class="wrap">`;
   if(opts.notice)h+=opts.notice;
@@ -457,10 +567,14 @@ function detailHTML(s,opts={}){
     h+=`<button class="donebtn ${s.completed?'is':''}" onclick="${s.completed?'toggleDone':'completeWorkout'}('${esc(s.id)}')">${s.completed?'✓ Completed':'Mark as completed'}</button>`;
     if(ERRORS[s.id])h+=`<div class="notice" role="alert"><p>${esc(ERRORS[s.id])}</p></div>`;
   }
-  /* VIEW-04 after EVT-04, VIEW-06 after EVT-05 and VIEW-05 after EVT-02 */
-  if(s.completed)h+=s.garminActivity?garminActivityHTML(s.garminActivity):s.completedActivity?completedActivityHTML(s.completedActivity):manualCompleteHTML(s);
-  /* Feature-012: VIEW-02 after EVT-04/EVT-05, VIEW-01 without feedback (not before the manual details are entered) */
-  if(s.completed&&(s.garminActivity||s.completedActivity))h+=coachFeedbackHTML(s);
+  /* VIEW-04 after EVT-04 and EVT-06, VIEW-06 after EVT-05 and VIEW-05 after EVT-02; hidden while the health features are paused */
+  if(s.completed&&PLAN.healthDataPaused)h+=`<div class="notice"><p>The completed activity and the coach feedback are hidden while the health features are paused.</p></div>`;
+  else if(s.completed){
+    h+=s.garminActivity?garminActivityHTML(s.garminActivity)+(s.fileActivity?fileActivityHTML(s,s.fileActivity,true):'')
+      :s.fileActivity?fileActivityHTML(s,s.fileActivity,false):s.completedActivity?completedActivityHTML(s.completedActivity):manualCompleteHTML(s);
+  }
+  /* Feature-012: VIEW-02 after EVT-04/EVT-05/EVT-06, VIEW-01 without feedback (not before the manual details are entered) */
+  if(s.completed&&!PLAN.healthDataPaused&&(s.garminActivity||s.fileActivity||s.completedActivity))h+=coachFeedbackHTML(s);
   h+=`</div>`;
   return h;
 }
@@ -469,7 +583,7 @@ function detailHTML(s,opts={}){
 const MISSING_LINK={'primary goal':['#/goals','Goals'],'LT HR and LT pace':['#/profile','Profile'],'available days':['#/profile','Profile'],'weekly distance':['#/profile','Profile']};
 function noPlanHTML(){
   return `<header class="hero"><div class="wrap"><p class="kicker">Today</p><h1>No training plan yet</h1></div></header><div class="wrap">
-  <div class="notice"><h3>The training plan is built from your goal and your running profile.</h3>
+  ${pausedNoticeHTML()}<div class="notice"><h3>The training plan is built from your goal and your running profile.</h3>
   ${MISSING.length?`<p>Set these first:</p><ul class="rules">${MISSING.map(m=>`<li><a href="${MISSING_LINK[m]?.[0]||'#/profile'}">${esc(m[0].toUpperCase()+m.slice(1))}</a> (${esc(MISSING_LINK[m]?.[1]||'Profile')})</li>`).join('')}</ul>`
   :'<p>Everything is set. The training plan is being calculated.</p>'}</div></div>`;
 }
@@ -529,7 +643,7 @@ function qualityHTML(wn){
 function todayHTML(){
   const t=todayDate(), td=PLAN.today, label=`${dayName(t)} ${dLong(t)}`;
   /* Feature-007: VIEW-01 "Race result" is shown from the day after a race until the result has been recorded */
-  const prompt=`<div id="race-prompt">${racePromptHTML()}</div>`;
+  const prompt=pausedNoticeHTML()+`<div id="race-prompt">${racePromptHTML()}</div>`;
   if(td.filter==='WORKOUT')return detailHTML(workoutAt(td.week,td.day),{kicker:'Today',notice:prompt});
   if(td.filter==='COMPLETED'){
     const e=PLAN.closingMessage;
@@ -739,8 +853,10 @@ function profileHTML(){
     ${p.maxHr!=null?`<div><b>${p.maxHr}</b><span>max HR${p.maxHrDefault?' (default)':''}</span></div>`:''}
     ${p.weeklyDistance!=null?`<div><b>${esc(p.weeklyDistance)} km</b><span>weekly distance${p.weeklyDistanceSource==='CALCULATED'?' (calculated)':''}</span></div>`:''}
   </div></div></header><div class="wrap">
-  <button type="button" class="navbtn wide" onclick="go('#/settings')">Athlete settings: Garmin Connect ›</button>
-  ${CURRENT_USER?.admin?`<button type="button" class="navbtn wide" onclick="location.href='/admin/users'">Users: reset password ›</button>`:''}
+  ${p.healthDataPaused?`<div class="notice"><h3>Health features are paused</h3><p>LT, max HR and the zones are hidden and cannot be changed until you give your consent to health data.</p></div>`:''}
+  <button type="button" class="navbtn wide" onclick="go('#/settings')">Athlete settings: health data, Garmin Connect, coach feedback ›</button>
+  ${CURRENT_USER?.admin?`<button type="button" class="navbtn wide" onclick="location.href='/admin/users'">Users: reset password ›</button>
+    <button type="button" class="navbtn wide" onclick="go('#/admin/ai')">AI settings: OpenAI API key ›</button>`:''}
   <form id="profile" onsubmit="return saveProfile(event)" novalidate>
   <h2>LT HR and LT pace</h2>
   <p class="muted">Your zones and the pace and HR of your workouts follow your current form, not your target form. LT is changed after races, never from threshold workouts.</p>
@@ -1450,14 +1566,20 @@ function ltProposalHTML(){
 }
 
 /* ============ Athlete Settings: VIEW-01 (Feature-008 "Manage app settings") ============ */
-let SETTINGS=null;         // AthleteSettingsView from GET /api/athlete-settings
+let SETTINGS=null;         // AthleteSettingsView from GET /api/athlete-settings, with coachFeedback from the Coach app (GET /api/coach/settings)
 let SETTINGS_ERROR=false, SETTINGS_LOADING=false, KEY_SAVING=false;
 
+/* Athlete settings (Athlete app, Feature-008) and the coach feedback settings (Coach app, Feature-015) */
+async function fetchSettings(){
+  const [settings,coach,health]=await Promise.all([api('GET','/api/athlete-settings?date='+iso(todayDate())),api('GET','/api/coach/settings'),api('GET','/api/health-data-consent')]);
+  HEALTH=health;
+  return {...settings,coachFeedback:coach,healthData:health};
+}
 async function loadSettings(){
   if(SETTINGS_LOADING)return;
   SETTINGS_LOADING=true;
   const before=JSON.stringify(SETTINGS), failedBefore=SETTINGS_ERROR;
-  try{SETTINGS=await api('GET','/api/athlete-settings?date='+iso(todayDate()));SETTINGS_ERROR=false}
+  try{SETTINGS=await fetchSettings();SETTINGS_ERROR=false}
   catch(e){if(!SETTINGS)SETTINGS_ERROR=true}
   SETTINGS_LOADING=false;
   if(settingsShown()&&!KEY_SAVING&&!keyHasInput()&&(JSON.stringify(SETTINGS)!==before||SETTINGS_ERROR!==failedBefore))render(true);
@@ -1487,7 +1609,7 @@ async function saveKey(e){
     return false;
   }
   f.reset();
-  try{SETTINGS=await api('GET','/api/athlete-settings?date='+iso(todayDate()));SETTINGS_ERROR=false}catch(x){}
+  try{SETTINGS=await fetchSettings();SETTINGS_ERROR=false}catch(x){}
   KEY_SAVING=false;
   render(true);
   const g=SETTINGS&&SETTINGS.garminConnect, lines=[['✓','Garmin Connect API key updated',`Expires ${longDate(expiry)}`]];
@@ -1511,7 +1633,7 @@ function settingsHTML(){
       :'<p class="muted" style="margin-top:2rem">Loading…</p>'}</div>`;
   }
   const g=SETTINGS.garminConnect;
-  let h=head+`<div class="wrap"><h2>Garmin Connect</h2>
+  let h=head+`<div class="wrap">${healthDataHTML()}<h2>Garmin Connect</h2>
   <p class="muted">Connect Garmin Connect, so you can choose the Garmin activity you ran when you complete a workout. Running Coach only reads from Garmin Connect: your activities, the workouts performed in them and your heart rate zones.</p>`;
   if(g.connected&&!g.expired)h+=`<div class="notice ok"><h3>Garmin Connect is connected</h3><p>The key expires ${esc(longDate(g.expiry))}.${g.connectedAt?` Connected ${esc(instantText(g.connectedAt))}.`:''}</p></div>`;
   else if(g.connected)h+=`<div class="notice" role="alert"><h3>Connect Garmin again</h3><p>The key expired ${esc(longDate(g.expiry))}. Create a new key on Garmin Connect and enter it below.</p></div>`;
@@ -1532,15 +1654,14 @@ function settingsHTML(){
   <div class="notice formerror" id="key-error" role="alert" hidden></div>
   <button class="donebtn" id="key-save" type="submit" disabled>Save</button>
   </form>`;
-  /* Feature-008 CMD-04 "Set coach feedback" */
-  const c=SETTINGS.coachFeedback||{aiFeedback:false,aiApiKeySet:false};
+  /* Feature-015 CMD-01 "Set coach feedback" (Coach app): the consent to coach feedback with AI */
+  const c=SETTINGS.coachFeedback||{aiFeedback:false};
   h+=`<h2>Coach feedback</h2>
-  <p class="muted">The coach assesses each completed workout by the same rules either way. With AI, Claude writes the feedback in a coach's own words – it uses your own AI API key from the Claude Console and costs a little per feedback. Your name and email are never sent.</p>
+  <p class="muted">The coach assesses each completed workout by the same rules either way. With AI, ChatGPT (OpenAI) writes the feedback as a coach from the assessment, your plan and your earlier workouts. The workout, the activity and the assessment are sent to OpenAI without your name, email, birthdate, GPS positions or free text – see the <a href="/privacy">Privacy policy</a>. AI feedback also requires your consent to health data.</p>
   <form id="coach-form" onsubmit="return saveCoach(event)" novalidate><div class="card">
     <label class="check"><input type="radio" name="ai" value="false" ${c.aiFeedback?'':'checked'} onchange="onCoachInput()">Without AI – written from templates</label>
-    <label class="check"><input type="radio" name="ai" value="true" ${c.aiFeedback?'checked':''} onchange="onCoachInput()">With AI – written by Claude</label>
-    <label class="field" id="ai-key-field" ${c.aiFeedback?'':'hidden'}>AI API key<small>${c.aiApiKeySet?'A key is set. Enter a new one only to replace it.':'Create an API key in the Claude Console (console.anthropic.com) and copy it here.'} It is stored encrypted and never shown again.</small>
-      <input type="password" name="aiApiKey" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="onCoachInput()"></label>
+    <label class="check"><input type="radio" name="ai" value="true" ${c.aiFeedback?'checked':''} onchange="onCoachInput()">With AI – written by ChatGPT (I consent)</label>
+    ${c.aiFeedback&&c.healthDataPaused?'<p class="hint">AI feedback is paused until you give your consent to health data.</p>':''}
   </div>
   <div class="notice formerror" id="coach-error" role="alert" hidden></div>
   <button class="donebtn" id="coach-save" type="submit" disabled>Save</button>
@@ -1550,20 +1671,67 @@ function settingsHTML(){
 function onCoachInput(){
   const f=$('coach-form');if(!f)return;
   const ai=f.elements.ai.value==='true', c=SETTINGS.coachFeedback||{};
-  $('ai-key-field').hidden=!ai;
-  $('coach-save').disabled=ai===!!c.aiFeedback&&!f.elements.aiApiKey.value.trim();
+  $('coach-save').disabled=ai===!!c.aiFeedback;
 }
 async function saveCoach(e){
   e.preventDefault();
-  const f=e.target, err=$('coach-error'), aiFeedback=f.elements.ai.value==='true', key=f.elements.aiApiKey.value.trim();
-  const c=SETTINGS.coachFeedback||{};
-  if(aiFeedback&&!key&&!c.aiApiKeySet){err.textContent='AI feedback requires an AI API key. Enter the key, or choose coach feedback without AI.';err.hidden=false;return false}
-  err.hidden=true;
+  const f=e.target, aiFeedback=f.elements.ai.value==='true';
   const steps=[{name:'Set coach feedback',status:'active'}];showProgress(steps);
-  try{await api('POST','/api/athlete-settings/set-coach-feedback',{aiFeedback,aiApiKey:key||null});steps[0].status='ok'}
+  try{await api('POST','/api/coach/settings',{aiFeedback});steps[0].status='ok'}
   catch(x){steps[0].status='failed';steps[0].reason=x.status===400&&x.detail?x.detail:SAVE_ERROR}
-  if(steps[0].status==='ok'){f.reset();try{SETTINGS=await api('GET','/api/athlete-settings?date='+iso(todayDate()))}catch(x){}render(true)}
+  if(steps[0].status==='ok'){try{SETTINGS=await fetchSettings()}catch(x){}render(true)}
   showResult(steps,steps[0].status==='ok'?[['✓','Coach feedback set',aiFeedback?'Written with AI':'Written from templates']]:[['✗',steps[0].name,'Not saved. '+steps[0].reason]],'',steps[0].status==='ok'?'Saved':'Not saved');
+  return false;
+}
+/* Feature-016 CMD-01 "Set health data consent": give, withdraw and give again */
+function healthDataHTML(){
+  const hc=SETTINGS.healthData||{consent:false,changedAt:null};
+  return `<h2>Health data</h2>
+  <p class="muted">Heart rate, LT, zones, race results, Effort, Feel and your completed activities are health data. NextStep only uses them with your consent. Without it the health features are paused: workouts can only be marked as completed, and the training plan and coach feedback are not updated. Your stored data is kept and shown again when you give the consent. See the <a href="/privacy">Privacy policy</a>.</p>
+  <div class="card"><p style="margin:0"><b>${hc.consent?'You have consented to health data.':'You have not consented to health data.'}</b>${hc.changedAt?`<br><span class="muted">Since ${esc(instantText(hc.changedAt))}.</span>`:''}</p>
+    <button class="${hc.consent?'navbtn wide':'donebtn'}" type="button" onclick="setHealthConsent(${!hc.consent})" style="margin-top:.8rem">${hc.consent?'Withdraw consent':'Give consent'}</button></div>`;
+}
+async function setHealthConsent(consent){
+  const steps=[{name:consent?'Give consent to health data':'Withdraw consent to health data',status:'active'}];showProgress(steps);
+  try{await api('POST','/api/health-data-consent',{consent});steps[0].status='ok'}
+  catch(x){steps[0].status='failed';steps[0].reason=x.status===400&&x.detail?x.detail:SAVE_ERROR}
+  if(steps[0].status==='ok'){try{SETTINGS=await fetchSettings()}catch(x){}PROFILE=null;STATS=null;await refresh(true)}
+  showResult(steps,steps[0].status==='ok'?[['✓',consent?'Consent given':'Consent withdrawn',consent?'The health features are on.':'The health features are paused.']]:[['✗',steps[0].name,'Not saved. '+steps[0].reason]],'',steps[0].status==='ok'?'Saved':'Not saved');
+}
+
+/* ============ Feature-017 VIEW-01 "AI settings" (Coach): the admin sets NextStep's OpenAI API key ============ */
+let AI_SETTINGS=null, AI_SETTINGS_ERROR='';
+async function loadAiSettings(){
+  try{AI_SETTINGS=await api('GET','/api/coach/admin/ai-settings');AI_SETTINGS_ERROR=''}
+  catch(x){AI_SETTINGS_ERROR=x.status===403?'Only the admin can change the AI settings.':'The AI settings could not be loaded.'}
+  render(true);
+}
+function aiSettingsHTML(){
+  const head=`<header class="hero"><div class="wrap"><button class="back" onclick="go('#/profile')">‹ Profile</button><p class="kicker">Admin</p><h1>AI settings</h1></div></header>`;
+  if(AI_SETTINGS_ERROR)return head+`<div class="wrap"><div class="notice" role="alert"><p>${esc(AI_SETTINGS_ERROR)}</p></div></div>`;
+  if(!AI_SETTINGS)return head+`<div class="wrap"><p class="muted" style="margin-top:2rem">Loading…</p></div>`;
+  const a=AI_SETTINGS;
+  const status=a.keySet?`A key is set (${esc(instantText(a.setAt))}).`:a.configuredKey?'No key is set here; the key from the server configuration is used.':'No key is set. The coach feedback is written from templates.';
+  return head+`<div class="wrap">
+  <p class="muted" style="margin-top:1rem">NextStep's own OpenAI API key, used by the AI coach for every athlete who has consented to coach feedback with AI. Model: ${esc(a.model)}.</p>
+  <div class="notice ${a.keySet||a.configuredKey?'ok':''}"><p style="margin:0">${status}</p></div>
+  <form id="ai-key-form" onsubmit="return saveAiKey(event)" novalidate><div class="card">
+    <label class="field">${a.keySet?'New OpenAI API key':'OpenAI API key'}<small>Create a key on platform.openai.com and copy it here. It is stored encrypted and never shown again; a new key replaces the old one.</small>
+      <input type="password" name="aiApiKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+    <div class="notice formerror" id="ai-key-error" role="alert" hidden></div>
+    <button class="donebtn" type="submit">Save</button></form></div>`;
+}
+async function saveAiKey(e){
+  e.preventDefault();
+  const f=e.target, err=$('ai-key-error'), key=f.elements.aiApiKey.value.trim();
+  if(!key){err.textContent='Enter the OpenAI API key.';err.hidden=false;return false}
+  err.hidden=true;
+  const steps=[{name:'Set AI API key',status:'active'}];showProgress(steps);
+  try{await api('POST','/api/coach/admin/ai-settings',{aiApiKey:key});steps[0].status='ok'}
+  catch(x){steps[0].status='failed';steps[0].reason=[400,403].includes(x.status)&&x.detail?x.detail:SAVE_ERROR}
+  f.reset();
+  if(steps[0].status==='ok')await loadAiSettings();
+  showResult(steps,steps[0].status==='ok'?[['✓','AI API key set','The key is stored encrypted and is not shown again.']]:[['✗',steps[0].name,'Not saved. '+steps[0].reason]],'',steps[0].status==='ok'?'Saved':'Not saved');
   return false;
 }
 
@@ -1581,6 +1749,12 @@ function render(keepScroll){
   if(h==='#/profile'){
     if(!PROFILE&&!PROFILE_ERROR)loadProfile();
     show(profileHTML(),'profile',keepScroll);
+    return;
+  }
+  /* Feature-017 VIEW-01 "AI settings" for the admin belongs to the Profile tab */
+  if(h==='#/admin/ai'){
+    if(!AI_SETTINGS&&!AI_SETTINGS_ERROR)loadAiSettings();
+    show(aiSettingsHTML(),'profile',keepScroll);
     return;
   }
   /* Feature-008 VIEW-01 "Athlete Settings" belongs to the Profile tab */

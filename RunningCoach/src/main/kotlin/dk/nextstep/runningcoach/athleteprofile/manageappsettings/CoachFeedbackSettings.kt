@@ -1,121 +1,160 @@
 package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
-import dk.nextstep.runningcoach.usermanagement.Athlete
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import dk.nextstep.runningcoach.eventstore.EventStore
+import dk.nextstep.runningcoach.eventstore.EventsAppended
+import dk.nextstep.runningcoach.eventstore.NewEvent
+import dk.nextstep.runningcoach.platform.Apps
+import dk.nextstep.runningcoach.usermanagement.UserCreated
+import dk.nextstep.runningcoach.usermanagement.Users
+import java.security.Principal
+import java.time.Instant
 import java.util.UUID
-import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.context.annotation.Profile
+import org.springframework.context.event.EventListener
+import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import tools.jackson.databind.json.JsonMapper
 
-// Bounded context Athlete Profile, use case "Manage app settings": ProducktOwner/contexts/athlete-profile/features/Feature-008-manage-app-settings.md
+// Bounded context Coaching, use case "Manage coach feedback settings":
+// ProducktOwner/contexts/coaching/features/Feature-015-manage-coach-feedback-settings.md
 
 /**
- * EVT-05 "Coach feedback set" (AGG-04 Athlete Settings: Coach feedback › AI feedback and AI API key). [aiKey] refers to
- * the encrypted AI API key in `ai_api_keys` ([AiApiKeys]); it is the previous key when the athlete did not enter a new one,
- * and null when no key has been set. The event never contains the key.
+ * EVT-01 "Coach feedback set" (AGG-01 Coach feedback settings: AI feedback and Consent changed at – the event's time).
+ * [aiKey] is only in events from before version 2, when the athlete had an own AI API key; it is no longer used.
  */
-data class CoachFeedbackSet(val aiFeedback: Boolean, val aiKey: UUID?) {
+data class CoachFeedbackSet(val aiFeedback: Boolean, val aiKey: UUID? = null) {
     companion object {
         const val TYPE = "CoachFeedbackSet"
     }
 }
 
-/** AGG-04's field Coach feedback: whether the feedback is written with AI, and the AI API key's row. */
-data class CoachFeedbackSettings(val aiFeedback: Boolean, val aiKey: UUID?) {
+/** AGG-01 "Coach feedback settings": the athlete's consent to coach feedback written with AI, and when it changed. */
+data class CoachFeedbackSettings(val aiFeedback: Boolean, val changedAt: Instant?) {
     companion object {
-        /** Coach feedback is without AI until the athlete chooses AI. */
-        val DEFAULT = CoachFeedbackSettings(aiFeedback = false, aiKey = null)
+        /** AI feedback is a consent: off until the athlete turns it on. */
+        val DEFAULT = CoachFeedbackSettings(aiFeedback = false, changedAt = null)
+    }
+}
+
+/** CMD-01 "Set coach feedback" is rejected because the data cannot be used; [message] is in English. */
+class InvalidCoachFeedbackException(message: String) : RuntimeException(message)
+
+/** Body for CMD-01 "Set coach feedback". */
+data class SetCoachFeedback(val aiFeedback: Boolean? = null)
+
+/** AGG-01 rebuilt from Coach's stream `coach-settings:<username>`, with the stream's version. */
+data class StoredCoachFeedbackSettings(val version: Long, val settings: CoachFeedbackSettings)
+
+/** The coach feedback settings in Coach's event store, one stream per athlete (by username). */
+@Component
+@Profile(Apps.COACH)
+class CoachFeedbackSettingsStore(
+    private val eventStore: EventStore,
+    private val jsonMapper: JsonMapper,
+) {
+
+    fun load(username: String): StoredCoachFeedbackSettings =
+        eventStore.readStream(streamId(username)).fold(StoredCoachFeedbackSettings(0L, CoachFeedbackSettings.DEFAULT)) { stored, event ->
+            when (event.type) {
+                CoachFeedbackSet.TYPE -> jsonMapper.readValue(event.data, CoachFeedbackSet::class.java).let {
+                    StoredCoachFeedbackSettings(event.version, CoachFeedbackSettings(it.aiFeedback, event.recordedAt))
+                }
+                else -> stored.copy(version = event.version)
+            }
+        }
+
+    fun append(username: String, expectedVersion: Long, event: CoachFeedbackSet) {
+        eventStore.append(streamId(username), expectedVersion, listOf(NewEvent(CoachFeedbackSet.TYPE, event)))
+    }
+
+    companion object {
+        fun streamId(username: String) = "coach-settings:${Users.normalize(username)}"
+    }
+}
+
+/** CMD-01 "Set coach feedback" from VIEW-01 "Coach feedback settings" or SVC-01 "Consent at sign-up", and the setting Feature-012 reads. */
+@Service
+@Profile(Apps.COACH)
+class CoachFeedbackSettingsService(
+    private val store: CoachFeedbackSettingsStore,
+    private val consents: HealthDataConsents,
+) {
+
+    /** The athlete's coach feedback settings (AGG-01). */
+    fun settings(username: String): CoachFeedbackSettings = store.load(username).settings
+
+    /** AI feedback has effect only with the consent to health data too (Feature-016). */
+    fun aiFeedback(username: String): Boolean = settings(username).aiFeedback && consents.consent(username).consent
+
+    /** CMD-01 "Set coach feedback" → AGG-01 → EVT-01; the same choice again records nothing. */
+    fun setCoachFeedback(username: String, command: SetCoachFeedback) {
+        val aiFeedback = command.aiFeedback ?: throw InvalidCoachFeedbackException("Choose coach feedback with or without AI.")
+        val current = store.load(username)
+        if (current.settings.changedAt != null && current.settings.aiFeedback == aiFeedback) return
+        store.append(username, current.version, CoachFeedbackSet(aiFeedback))
     }
 }
 
 /**
- * CMD-04 "Set coach feedback" is rejected because the data cannot be used. [message] is the reason VIEW-01 "Athlete
- * Settings" shows, in English. It never contains the key.
+ * SVC-01 "Consent at sign-up": reacts to the stimulus EVT-02 "User created" (Create user) from the event river and performs
+ * CMD-01 with AI feedback on when the user chose "Get coach feedback with AI"; without it nothing is recorded.
  */
-class InvalidCoachFeedbackException(message: String) : RuntimeException(message)
-
-/** Body for CMD-04 "Set coach feedback": [aiApiKey] is only given when the athlete enters a new key. [toString] hides it. */
-data class SetCoachFeedback(val aiFeedback: Boolean? = null, val aiApiKey: String? = null) {
-    override fun toString(): String = "SetCoachFeedback(aiFeedback=$aiFeedback, aiApiKey=${if (aiApiKey == null) null else "***"})"
-}
-
-/** The athlete's AI API keys in the table `ai_api_keys` (V3__ai_api_keys.sql), encrypted by [ApiKeyCipher]. */
 @Component
-class AiApiKeys(
-    private val cipher: ApiKeyCipher,
-    private val jdbcClient: JdbcClient,
+@Profile(Apps.COACH)
+class ConsentAtSignUp(
+    private val service: CoachFeedbackSettingsService,
+    private val jsonMapper: JsonMapper,
 ) {
 
-    fun store(athlete: Athlete, key: String): UUID {
-        val id = UUID.randomUUID()
-        jdbcClient.sql("INSERT INTO ai_api_keys (id, username, encrypted) VALUES (:id, :username, :encrypted)")
-            .param("id", id)
-            .param("username", athlete.username)
-            .param("encrypted", cipher.encrypt(associatedData(id, athlete), key))
-            .update()
-        return id
+    @EventListener
+    fun onEventsAppended(appended: EventsAppended) {
+        if (appended.category != "user") return
+        appended.events.filter { it.type == UserCreated.TYPE }.forEach { event ->
+            val user = jsonMapper.readTree(event.data)
+            if (user.path("aiCoachFeedback").asBoolean(false)) {
+                service.setCoachFeedback(user.path("username").asString(), SetCoachFeedback(aiFeedback = true))
+            }
+        }
     }
-
-    /** The key with [id] for [athlete], or null if it is gone or cannot be decrypted. */
-    fun load(athlete: Athlete, id: UUID): String? {
-        val encrypted = jdbcClient.sql("SELECT encrypted FROM ai_api_keys WHERE id = :id AND username = :username")
-            .param("id", id)
-            .param("username", athlete.username)
-            .query(ByteArray::class.java)
-            .optional()
-            .orElse(null) ?: return null
-        return cipher.decrypt(associatedData(id, athlete), encrypted)
-    }
-
-    fun delete(id: UUID) {
-        jdbcClient.sql("DELETE FROM ai_api_keys WHERE id = :id").param("id", id).update()
-    }
-
-    private fun associatedData(id: UUID, athlete: Athlete) = "ai-api-key:$id:${athlete.username}"
 }
 
-/** CMD-04 "Set coach feedback" from VIEW-01 "Athlete Settings", and the setting Feature-012 reads. */
-@Service
-class CoachFeedbackSettingsService(
-    private val settings: AthleteSettingsStore,
-    private val aiApiKeys: AiApiKeys,
+/** VIEW-01 "Coach feedback settings": [aiFeedback] is the consent; [healthDataPaused] is true without consent to health data. */
+data class CoachFeedbackView(val aiFeedback: Boolean, val healthDataPaused: Boolean)
+
+/** VIEW-01 "Coach feedback settings" and CMD-01 for the logged-in athlete, in the Coach app's API. */
+@RestController
+@Profile(Apps.COACH)
+class CoachFeedbackSettingsController(
+    private val service: CoachFeedbackSettingsService,
+    private val consents: HealthDataConsents,
 ) {
 
-    /** The athlete's coach feedback setting (AGG-04). */
-    fun settings(athlete: Athlete): CoachFeedbackSettings = settings.load(athlete).coachFeedback
+    @GetMapping("/api/coach/settings")
+    fun view(principal: Principal): CoachFeedbackView =
+        CoachFeedbackView(service.settings(principal.name).aiFeedback, healthDataPaused = !consents.consent(principal.name).consent)
 
-    /** The athlete's AI API key when AI feedback is chosen, otherwise null. */
-    fun aiApiKey(athlete: Athlete): String? =
-        settings(athlete).takeIf { it.aiFeedback }?.aiKey?.let { aiApiKeys.load(athlete, it) }
-
-    /**
-     * CMD-04 "Set coach feedback": AGG-04 Athlete Settings → EVT-05 "Coach feedback set" (US-02). AI feedback requires an AI
-     * API key – a new one in the command or one set before. A new key replaces the old one; when the athlete chooses without
-     * AI, the key is kept. The key is visible ASCII characters without spaces and at most 1024 characters.
-     */
-    fun setCoachFeedback(athlete: Athlete, command: SetCoachFeedback) {
-        val aiFeedback = command.aiFeedback ?: throw invalid("Choose coach feedback with or without AI.")
-        val value = command.aiApiKey?.trim()?.takeIf { it.isNotEmpty() }
-        if (value != null) {
-            if (value.length > MAX_KEY_LENGTH) throw invalid("The AI API key is too long. Copy the key again.")
-            if (!value.all { it in '!'..'~' }) throw invalid("The AI API key can only contain letters, digits and symbols, without spaces. Copy the key again.")
-        }
-        val current = settings.load(athlete)
-        val previous = current.coachFeedback.aiKey
-        if (aiFeedback && value == null && previous == null) throw invalid("AI feedback requires an AI API key. Enter the key, or choose coach feedback without AI.")
-
-        val key = value?.let { aiApiKeys.store(athlete, it) } ?: previous
-        try {
-            settings.append(athlete, current.version, CoachFeedbackSet.TYPE, CoachFeedbackSet(aiFeedback, key))
-        } catch (e: RuntimeException) {
-            if (value != null && key != null) aiApiKeys.delete(key)
-            throw e
-        }
-        if (value != null && previous != null) aiApiKeys.delete(previous)
+    /** CMD-01 "Set coach feedback" → EVT-01 "Coach feedback set"; invalid data gives 400 with the reason in `detail`. */
+    @PostMapping("/api/coach/settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun setCoachFeedback(principal: Principal, @RequestBody command: SetCoachFeedback) {
+        service.setCoachFeedback(principal.name, command)
     }
+}
 
-    private fun invalid(message: String) = InvalidCoachFeedbackException(message)
+@RestControllerAdvice
+@Profile(Apps.COACH)
+class CoachFeedbackSettingsExceptionHandler {
 
-    private companion object {
-        const val MAX_KEY_LENGTH = 1024
-    }
+    @ExceptionHandler(InvalidCoachFeedbackException::class)
+    fun badRequest(e: InvalidCoachFeedbackException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
 }

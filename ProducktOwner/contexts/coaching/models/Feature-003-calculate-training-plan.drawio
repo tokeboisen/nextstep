@@ -1,0 +1,180 @@
+<mxfile host="render_drawio.py">
+  <diagram id="use-case" name="Calculate training plan">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="BOUNDED-CONTEXT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
+          <mxGeometry x="-160" y="-360" width="1200" height="2570" as="geometry" />
+        </mxCell>
+        <mxCell id="BOUNDED-CONTEXT-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Bounded Context: Coaching" vertex="1">
+          <mxGeometry x="-160" y="-400" width="1200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="BOUNDED-CONTEXT-DESCRIPTION" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" value="&lt;div&gt;&lt;b&gt;Description&lt;/b&gt;&lt;/div&gt;The coach: builds the training plan from the training paradigm and Plan-rules when the first goal is set, recalculates and evaluates it when the athlete's profile, goals or completed workouts change (including adapting down when the athlete runs less than planned), and assesses each completed workout by Feedback-rules and writes the coach feedback – from templates or with AI, by the athlete's choice and with the athlete's own AI API key, which only this context stores. It publishes the training plan and the coach feedback." vertex="1">
+          <mxGeometry x="-150" y="-360" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="USE-CASE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
+          <mxGeometry x="-120" y="-200" width="1120" height="2370" as="geometry" />
+        </mxCell>
+        <mxCell id="USE-CASE-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Use Case: Calculate training plan" vertex="1">
+          <mxGeometry x="-120" y="-240" width="1120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="DESCRIPTION" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" value="&lt;div&gt;&lt;b&gt;Description&lt;/b&gt;&lt;/div&gt;Creates the training plan when the athlete sets a goal, and recalculates pace, HR and distance when the goals or the athlete running profile are updated" vertex="1">
+          <mxGeometry x="-110" y="-200" width="400" height="140" as="geometry" />
+        </mxCell>
+        <UserObject id="SVC-01" label="Training plan engine" tooltip="Creates the training plan when the first primary goal is set. Recalculates all workouts from the next Monday and forward, for all steps in each workout, when the goals or the running profile change.">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#D689D6;strokeColor=#660066;" vertex="1">
+            <mxGeometry x="200" y="400" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="SVC-01-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#B347B3;strokeColor=#660066;" value="Application Service" vertex="1">
+          <mxGeometry x="200" y="380" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="CMD-01" label="Calculate workouts" tooltip="- Creates the complete plan when the first primary goal is set&#10;- Updates the complete plan when the running profile is changed&#10;- Updates the complete plan when goals are changed">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#66B2FF;strokeColor=#6C8EBF;" vertex="1">
+            <mxGeometry x="400" y="400" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="CMD-01-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#007FFF;strokeColor=#6C8EBF;" value="Command" vertex="1">
+          <mxGeometry x="400" y="380" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-02" label="Training plan updated" tooltip="Recorded both when the training plan is created and when it is updated.">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;" vertex="1">
+            <mxGeometry x="800" y="400" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-02-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;" value="Event" vertex="1">
+          <mxGeometry x="800" y="380" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="AGG-02" label="&lt;b&gt;Workout&lt;/b&gt;&lt;br&gt;Training plan&lt;br&gt;Week&lt;br&gt;Day&lt;br&gt;Type&lt;br&gt;Definition&lt;br&gt;Variant&lt;br&gt;Title&lt;br&gt;Level&lt;br&gt;Purpose&lt;br&gt;Summary&lt;br&gt;Total time&lt;br&gt;Distance&lt;br&gt;Pace&lt;br&gt;HR&lt;br&gt;Control rules&lt;br&gt;Splits&lt;br&gt;Structure note&lt;br&gt;&lt;b&gt;Steps (many)&lt;/b&gt;&lt;br&gt;· Number&lt;br&gt;· Kind&lt;br&gt;· Duration&lt;br&gt;· Repeat&lt;br&gt;· Zone&lt;br&gt;· Target&lt;br&gt;· Pace&lt;br&gt;· HR&lt;br&gt;· Note" tooltip="A workout in the training plan: what the athlete is to run on a given day, with the steps of its activity structure.">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFFF66;strokeColor=#CCCC00;" vertex="1">
+            <mxGeometry x="600" y="400" width="120" height="470" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="AGG-02-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#E6E600;strokeColor=#CCCC00;" value="Aggregate" vertex="1">
+          <mxGeometry x="600" y="380" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-06" label="Weekly distance set&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage athlete running profile">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="200" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-06-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="180" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-07" label="Available days set&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage athlete running profile">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="400" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-07-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="380" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-08" label="Athlete zones calculated&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage athlete running profile">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="0" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-08-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="-20" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-09" label="Primary goal set&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage goals">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="950" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-09-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="930" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-10" label="Test races planned&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage goals">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="1410" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-10-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="1390" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-11" label="Primary goal removed&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage goals">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="1610" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-11-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="1590" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-12" label="Plan start set&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage goals">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="1810" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-12-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="1790" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="EVT-13" label="Weekly distance calculated&lt;br&gt;&lt;br&gt;(Athlete Training / Athlete Profile)" tooltip="Manage athlete running profile">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFB366;strokeColor=#994C00;dashed=1;" vertex="1">
+            <mxGeometry x="0" y="2010" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="EVT-13-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FF8000;strokeColor=#994C00;dashed=1;" value="Event" vertex="1">
+          <mxGeometry x="0" y="1990" width="120" height="20" as="geometry" />
+        </mxCell>
+        <UserObject id="CMD-02" label="Plan blocks and weeks" tooltip="Plans the blocks and weeks of the training plan: phases, deload weeks, test race weeks and the race week.">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#66B2FF;strokeColor=#6C8EBF;" vertex="1">
+            <mxGeometry x="400" y="950" width="120" height="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="CMD-02-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#007FFF;strokeColor=#6C8EBF;" value="Command" vertex="1">
+          <mxGeometry x="400" y="930" width="120" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="AGG-03" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#FFFF66;strokeColor=#CCCC00;" value="&lt;b&gt;Training plan&lt;/b&gt;&lt;br&gt;Primary goal&lt;br&gt;Start&lt;br&gt;&lt;b&gt;Blocks (many)&lt;/b&gt;&lt;br&gt;· Number&lt;br&gt;· Name&lt;br&gt;&lt;b&gt;Weeks (many)&lt;/b&gt;&lt;br&gt;· Number&lt;br&gt;· Block&lt;br&gt;· Phase&lt;br&gt;· Role&lt;br&gt;· Volume&lt;br&gt;· Deload&lt;br&gt;· Race&lt;br&gt;· Label&lt;br&gt;Footnote&lt;br&gt;Closing message&lt;br&gt;&lt;b&gt;Quality report&lt;/b&gt;&lt;br&gt;· Checks&lt;br&gt;· Repairs&lt;br&gt;· Notes&lt;br&gt;· Intensity distribution" vertex="1">
+          <mxGeometry x="600" y="950" width="120" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="AGG-03-HEADER" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#E6E600;strokeColor=#CCCC00;" value="Aggregate" vertex="1">
+          <mxGeometry x="600" y="930" width="120" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-SVC-01-CMD-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.3333;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="SVC-01" target="CMD-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-CMD-01-AGG-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="CMD-01" target="AGG-02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-AGG-02-EVT-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3333;entryDx=0;entryDy=0;" value="" edge="1" source="AGG-02" target="EVT-02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-06-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2222;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-06" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-07-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3333;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-07" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-08-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.1111;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-08" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-09-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.4444;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-09" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-10-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5556;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-10" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-11-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6667;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-11" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-12-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7778;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-12" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-EVT-13-SVC-01" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.8889;entryDx=0;entryDy=0;" value="" edge="1" source="EVT-13" target="SVC-01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-SVC-01-CMD-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.6667;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="SVC-01" target="CMD-02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-CMD-02-AGG-03" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="CMD-02" target="AGG-03">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FLOW-AGG-03-EVT-02" parent="1" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6667;entryDx=0;entryDy=0;" value="" edge="1" source="AGG-03" target="EVT-02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

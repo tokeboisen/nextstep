@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.garminconnect
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import java.io.IOException
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -42,6 +44,7 @@ import tools.jackson.databind.json.JsonMapper
  * The key and the token never appear in a log or an error message.
  */
 @Component
+@Profile(Apps.ATHLETE)
 class HttpGarminConnect(
     @Value("\${runningcoach.garmin.base-url}") baseUrl: String,
     private val jsonMapper: JsonMapper,
@@ -74,6 +77,40 @@ class HttpGarminConnect(
         val body = get(key, "$ACTIVITY/$id", notFoundIsNull = true) ?: return null
         val activity = activityFromDetails(json(body)) ?: throw unreadable()
         return activity.copy(workoutName = workoutName(key, id))
+    }
+
+    /**
+     * The original FIT file from `/download-service/files/activity/{id}`, which Garmin sends as a zip with the .fit file.
+     * Any failure gives null: the run is then completed from the summary alone. (To be verified against the Personal API.)
+     */
+    override fun activityFile(key: GarminApiKey, id: Long): ByteArray? = try {
+        val request = HttpRequest.newBuilder(URI.create("$baseUrl$DOWNLOAD/$id"))
+            .timeout(REQUEST_TIMEOUT)
+            .header("Accept", "*/*")
+            .header("Authorization", "Bearer ${accessToken(key).value}")
+            .GET()
+            .build()
+        val response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray())
+        if (response.statusCode() != 200) {
+            log.info("Garmin gave no activity file for {}: {}", id, response.statusCode())
+            null
+        } else {
+            unzipFit(response.body())
+        }
+    } catch (e: Exception) {
+        log.info("Garmin gave no activity file for {}: {}", id, e.javaClass.simpleName)
+        null
+    }
+
+    /** The first .fit file in a zip, or the bytes themselves when they already are a FIT file. */
+    private fun unzipFit(bytes: ByteArray): ByteArray? {
+        if (bytes.size >= 12 && String(bytes, 8, 4, Charsets.US_ASCII) == ".FIT") return bytes
+        java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { entry ->
+                if (entry.name.endsWith(".fit", ignoreCase = true)) return zip.readNBytes(MAX_FILE_BYTES)
+            }
+        }
+        return null
     }
 
     /** The name of the workout performed in the activity; null for an activity without a structured workout. */
@@ -299,6 +336,9 @@ class HttpGarminConnect(
         const val USER_PROFILE_SETTINGS = "/userprofile-service/userprofile/settings"
         const val SEARCH_ACTIVITIES = "/activitylist-service/activities/search/activities"
         const val ACTIVITY = "/activity-service/activity"
+        const val DOWNLOAD = "/download-service/files/activity"
+        private val log = org.slf4j.LoggerFactory.getLogger(HttpGarminConnect::class.java)
+        const val MAX_FILE_BYTES = 10 * 1024 * 1024
 
         const val PAGE_SIZE = 100
         const val MAX_PAGES = 5

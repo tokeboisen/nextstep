@@ -5,7 +5,7 @@ bounded_context: Athlete Profile
 product: Running Coach
 source: models/Feature-002-manage-athlete-running-profile.drawio
 semantics: event-modeling-semantik.md
-version: 41
+version: 45
 status: draft
 created: 2026-10-27
 ```
@@ -30,6 +30,7 @@ Manages relevant athlete profile information that is needed to calculate trainin
 | EVT-08 | Event | Workout completed with Garmin activity | 1 | 5 | – |
 | EVT-09 | Event | Workout completed manually | 1 | 6 | – |
 | EVT-10 | Event | Workout completion undone | 1 | 7 | – |
+| EVT-11 | Event | Workout completed with activity file | 1 | 8 | – |
 | CMD-01 | Command | Set LT HR and LT Pace | 2 | 2 | – |
 | CMD-02 | Command | Set current weekly distance | 2 | 3 | – |
 | CMD-03 | Command | Set available days | 2 | 4 | – |
@@ -56,6 +57,7 @@ Manages relevant athlete profile information that is needed to calculate trainin
 | EVT-08 | Feature-004 Complete workout | EVT-04 Workout completed with Garmin activity |
 | EVT-09 | Feature-004 Complete workout | EVT-05 Workout completed manually |
 | EVT-10 | Feature-004 Complete workout | EVT-03 Workout completion undone |
+| EVT-11 | Feature-004 Complete workout | EVT-06 Workout completed with activity file |
 | EVT-07 | Feature-007 Approve LT after race | EVT-03 LT approved |
 
 ### Descriptions
@@ -66,11 +68,11 @@ Manages relevant athlete profile information that is needed to calculate trainin
 | CMD-01 | The athlete updates LT HR and LT Pace. If the athlete does not know the LT HR and LT Pace then the system sets the LT HR calculated from age based on a standard age max HR calculation and pace 6:00. |
 | CMD-03 | The user marks available days and adds training focus for each day. The user can add multiple sessions to a single day. A primary that must have a training focus and a secondary recovery run. Recovery Easy run Speed Threshold/tempo Long run |
 | SVC-02 | Calculates the athlete's weekly distance from the completed workouts. |
-| AGG-01 | Athlete is the main user. |
-| AGG-02 | Athlete is the main user. |
-| AGG-03 | Athlete is the main user. |
-| AGG-05 | Athlete is the main user. |
-| AGG-04 | Athlete is the main user. |
+| AGG-01 | The athlete, who has a user. |
+| AGG-02 | The athlete, who has a user. |
+| AGG-03 | The athlete, who has a user. |
+| AGG-05 | The athlete, who has a user. |
+| AGG-04 | The athlete, who has a user. |
 
 ## 4. Flows
 
@@ -93,6 +95,7 @@ Manages relevant athlete profile information that is needed to calculate trainin
 | EVT-08 Workout completed with Garmin activity | SVC-02 Weekly distance calculator |
 | EVT-09 Workout completed manually | SVC-02 Weekly distance calculator |
 | EVT-10 Workout completion undone | SVC-02 Weekly distance calculator |
+| EVT-11 Workout completed with activity file | SVC-02 Weekly distance calculator |
 | SVC-02 Weekly distance calculator | CMD-05 Calculate weekly distance |
 | CMD-05 Calculate weekly distance | AGG-05 Athlete |
 | AGG-05 Athlete | EVT-06 Weekly distance calculated |
@@ -168,7 +171,7 @@ Scenario: The athlete sets the available days
 | Application Service | Triggered by | Performs | Results in |
 |---|---|---|---|
 | SVC-01 Athlete zones calculator | EVT-02, EVT-07 | CMD-04 | EVT-05 |
-| SVC-02 Weekly distance calculator | EVT-08, EVT-09, EVT-10 | CMD-05 | EVT-06 |
+| SVC-02 Weekly distance calculator | EVT-08, EVT-09, EVT-10, EVT-11 | CMD-05 | EVT-06 |
 
 ### Rules
 
@@ -185,6 +188,7 @@ Scenario: The athlete sets the available days
 - Max HR is optional and gives the upper limit of HR zone Z5. Without it, the default max HR (208 − 0.7 × age) is used. (CMD-01, AGG-01)
 - The secondary session is always a recovery run in the recovery zone (Training-Recovery.md), at most one per day. Sunday and the following Monday count as consecutive days. (CMD-03)
 - The running profile is the tab "Profile" in the bottom menu. The UI is in English. (VIEW-01)
+- Without consent to health data (Manage health data consent), CMD-01 "Set LT HR and LT pace" is rejected with "Give consent to health data under Athlete Settings", SVC-01 and SVC-02 do not react, and VIEW-01 hides LT, max HR and the zones. (CMD-01, SVC-01, SVC-02)
 
 ```gherkin
 Scenario: The zones are calculated from LT HR
@@ -196,7 +200,19 @@ Scenario: The zones are calculated from LT HR
 
 ## 8. Integrations
 
-| ID | System | Incoming Command | Outgoing Event |
+| ID | System | API View | Incoming Command | Outgoing Event |
+|---|---|---|---|---|
+| – | – | – | – | – |
+
+### Responses
+
+| ID | Use case | Event in the use case |
+|---|---|---|
+| – | – | – |
+
+### API Views
+
+| ID | Name | Performs | Results in |
 |---|---|---|---|
 | – | – | – | – |
 
@@ -212,7 +228,7 @@ Then user is shown a dialog which tells the user what is being updated. When upd
 
 ## 10. Validation and open questions
 
-### Resolved in version 41
+### Resolved in version 45
 
 | # | Question | Resolution |
 |---|---|---|

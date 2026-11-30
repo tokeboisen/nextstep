@@ -1,8 +1,9 @@
 package dk.nextstep.runningcoach.trainingplan.coachfeedback
 
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsentRequiredException
 import dk.nextstep.runningcoach.FakeFeedbackAi
 import dk.nextstep.runningcoach.IntegrationTest
-import dk.nextstep.runningcoach.athleteprofile.manageappsettings.AthleteSettingsStore
+import dk.nextstep.runningcoach.athleteprofile.manageappsettings.CoachFeedbackSettingsStore
 import dk.nextstep.runningcoach.athleteprofile.manageappsettings.CoachFeedbackSet
 import dk.nextstep.runningcoach.athleteprofile.manageappsettings.CoachFeedbackSettingsService
 import dk.nextstep.runningcoach.athleteprofile.manageappsettings.InvalidCoachFeedbackException
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.event.ApplicationEvents
 import org.springframework.test.context.event.RecordApplicationEvents
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 /**
@@ -61,7 +63,7 @@ class CoachFeedbackTest : IntegrationTest() {
     @Autowired private lateinit var athletes: Athletes
     @Autowired private lateinit var profileService: ManageRunningProfileService
     @Autowired private lateinit var settings: CoachFeedbackSettingsService
-    @Autowired private lateinit var settingsStore: AthleteSettingsStore
+    @Autowired private lateinit var settingsStore: CoachFeedbackSettingsStore
     @Autowired private lateinit var views: TrainingPlanViews
     @Autowired private lateinit var applicationEvents: ApplicationEvents
 
@@ -76,8 +78,11 @@ class CoachFeedbackTest : IntegrationTest() {
         val feedback = coach.giveFeedback(plan.id, workout.id)
 
         // Then CMD-01 is performed and EVT-03 "Workout assessed" is recorded with the verdict "As planned"
-        val types = eventStore.readStream(WorkoutCompletion.streamId(workout.id)).map { it.type }
-        assertEquals(listOf(WorkoutCompletedWithGarminActivity.TYPE, WorkoutAssessed.TYPE, CoachFeedbackWritten.TYPE), types)
+        // Both are recorded in Coach's own stream for the workout; the workout's stream belongs to the Athlete app.
+        assertEquals(listOf(WorkoutCompletedWithGarminActivity.TYPE), eventStore.readStream(WorkoutCompletion.streamId(workout.id)).map { it.type })
+        val types = eventStore.readStream(WorkoutCompletion.coachFeedbackStreamId(workout.id)).map { it.type }
+        assertEquals(listOf(WorkoutAssessed.TYPE, CoachFeedbackWritten.TYPE), types)
+        assertEquals(1L, feedback.completionVersion)
         assertEquals(Verdict.AS_PLANNED, feedback.verdict)
         assertEquals(FeedbackModel.TEMPLATES, feedback.feedbackModel)
         assertEquals(DataBasis.GARMIN_SUMMARY, feedback.dataBasis)
@@ -114,33 +119,97 @@ class CoachFeedbackTest : IntegrationTest() {
 
     // Scenario: Feedback with AI
     @Test
-    fun `Feedback with AI - CMD-02 is performed and EVT-04 is recorded with the feedback model AI and the AI model`() {
+    fun `Feedback with AI - CMD-02 is performed and EVT-04 is recorded with the feedback model AI, the prompt and the ACL version`() {
         val athlete = createdAthlete()
-        settings.setCoachFeedback(athlete, SetCoachFeedback(aiFeedback = true, aiApiKey = "a-valid-key"))
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
         val (plan, workout) = thresholdPlan(athlete)
         completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
 
         val feedback = coach.giveFeedback(plan.id, workout.id)
 
         assertEquals(FeedbackModel.AI, feedback.feedbackModel)
-        assertEquals("fake-claude", feedback.aiModel)
-        assertEquals("AI: As planned", feedback.summary)
+        assertEquals("fake-chatgpt", feedback.aiModel)
+        assertEquals("AI: As planned", feedback.headline)
+        assertEquals("fake-prompt", feedback.promptVersion)
+        assertEquals(AiCoachAcl.ACL_VERSION, feedback.aclVersion)
         assertNull(feedback.reason)
     }
 
-    // Scenario: The AI API key is rejected
+    // Scenario: Personal data is never sent to the AI (F-70 – F-74)
     @Test
-    fun `The AI API key is rejected - the feedback is written from templates and says why`() {
+    fun `Personal data is never sent to the AI - only the age group`() {
         val athlete = createdAthlete()
-        settings.setCoachFeedback(athlete, SetCoachFeedback(aiFeedback = true, aiApiKey = FakeFeedbackAi.REJECTED_KEY))
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
         val (plan, workout) = thresholdPlan(athlete)
         completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
 
+        coach.giveFeedback(plan.id, workout.id)
+
+        val input = checkNotNull(FakeFeedbackAi.lastInput)
+        assertTrue("\"ageGroup\":\"45-49\"" in input, input)
+        listOf(athlete.username, "Coach Runner", "1978-03-23", "Threshold\"", workout.id).forEach { assertFalse(it in input, "$it was sent") }
+    }
+
+    // Scenario: The anti-corruption layer rejects an invented number
+    @Test
+    fun `The anti-corruption layer rejects an invented number - the feedback is written from templates`() {
+        val athlete = createdAthlete()
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
+        val (plan, workout) = thresholdPlan(athlete)
+        completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
+
+        FakeFeedbackAi.next = FakeFeedbackAi.Next.INVENTED_NUMBER
+        val invented = coach.giveFeedback(plan.id, workout.id)
+        FakeFeedbackAi.next = FakeFeedbackAi.Next.DIAGNOSIS
+        val diagnosis = coach.giveFeedback(plan.id, workout.id)
+
+        assertEquals(FeedbackModel.TEMPLATES, invented.feedbackModel)
+        assertEquals("the AI answer was not valid", invented.reason)
+        assertEquals("the AI answer was not valid", diagnosis.reason)
+    }
+
+    // Scenario: The AI limit is reached (FP-40)
+    @Test
+    fun `The AI limit is reached - the fourth feedback on a workout is written from templates`() {
+        val athlete = createdAthlete()
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
+        val (plan, workout) = thresholdPlan(athlete)
+        completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
+
+        repeat(3) { assertEquals(FeedbackModel.AI, coach.giveFeedback(plan.id, workout.id).feedbackModel) }
+        val fourth = coach.giveFeedback(plan.id, workout.id)
+
+        assertEquals(FeedbackModel.TEMPLATES, fourth.feedbackModel)
+        assertEquals("AI limit reached", fourth.reason)
+    }
+
+    // Scenario: NextStep's AI key is rejected
+    @Test
+    fun `NextStep's AI key is rejected - the feedback is written from templates and says why`() {
+        val athlete = createdAthlete()
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
+        val (plan, workout) = thresholdPlan(athlete)
+        completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
+
+        FakeFeedbackAi.next = FakeFeedbackAi.Next.KEY_REJECTED
         val feedback = coach.giveFeedback(plan.id, workout.id)
 
         assertEquals(FeedbackModel.TEMPLATES, feedback.feedbackModel)
-        assertEquals("the AI API key was rejected", feedback.reason)
+        assertEquals("NextStep's AI key was rejected", feedback.reason)
         assertNull(feedback.aiModel)
+    }
+
+    // Feature-016: without consent to health data the workout is not assessed
+    @Test
+    fun `Without consent to health data the workout is not assessed`() {
+        val username = "nohealth-${UUID.randomUUID().toString().take(8)}@example.com"
+        createUserService.createUser(CreateUser(username, "a password 123", "Paused Runner", "Other", "1978-03-23"))
+        val athlete = checkNotNull(athletes.find(username))
+        val (plan, workout) = thresholdPlan(athlete)
+        completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
+
+        assertFailsWith<HealthDataConsentRequiredException> { coach.giveFeedback(plan.id, workout.id) }
+        assertTrue(eventStore.readStream(WorkoutCompletion.coachFeedbackStreamId(workout.id)).isEmpty())
     }
 
     // Scenario: Feedback on a manual completion
@@ -167,40 +236,63 @@ class CoachFeedbackTest : IntegrationTest() {
         val (plan, workout) = thresholdPlan(createdAthlete())
         completeWithGarmin(plan, workout, garmin(count = 5, pace = 271, hr = 162, max = 168))
 
-        mockMvc.post("/api/training-plans/${plan.id}/workouts/${workout.id}/coach-feedback") { with(athlete()); with(csrfToken()) }
+        mockMvc.post("/api/coach/feedback/${plan.id}/${workout.id}") { with(athlete()); with(csrfToken()) }
             .andExpect { status { isOk() }; jsonPath("$.verdict") { value("AS_PLANNED") }; jsonPath("$.feedbackModel") { value("TEMPLATES") } }
         coach.giveFeedback(plan.id, workout.id)
 
-        val written = eventStore.readStream(WorkoutCompletion.streamId(workout.id)).count { it.type == CoachFeedbackWritten.TYPE }
+        val written = eventStore.readStream(WorkoutCompletion.coachFeedbackStreamId(workout.id)).count { it.type == CoachFeedbackWritten.TYPE }
         assertEquals(2, written)
         assertEquals(Verdict.AS_PLANNED, viewed(plan, workout)?.verdict)
         completeWorkoutService.undoWorkoutCompletion(plan.id, workout.id)
         assertNull(viewed(plan, workout))
         assertFailsWith<RuntimeException> { coach.giveFeedback(plan.id, workout.id) }
+        // Completed again: the feedback on the earlier completion is not shown until the coach has given new feedback.
+        completeWorkoutService.markWorkoutCompleted(plan.id, workout.id)
+        assertNull(viewed(plan, workout))
+        coach.giveFeedback(plan.id, workout.id)
+        assertEquals(3L, viewed(plan, workout)?.completionVersion)
     }
 
-    // Feature-008, Scenario: The athlete chooses coach feedback with AI; Scenario: AI feedback without a key is rejected
+    // Feature-015, Scenario: The athlete consents to coach feedback with AI; Scenario: The athlete withdraws the consent
     @Test
-    fun `The athlete chooses coach feedback with AI - CMD-04 records EVT-05, and the key is never in the event`() {
+    fun `The athlete consents to and withdraws AI feedback - CMD-01 records EVT-01 only when the choice changes`() {
         val athlete = createdAthlete()
-        assertFailsWith<InvalidCoachFeedbackException> { settings.setCoachFeedback(athlete, SetCoachFeedback(aiFeedback = true)) }
+        assertFailsWith<InvalidCoachFeedbackException> { settings.setCoachFeedback(athlete.username, SetCoachFeedback()) }
 
-        settings.setCoachFeedback(athlete, SetCoachFeedback(aiFeedback = true, aiApiKey = "secret-ai-key"))
-        settings.setCoachFeedback(athlete, SetCoachFeedback(aiFeedback = false))
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = true))
+        settings.setCoachFeedback(athlete.username, SetCoachFeedback(aiFeedback = false))
 
-        val events = eventStore.readStream(AthleteSettingsStore.streamId(athlete))
+        val events = eventStore.readStream(CoachFeedbackSettingsStore.streamId(athlete.username))
         assertEquals(listOf(CoachFeedbackSet.TYPE, CoachFeedbackSet.TYPE), events.map { it.type })
-        assertTrue(events.none { it.data.contains("secret-ai-key") })
-        val current = settingsStore.load(athlete).coachFeedback
-        assertFalse(current.aiFeedback)
-        // Without AI the key is kept, so AI can be chosen again without entering it.
-        settings.setCoachFeedback(athlete, SetCoachFeedback(aiFeedback = true))
-        assertEquals("secret-ai-key", settings.aiApiKey(athlete))
+        assertFalse(settingsStore.load(athlete.username).settings.aiFeedback)
+    }
+
+    // Feature-015, Scenario: The user consents when the user is created
+    @Test
+    fun `The user consents to AI feedback when the user is created - SVC-01 Consent at sign-up performs CMD-01`() {
+        val username = "signup-${UUID.randomUUID().toString().take(8)}@example.com"
+        createUserService.createUser(CreateUser(username, "a password 123", "Sign Up", "Other", "1990-01-01", healthDataConsent = "yes", aiCoachFeedback = "yes"))
+
+        assertTrue(settings.aiFeedback(username))
+        assertEquals(listOf(CoachFeedbackSet.TYPE), eventStore.readStream(CoachFeedbackSettingsStore.streamId(username)).map { it.type })
+    }
+
+    // Feature-015 VIEW-01 "Coach feedback settings" and CMD-01 in the Coach app's API
+    @Test
+    fun `The athlete sets coach feedback in the Coach app - the view shows the choice but never the key`() {
+        mockMvc.get("/api/coach/settings") { with(athlete()) }
+            .andExpect { status { isOk() }; jsonPath("$.aiFeedback") { value(false) } }
+        mockMvc.post("/api/coach/settings") {
+            with(athlete()); with(csrfToken())
+            contentType = org.springframework.http.MediaType.APPLICATION_JSON
+            content = "{}"
+        }.andExpect { status { isBadRequest() }; jsonPath("$.detail") { value("Choose coach feedback with or without AI.") } }
     }
 
     private fun createdAthlete(): Athlete {
         val username = "coach-${UUID.randomUUID().toString().take(8)}@example.com"
-        createUserService.createUser(CreateUser(username, "a password 123", "Coach Runner", "Other", "1978-03-23"))
+        createUserService.createUser(CreateUser(username, "a password 123", "Coach Runner", "Other", "1978-03-23", healthDataConsent = "yes"))
         val athlete = checkNotNull(athletes.find(username))
         profileService.setLtHrAndLtPace(athlete, SetLtHrAndLtPace(BigDecimal(165), BigDecimal(270), BigDecimal(185)))
         return athlete
@@ -250,7 +342,7 @@ class CoachFeedbackTest : IntegrationTest() {
     )
 
     private fun assessed(workout: Workout): WorkoutAssessed =
-        eventStore.readStream(WorkoutCompletion.streamId(workout.id)).last { it.type == WorkoutAssessed.TYPE }
+        eventStore.readStream(WorkoutCompletion.coachFeedbackStreamId(workout.id)).last { it.type == WorkoutAssessed.TYPE }
             .let { jsonMapper.readValue(it.data, WorkoutAssessed::class.java) }
 
     private fun viewed(plan: TrainingPlan, workout: Workout): CoachFeedbackWritten? =

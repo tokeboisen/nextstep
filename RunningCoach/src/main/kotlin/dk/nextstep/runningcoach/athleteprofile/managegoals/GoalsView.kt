@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.managegoals
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.Vdot
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunningProfiles
 import dk.nextstep.runningcoach.usermanagement.Athlete
@@ -49,6 +51,7 @@ data class PrimaryGoalView(
 data class TestRaceView(val distance: GoalDistance, val date: LocalDate, val week: Int, val daysToNext: Long?)
 
 @Service
+@Profile(Apps.ATHLETE)
 class GoalsViews(
     private val goals: Goals,
     private val profiles: AthleteRunningProfiles,

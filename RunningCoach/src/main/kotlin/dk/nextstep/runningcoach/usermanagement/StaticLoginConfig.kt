@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -35,6 +37,7 @@ import org.springframework.web.filter.OncePerRequestFilter
  * becomes invalid if the password is changed.
  */
 @Configuration
+@Profile(Apps.ADMINISTRATION)
 class StaticLoginConfig(
     @Value("\${runningcoach.login.password-hash}") private val passwordHash: String,
     @Value("\${runningcoach.login.remember-me-key}") private val rememberMeKey: String,
@@ -77,6 +80,8 @@ class StaticLoginConfig(
                 authorize("/login", permitAll)
                 authorize("/new-user", permitAll)
                 authorize("/privacy", permitAll)
+                // The shared login: Caddy asks who is logged in (platform/SharedLogin.kt).
+                authorize("/auth/check", permitAll)
                 authorize("/admin/**", hasRole(ADMIN))
                 authorize("/app.css", permitAll)
                 authorize("/favicon.svg", permitAll)

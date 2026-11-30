@@ -246,7 +246,19 @@ Scenario: Plan start that makes the plan shorter than 4 weeks is rejected
 
 ## 8. Integrations
 
-| ID | System | Incoming Command | Outgoing Event |
+| ID | System | API View | Incoming Command | Outgoing Event |
+|---|---|---|---|---|
+| – | – | – | – | – |
+
+### Responses
+
+| ID | Use case | Event in the use case |
+|---|---|---|
+| – | – | – |
+
+### API Views
+
+| ID | Name | Performs | Results in |
 |---|---|---|---|
 | – | – | – | – |
 

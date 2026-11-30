@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.usermanagement
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import org.springframework.core.io.ClassPathResource
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.util.HtmlUtils
 
-// Bounded context User Management, use case "Create new athlete": ProducktOwner/contexts/user-management/features/Feature-001-create-new-athlete.md
+// Bounded context User Management, use case "Create user": ProducktOwner/contexts/user-management/features/Feature-001-create-user.md
 
 /**
  * VIEW-01 "New user": the form for CMD-02 "Create user", opened from the login page. After EVT-01 "Athlete created" the
@@ -18,6 +20,7 @@ import org.springframework.web.util.HtmlUtils
  * what was entered, except the password. The page needs no login. The texts are in English (Feature-004, B4).
  */
 @Controller
+@Profile(Apps.ADMINISTRATION)
 class NewUserPageController(private val service: CreateUserService) {
 
     private val template: String = ClassPathResource("pages/new-user.html").inputStream.use { String(it.readAllBytes(), Charsets.UTF_8) }
@@ -49,6 +52,8 @@ class NewUserPageController(private val service: CreateUserService) {
             .replace("{{name}}", HtmlUtils.htmlEscape(command.name.orEmpty()))
             .replace("{{birthdate}}", HtmlUtils.htmlEscape(command.birthdate.orEmpty()))
             .replace("{{genders}}", genders)
+            .replace("{{healthDataConsent}}", if (command.consentsToHealthData) " checked" else "")
+            .replace("{{aiCoachFeedback}}", if (command.wantsAiCoachFeedback) " checked" else "")
             .replace("{{csrfParameter}}", HtmlUtils.htmlEscape(csrfToken.parameterName))
             .replace("{{csrfToken}}", HtmlUtils.htmlEscape(csrfToken.token))
     }

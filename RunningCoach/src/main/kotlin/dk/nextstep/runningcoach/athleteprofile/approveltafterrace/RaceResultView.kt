@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.approveltafterrace
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goals
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunningProfiles
@@ -33,6 +35,7 @@ data class RaceView(
 )
 
 @Service
+@Profile(Apps.ATHLETE)
 class RaceResultViews(
     private val goals: Goals,
     private val raceResults: RaceResults,

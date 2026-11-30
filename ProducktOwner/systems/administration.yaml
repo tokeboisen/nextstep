@@ -1,0 +1,14 @@
+dsl_version: '0.9'
+product: Running Coach
+system:
+  name: Administration
+  description: >-
+    Owns the users of NextStep: creating a user, logging in and out, the shared login for all NextStep
+    apps, resetting passwords, the admin's pages and the privacy policy. A user is a person's access and
+    personal data; an athlete is not a user but has one. Administration knows nothing about training.
+    It publishes "User created" and "Password reset" on the event river, without passwords or hashes.
+  vision: >-
+    One safe, simple place for everything about a person's user, so the other systems never handle
+    passwords and a user's personal data can be found, changed and deleted in one place.
+  lifecycle: as-is
+  colour: '#2563eb'

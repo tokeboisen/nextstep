@@ -1,6 +1,39 @@
-dsl_version: '0.7'
+dsl_version: '0.9'
 product: Running Coach
 bounded_context:
   name: Athlete Profile
-  description: Manages athlete running profile.
+  description: >-
+    The athlete and what the athlete tells the coach: the athlete is created for a new user and has a
+    user; the running profile (LT HR, LT pace, max HR, zones, weekly distance – entered or calculated from
+    completed workouts – and available days); goals, test races and Plan start; race results and approving
+    LT after a race; and the connection to Garmin Connect. It publishes these changes, which Coach plans
+    from.
+  vision: >-
+    Put the athlete in the center and provide guidance and help to understand how athlete metrics
+    and information is used in creating the best individual running plans.
+  domain: Athlete Training
+  system: Athlete
   lifecycle: as-is
+  classification: supporting
+  capabilities:
+    - name: Athlete
+      description: An athlete is created for every new user.
+      lifecycle: as-is
+      use_cases:
+        - Create athlete
+    - name: Running profile
+      description: LT, zones, weekly distance and available days, which every plan is built from.
+      lifecycle: as-is
+      use_cases:
+        - Manage athlete running profile
+        - Approve LT after race
+    - name: Goals
+      description: The primary goal, test races and Plan start.
+      lifecycle: as-is
+      use_cases:
+        - Manage goals
+    - name: Garmin Connect
+      description: Connecting the athlete's Garmin Connect account, so completed activities can be imported.
+      lifecycle: as-is
+      use_cases:
+        - Manage app settings

@@ -61,4 +61,30 @@ interface EventStore {
      * "garminActivityId"]`) has one of [values] as text, in the order they were stored.
      */
     fun eventsOfTypeWithValue(type: String, path: List<String>, values: Collection<String>): List<RecordedEvent>
+
+    /**
+     * Stores an Event that another NextStep app owns, as it arrived on the event river: same stream, version, type and
+     * time. Returns false when the store already has it (the river may deliver an Event more than once).
+     */
+    fun appendReplica(event: ReplicatedEvent): Boolean
+
+    /** The Events after [position] in streams of the [categories] (the part of the stream ID before ':'), oldest first. */
+    fun eventsAfter(position: Long, categories: Collection<String>, limit: Int): List<RecordedEvent>
 }
+
+/** An Event from another NextStep app, as the event river delivers it. [data] is the Event's JSON. */
+data class ReplicatedEvent(val streamId: String, val version: Long, val type: String, val data: String, val recordedAt: Instant)
+
+/**
+ * Published inside the app after Events have been stored – the app's own (with [EventStore.append]) or another app's
+ * ([EventStore.appendReplica], [replicated] = true) – so the app's Application Services can react. It is published
+ * after the Events are committed.
+ */
+data class EventsAppended(val events: List<RecordedEvent>, val replicated: Boolean) {
+    val streamId: String get() = events.first().streamId
+    val category: String get() = category(streamId)
+}
+
+/** The stream's category: the part of the stream ID before ':', e.g. "goal" for "goal:runner@example.com". */
+fun category(streamId: String): String = streamId.substringBefore(':')
+

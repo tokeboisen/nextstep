@@ -1,0 +1,102 @@
+dsl_version: "0.9"
+product: Running Coach
+version: 1
+status: draft
+created: '2026-11-18'
+use_case:
+  name: Set AI API key
+  bounded_context: Coaching
+  lifecycle: planned
+  purpose:
+    derived: false
+    text: >-
+      For the admin: set NextStep's own OpenAI API key, which the AI coach (Coach feedback on completed
+      workout) uses for every athlete who has consented to AI feedback, and replace it when it expires or is
+      compromised – without a restart and without the key ever being shown again.
+elements:
+  - id: VIEW-01
+    type: view
+    name: AI settings
+    col: 1
+    stack: 1
+    actors: [Admin]
+    description: The admin's settings for the AI coach.
+    behavior: >-
+      Opened by the admin from the tab "Profile" ("AI settings"). Shows whether a key is set, when it was
+      set and the AI model, and has a field for a new key. The key is never shown again; the field is
+      emptied after saving.
+  - id: CMD-01
+    type: command
+    name: Set AI API key
+    col: 2
+    stack: 1
+    fields:
+      - name: AI API key
+    story: >-
+      As the admin I want to set NextStep's OpenAI API key, so that the AI coach can write feedback for the
+      athletes who have consented to it.
+  - id: AGG-01
+    type: aggregate
+    name: AI settings
+    description: NextStep's own settings for the AI coach.
+    col: 3
+    stack: 1
+    fields:
+      - name: AI API key
+      - name: Set at
+  - id: EVT-01
+    type: event
+    name: AI API key set
+    col: 4
+    stack: 1
+flows:
+  - from: VIEW-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-01
+rules:
+  - applies_to:
+      - VIEW-01
+      - CMD-01
+    text: >-
+      Only the admin can open VIEW-01 and perform CMD-01; for anyone else Coach answers 403.
+  - applies_to:
+      - CMD-01
+      - AGG-01
+      - EVT-01
+    text: >-
+      The key is stored encrypted in Coach and is never shown again, sent to the other systems or written in
+      an event; EVT-01 "AI API key set" only says that a key was set and when. A new key replaces the old
+      one. The key is visible ASCII characters without spaces, at most 1024 characters; otherwise CMD-01 is
+      rejected with the reason.
+  - applies_to:
+      - AGG-01
+    text: >-
+      The key set here is used by the AI coach. Until one is set, the key in the server's configuration
+      (RUNNINGCOACH_OPENAI_API_KEY) is used, if there is one; without any key the coach feedback is written
+      from templates (Coach feedback on completed workout).
+  - applies_to:
+      - CMD-01
+    text: >-
+      The key is not checked when it is set. If OpenAI later rejects it, the coach feedback is written from
+      templates and says "NextStep's AI key was rejected".
+scenarios:
+  - title: The admin sets the AI API key
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given no AI API key has been set
+      When the admin performs CMD-01 "Set AI API key" with a key
+      Then EVT-01 "AI API key set" is recorded without the key
+      And VIEW-01 "AI settings" shows that a key is set
+  - title: Only the admin can set the key
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given an athlete who is not the admin is logged in
+      When the athlete performs CMD-01 "Set AI API key"
+      Then CMD-01 is rejected
+      And no event is recorded
+open_questions: []

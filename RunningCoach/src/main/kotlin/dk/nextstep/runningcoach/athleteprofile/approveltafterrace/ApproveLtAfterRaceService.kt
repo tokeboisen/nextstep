@@ -1,5 +1,8 @@
 package dk.nextstep.runningcoach.athleteprofile.approveltafterrace
 
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goal
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goals
 import dk.nextstep.runningcoach.athleteprofile.managegoals.ManageGoalsService
@@ -66,6 +69,7 @@ data class LtAfterApproval(
 
 /** The commands the athlete performs from VIEW-01 "Race result" and VIEW-02 "LT proposal". */
 @Service
+@Profile(Apps.ATHLETE)
 class ApproveLtAfterRaceService(
     private val raceResults: RaceResults,
     private val goals: Goals,
@@ -73,6 +77,7 @@ class ApproveLtAfterRaceService(
     private val zonesCalculator: AthleteZonesCalculator,
     private val publisher: ApplicationEventPublisher,
     private val clock: Clock,
+    private val consents: HealthDataConsents,
 ) {
 
     /**
@@ -83,6 +88,8 @@ class ApproveLtAfterRaceService(
      * yet have a result (VIEW-01). Finishing time is whole seconds above 0, and average HR is optional and a whole number above 0.
      */
     fun recordRaceResult(athlete: Athlete, command: RecordRaceResult, today: LocalDate = LocalDate.now(clock)) {
+        // Without consent to health data the health features are paused (Feature-016).
+        consents.require(athlete)
         val date = parseDate(command.date)
         val chosen = racesOf(goals.load(athlete)).firstOrNull { it.race.distance.name == command.distance && it.race.date == date }
             ?: throw InvalidRaceResultException("Choose a test race or the primary goal that has been run.")

@@ -81,6 +81,11 @@ class CalculateTrainingPlanTest : IntegrationTest() {
 
     private val athlete = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
 
+    @org.junit.jupiter.api.BeforeEach
+    fun consentToHealthDataForTheTestAthlete() {
+        consented(athlete)
+    }
+
     // Automation, Scenario: The training plan is created when the first goal is set
     @Test
     fun `The training plan is created when the first goal is set - SVC-01 performs CMD-01, the plan runs from 2 November 2026 to 23 January 2027, and EVT-02 is recorded`() {

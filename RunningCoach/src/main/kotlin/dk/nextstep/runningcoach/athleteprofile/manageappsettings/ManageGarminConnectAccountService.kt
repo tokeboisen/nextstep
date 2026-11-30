@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managegoals.ManageGoalsService
 import dk.nextstep.runningcoach.garminconnect.GarminApiKey
 import dk.nextstep.runningcoach.usermanagement.Athlete
@@ -28,6 +30,7 @@ data class GarminConnectApiKeyUpdatedRecorded(val athlete: Athlete, val event: G
 
 /** The command the athlete performs from VIEW-01 "Athlete Settings". */
 @Service
+@Profile(Apps.ATHLETE)
 class ManageGarminConnectAccountService(
     private val settings: AthleteSettingsStore,
     private val apiKeys: GarminApiKeys,

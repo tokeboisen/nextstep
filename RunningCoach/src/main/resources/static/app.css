@@ -227,3 +227,8 @@ td small{display:block;color:var(--muted);font-size:.75rem}
 .card.coach.v-incomplete{border-left-color:var(--rest)}
 .card.coach h3{font-size:.95rem;margin:.6rem 0 .2rem}
 .card.coach ul.rules{margin:0}
+
+/* Feature-004 VIEW-04: periods on or off target, and the chart of HR and pace from an activity file */
+td .ok{color:var(--done);font-weight:600}
+td .off{color:var(--speed);font-weight:600}
+.samplechart{width:100%;height:auto;display:block}

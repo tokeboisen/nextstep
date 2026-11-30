@@ -1,0 +1,153 @@
+dsl_version: "0.9"
+product: Running Coach
+version: 3
+status: draft
+created: '2026-11-14'
+use_case:
+  name: Manage coach feedback settings
+  bounded_context: Coaching
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      For the athlete: consent to – or decline – coach feedback written with AI, when the user is
+      created and at any time after, so the athlete decides whether the workout data, which includes
+      health data, is sent to the AI service.
+elements:
+  - id: VIEW-01
+    type: view
+    name: Coach feedback settings
+    col: 1
+    stack: 1
+    actors: [Athlete]
+    description: The athlete's settings for the coach feedback.
+    behavior: >-
+      Shown under Athlete Settings in the Athlete app ("Coach feedback"), which performs CMD-01 through
+      Coach's API. The athlete chooses "Without AI – written from templates" or "With AI – written by
+      ChatGPT", and the view explains what is sent to OpenAI and what never is.
+  - id: EVT-02
+    type: event
+    name: User created
+    col: 1
+    stack: 2
+    stimulus:
+      bounded_context: User Management
+      use_case: Create user
+      event: EVT-02
+  - id: SVC-01
+    type: service
+    name: Consent at sign-up
+    col: 2
+    stack: 2
+    description: Sets the athlete's first coach feedback setting from the choice made when the user was created.
+  - id: CMD-01
+    type: command
+    name: Set coach feedback
+    col: 3
+    stack: 1
+    fields:
+      - name: AI feedback
+    story: >-
+      As an athlete I want to choose whether my coach feedback is written with AI, so that I decide if
+      my workout data is sent to the AI service.
+  - id: AGG-01
+    type: aggregate
+    name: Coach feedback settings
+    description: The athlete's consent to coach feedback written with AI.
+    col: 4
+    stack: 1
+    fields:
+      - name: Athlete
+      - name: AI feedback
+      - name: Consent changed at
+  - id: EVT-01
+    type: event
+    name: Coach feedback set
+    col: 5
+    stack: 1
+flows:
+  - from: VIEW-01
+    to: CMD-01
+  - from: EVT-02
+    to: SVC-01
+  - from: SVC-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-01
+rules:
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      AI feedback is a consent: it is off until the athlete turns it on, and the athlete can withdraw it
+      at any time. While it is off, the coach feedback is written from templates, and no workout data
+      is sent to the AI service (Coach feedback on completed workout).
+  - applies_to:
+      - SVC-01
+      - CMD-01
+    text: >-
+      When a user is created with the choice "Get coach feedback with AI" (Create user), SVC-01 performs
+      CMD-01 with AI feedback on; without it, nothing is recorded, and AI feedback stays off.
+  - applies_to:
+      - CMD-01
+      - VIEW-01
+    text: >-
+      The AI is called with NextStep's own API key, which the athlete never sees or enters. The view says
+      that the workout, the activity and the assessment are sent to OpenAI without the athlete's name,
+      email or birthdate and without GPS positions, and links to the privacy policy (Read privacy policy).
+  - applies_to:
+      - EVT-01
+    text: >-
+      EVT-01 "Coach feedback set" holds the choice and when it was made, so the consent can be documented.
+      The Coach feedback writer (Coach feedback on completed workout) reads the setting.
+  - applies_to:
+      - CMD-01
+      - AGG-01
+    text: >-
+      Consent to AI feedback only has effect together with consent to health data (Manage health data
+      consent); without it, VIEW-01 says that AI feedback is paused.
+scenarios:
+  - title: The athlete consents to coach feedback with AI
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given coach feedback is without AI
+      When the athlete performs CMD-01 "Set coach feedback" with AI feedback on
+      Then EVT-01 "Coach feedback set" is recorded with AI feedback on and the time
+  - title: The athlete withdraws the consent
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the athlete has consented to coach feedback with AI
+      When the athlete performs CMD-01 "Set coach feedback" with AI feedback off
+      Then EVT-01 "Coach feedback set" is recorded with AI feedback off
+      And the next coach feedback is written from templates
+  - title: The user consents when the user is created
+    applies_to:
+      - SVC-01
+    gherkin: |-
+      Given EVT-02 "User created" has been recorded with "Get coach feedback with AI"
+      When SVC-01 "Consent at sign-up" reacts
+      Then CMD-01 "Set coach feedback" is performed with AI feedback on
+      And EVT-01 "Coach feedback set" is recorded
+open_questions:
+  - topic: Where the setting lives
+    question: The AI API key is used by Coach. Which system stores the coach feedback settings?
+    status: resolved
+    applies_to:
+      - AGG-01
+    resolution: >-
+      Version 1 (moved from Manage app settings, version 18): Coach, so the key never leaves the system
+      that uses it. The Athlete app shows the setting and calls Coach's API.
+  - topic: The athlete's own AI API key
+    question: Should the athlete still pay for AI feedback with an own AI API key?
+    status: resolved
+    applies_to:
+      - CMD-01
+      - AGG-01
+    resolution: >-
+      Version 2: no. NextStep uses one API key of its own for ChatGPT, so AI API key is removed from
+      CMD-01 and AGG-01, and AI feedback becomes the athlete's consent, which can also be given when the
+      user is created. The keys the athletes have entered are deleted.

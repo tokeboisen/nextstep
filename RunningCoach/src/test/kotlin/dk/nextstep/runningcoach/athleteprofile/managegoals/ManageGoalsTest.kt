@@ -60,7 +60,7 @@ class ManageGoalsTest : IntegrationTest() {
 
     private val predefined = Athletes.PREDEFINED
 
-    private fun testAthlete() = Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23))
+    private fun testAthlete() = consented(Athlete("test-${UUID.randomUUID()}@example.com", "Test", "Male", LocalDate.of(1978, 3, 23)))
 
     // US-01, Scenario: The athlete sets a primary goal
     @Test

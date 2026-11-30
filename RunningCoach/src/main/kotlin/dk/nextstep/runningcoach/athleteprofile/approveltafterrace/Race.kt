@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.approveltafterrace
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
@@ -51,6 +53,7 @@ data class Races(val version: Long, val results: List<RaceResultRecorded>) {
 
 /** AGG-01 Race in the event store, one stream per athlete. */
 @Component
+@Profile(Apps.ATHLETE)
 class RaceResults(
     private val eventStore: EventStore,
     private val jsonMapper: JsonMapper,

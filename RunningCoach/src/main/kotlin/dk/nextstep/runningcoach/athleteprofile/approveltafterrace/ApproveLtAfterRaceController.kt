@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.approveltafterrace
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteNotFoundException
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import dk.nextstep.runningcoach.usermanagement.Athletes
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
  * which threshold workouts are from the last weeks (VIEW-02).
  */
 @RestController
+@Profile(Apps.ATHLETE)
 class ApproveLtAfterRaceController(
     private val athletes: Athletes,
     private val service: ApproveLtAfterRaceService,
@@ -75,6 +78,7 @@ class ApproveLtAfterRaceController(
 
 /** Rejected commands from Feature-007 as Problem Details (400 with the reason in English in `detail`). */
 @RestControllerAdvice
+@Profile(Apps.ATHLETE)
 class ApproveLtAfterRaceExceptionHandler {
 
     @ExceptionHandler(InvalidRaceResultException::class)

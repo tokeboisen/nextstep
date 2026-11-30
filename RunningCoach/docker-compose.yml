@@ -1,4 +1,10 @@
-# For local development only. The username and password are local dev values and are not used anywhere else.
+# NextStep locally: Administration, Athlete and Coach (one image, three Spring profiles), RabbitMQ as the event river
+# between them and Caddy in front with one address and a shared login. The usernames and passwords for Postgres are local
+# dev values and are not used anywhere else; the secrets come from the environment and are never written in the
+# repository (README.md, "Run in Docker").
+#
+# Without the profile "app", compose starts only Postgres, for running the app with ./gradlew bootRun (all three apps in
+# one process on the database runningcoach).
 services:
   postgres:
     image: postgres:17
@@ -10,31 +16,119 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      # Creates the three apps' databases when the volume is new; deploy/migrate-to-three-apps.py moves the data of an existing one.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U runningcoach -d runningcoach"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # The app itself, only with the profile "app": docker compose --profile app up -d --build. Without the profile, compose
-  # starts only Postgres, for running the app with ./gradlew bootRun. The three secrets come from the environment and are
-  # never written in the repository.
-  app:
+  # The event river: one topic exchange (nextstep.events) and a durable queue per app, where Events wait while the app is
+  # stopped or being updated. The management UI shows exchanges, queues and messages: http://localhost:15672
+  rabbitmq:
+    profiles: ["app"]
+    image: rabbitmq:4-management
+    hostname: nextstep-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: nextstep
+      RABBITMQ_DEFAULT_PASS: ${RUNNINGCOACH_RABBITMQ_PASSWORD:?Set RUNNINGCOACH_RABBITMQ_PASSWORD (see README.md)}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
+  # Administration: users, login, password reset, the admin pages and the privacy policy. Owns the streams user:.
+  administration:
     profiles: ["app"]
     build: .
-    depends_on:
+    image: nextstep-app
+    depends_on: &depends
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
-      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/runningcoach
-      # The athlete's time zone, so "today" on the server is the athlete's date.
-      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Copenhagen
-      RUNNINGCOACH_LOGIN_PASSWORD_HASH: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH:?Set RUNNINGCOACH_LOGIN_PASSWORD_HASH (see README.md)}
-      RUNNINGCOACH_REMEMBER_ME_KEY: ${RUNNINGCOACH_REMEMBER_ME_KEY:?Set RUNNINGCOACH_REMEMBER_ME_KEY (see README.md)}
-      RUNNINGCOACH_GARMIN_ENCRYPTION_KEY: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY:?Set RUNNINGCOACH_GARMIN_ENCRYPTION_KEY (see README.md)}
+      <<: &common
+        JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Copenhagen
+        # Locally Caddy is plain http on port 8080: the apps use the Host header as it is, so redirects keep the port.
+        SERVER_FORWARD_HEADERS_STRATEGY: none
+        RUNNINGCOACH_DB_USERNAME: runningcoach
+        RUNNINGCOACH_DB_PASSWORD: runningcoach
+        RUNNINGCOACH_RABBITMQ_HOST: rabbitmq
+        RUNNINGCOACH_RABBITMQ_USERNAME: nextstep
+        RUNNINGCOACH_RABBITMQ_PASSWORD: ${RUNNINGCOACH_RABBITMQ_PASSWORD}
+        RUNNINGCOACH_RIVER_ENABLED: "true"
+        RUNNINGCOACH_LOGIN_PASSWORD_HASH: ${RUNNINGCOACH_LOGIN_PASSWORD_HASH:?Set RUNNINGCOACH_LOGIN_PASSWORD_HASH (see README.md)}
+        RUNNINGCOACH_REMEMBER_ME_KEY: ${RUNNINGCOACH_REMEMBER_ME_KEY:?Set RUNNINGCOACH_REMEMBER_ME_KEY (see README.md)}
+        RUNNINGCOACH_GARMIN_ENCRYPTION_KEY: ${RUNNINGCOACH_GARMIN_ENCRYPTION_KEY:?Set RUNNINGCOACH_GARMIN_ENCRYPTION_KEY (see README.md)}
+      SPRING_PROFILES_ACTIVE: administration
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/nextstep_admin
+      RUNNINGCOACH_RIVER_APP: administration
+      RUNNINGCOACH_RIVER_PUBLISH: user
+      RUNNINGCOACH_RIVER_CONSUME: ""
+    restart: unless-stopped
+
+  # Athlete: the app on the athlete's phone. Owns the athlete's streams and the workouts; receives users, training plans
+  # and coach feedback.
+  athlete:
+    profiles: ["app"]
+    image: nextstep-app
+    depends_on:
+      <<: *depends
+      administration:
+        condition: service_started
+    environment:
+      <<: *common
+      SPRING_PROFILES_ACTIVE: athlete
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/nextstep_athlete
+      RUNNINGCOACH_RIVER_APP: athlete
+      RUNNINGCOACH_RIVER_PUBLISH: athlete,athlete-profile,goal,race,athlete-settings,workout
+      RUNNINGCOACH_RIVER_CONSUME: user,training-plan,coach-feedback
+    restart: unless-stopped
+
+  # Coach: generates and evaluates the training plans and gives feedback on activities. Owns the training plans, the coach
+  # feedback and its settings; receives the athlete, the goal, the running profile and the workouts.
+  coach:
+    profiles: ["app"]
+    image: nextstep-app
+    depends_on:
+      <<: *depends
+      administration:
+        condition: service_started
+    environment:
+      <<: *common
+      SPRING_PROFILES_ACTIVE: coach
+      # Feature-012 EXT-01 "ChatGPT": NextStep's own OpenAI API key; without it the coach feedback is written from templates.
+      RUNNINGCOACH_OPENAI_API_KEY: ${RUNNINGCOACH_OPENAI_API_KEY:-}
+      RUNNINGCOACH_OPENAI_MODEL: ${RUNNINGCOACH_OPENAI_MODEL:-gpt-5}
+      RUNNINGCOACH_DB_URL: jdbc:postgresql://postgres:5432/nextstep_coach
+      RUNNINGCOACH_RIVER_APP: coach
+      RUNNINGCOACH_RIVER_PUBLISH: training-plan,coach-feedback,coach-settings
+      RUNNINGCOACH_RIVER_CONSUME: user,athlete,athlete-profile,goal,workout
+    restart: unless-stopped
+
+  # One address for all three apps: http://localhost:8080. Routes by path and asks Administration who is logged in
+  # (docker/Caddyfile).
+  caddy:
+    profiles: ["app"]
+    image: caddy:2
+    depends_on:
+      - administration
+      - athlete
+      - coach
     ports:
       - "127.0.0.1:8080:8080"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
     restart: unless-stopped
 
 volumes:
   postgres-data:
+  rabbitmq-data:

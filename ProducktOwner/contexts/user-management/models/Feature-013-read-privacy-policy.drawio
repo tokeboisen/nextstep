@@ -10,7 +10,7 @@
         <mxCell id="BOUNDED-CONTEXT-HEADER" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#666666;fillColor=#D9D9D9;align=center;verticalAlign=middle;rounded=0;fontSize=25;fontColor=#333333;opacity=50;" value="Bounded Context: User Management" vertex="1">
           <mxGeometry x="-160" y="-400" width="400" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="BOUNDED-CONTEXT-DESCRIPTION" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" value="&lt;div&gt;&lt;b&gt;Description&lt;/b&gt;&lt;/div&gt;Manages users" vertex="1">
+        <mxCell id="BOUNDED-CONTEXT-DESCRIPTION" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" value="&lt;div&gt;&lt;b&gt;Description&lt;/b&gt;&lt;/div&gt;Users and their access: create a user with username (email), password, name, gender and birthdate, log in and out, the shared login cookie for all NextStep apps, the admin role, resetting a user's password and the privacy policy. The password is only stored as a hash and never leaves the context. An athlete is not a user; Athlete Profile creates an athlete for each new user." vertex="1">
           <mxGeometry x="-150" y="-360" width="400" height="80" as="geometry" />
         </mxCell>
         <mxCell id="USE-CASE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
@@ -22,7 +22,7 @@
         <mxCell id="DESCRIPTION" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" value="&lt;div&gt;&lt;b&gt;Description&lt;/b&gt;&lt;/div&gt;For the user and the athlete: read how Running Coach processes personal data – including heart rate and LT values, which are likely health data under GDPR – before creating a user and at any time after, so the athlete knows what is stored, why, with whom it is shared and which rights apply." vertex="1">
           <mxGeometry x="-110" y="-200" width="400" height="140" as="geometry" />
         </mxCell>
-        <UserObject id="VIEW-01" label="Privacy policy&lt;br&gt;&lt;br&gt;&lt;i&gt;User, Athlete&lt;/i&gt;" tooltip="The privacy policy of Running Coach: the data controller, the personal data and health data that are processed, the purposes and legal bases, recipients (Garmin Connect and, with AI feedback, Anthropic), storage and deletion, cookies, security and the user's rights.">
+        <UserObject id="VIEW-01" label="Privacy policy&lt;br&gt;&lt;br&gt;&lt;i&gt;User, Athlete&lt;/i&gt;" tooltip="The privacy policy of Running Coach: the data controller, the personal data and health data that are processed, the purposes and legal bases, recipients (Garmin Connect and, with the athlete's consent to AI feedback, OpenAI), storage and deletion, cookies, security and the user's rights.">
           <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=#7CDE7C;strokeColor=#006600;" vertex="1">
             <mxGeometry x="0" y="0" width="120" height="120" as="geometry" />
           </mxCell>

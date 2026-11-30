@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.managegoals
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.time.Clock
@@ -44,6 +46,7 @@ data class PrimaryGoalRemovedRecorded(val athlete: Athlete, val event: PrimaryGo
 
 /** The commands the athlete performs from VIEW-01 "Goals". */
 @Service
+@Profile(Apps.ATHLETE)
 class ManageGoalsService(
     private val goals: Goals,
     private val publisher: ApplicationEventPublisher,

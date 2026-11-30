@@ -23,7 +23,7 @@
   <h1>Privacy policy</h1>
 </div></header>
 <div class="wrap policy">
-  <p class="muted" style="margin-top:1rem">Last changed 9 November 2026.</p>
+  <p class="muted" style="margin-top:1rem">Last changed 18 November 2026.</p>
 
   <p>Running Coach builds your training plan, shows your progress and gives feedback on your workouts. To do that it processes personal data about you – including data about your heart rate and fitness, which are likely <b>health data</b> under the General Data Protection Regulation (GDPR, article 9). This policy explains what we process, why, who receives it, how long it is kept and which rights you have.</p>
 
@@ -40,33 +40,35 @@
       <tr><td><b>Running profile</b></td><td>LT HR, LT pace, max HR, the zones calculated from them, weekly distance, available days</td><td>Yes</td></tr>
       <tr><td><b>Goals</b></td><td>Primary goal, test races, Plan start, target time</td><td>No</td></tr>
       <tr><td><b>Training plan</b></td><td>The workouts built for you, with pace and heart rate per step</td><td>Yes</td></tr>
-      <tr><td><b>Completed workouts</b></td><td>Completion; duration, distance, Effort and Feel you enter; or the activity you choose from Garmin Connect: distance, time, pace, average and max heart rate, cadence, training load, training effect, Effort, Feel, compliance, Garmin's LT estimate and the intervals</td><td>Yes</td></tr>
+      <tr><td><b>Completed workouts</b></td><td>Completion; duration, distance, Effort and Feel you enter; the activity file (FIT or TCX) you upload: distance, time, pace, heart rate, cadence, altitude, training effect, Effort, Feel, running dynamics (stride length, ground contact time and balance, vertical oscillation and ratio), the periods matched to the planned steps and samples every 10 seconds; or the activity you choose from Garmin Connect: distance, time, pace, average and max heart rate, cadence, training load, training effect, Effort, Feel, compliance, Garmin's LT estimate and the intervals</td><td>Yes</td></tr>
       <tr><td><b>Race results and LT</b></td><td>Race time and average heart rate, LT proposals and the LT values you approve</td><td>Yes</td></tr>
       <tr><td><b>Coach feedback</b></td><td>The assessment of each completed workout and the feedback written from it</td><td>Yes</td></tr>
-      <tr><td><b>Keys</b></td><td>Your Garmin Connect Personal API key and, if you choose AI feedback, your AI API key – both stored encrypted (AES-256-GCM) and never shown again</td><td>No</td></tr>
+      <tr><td><b>Consents</b></td><td>Your consent to health data and to coach feedback with AI, and when you gave or withdrew them</td><td>No</td></tr>
+      <tr><td><b>Keys</b></td><td>Your Garmin Connect Personal API key – stored encrypted (AES-256-GCM) and never shown again</td><td>No</td></tr>
     </tbody>
   </table></div>
+  <p>An uploaded activity file is read and not kept: its GPS positions, names, notes and the device's serial number are discarded, and only the data in the table above are stored.</p>
   <p>We do not use your data for advertising, and we do not sell it.</p>
 
   <h2>3. Purposes and legal basis</h2>
   <ul>
     <li><b>Your account and the app's functions</b> (log in, goals, training plan, statistics): the contract between you and the data controller – GDPR article 6(1)(b).</li>
-    <li><b>Health data</b> (heart rate, LT, zones, completed workouts, race results, coach feedback): your <b>explicit consent</b> – GDPR article 9(2)(a). You can withdraw your consent at any time (section 8); the app then cannot build or adjust a training plan for you.</li>
+    <li><b>Health data</b> (heart rate, LT, zones, completed workouts, race results, coach feedback): your <b>explicit consent</b> – GDPR article 9(2)(a). The consent is optional when you create a user, and you can give it, withdraw it and give it again at any time under Athlete Settings. Without it the health features are paused: Running Coach processes no new health data, does not build or adjust your training plan or give coach feedback, and keeps the data already stored hidden until you give the consent again.</li>
     <li><b>Security</b> (encrypted keys, login cookies): our legitimate interest in protecting your account – GDPR article 6(1)(f).</li>
   </ul>
 
   <h2>4. Who receives your data</h2>
   <h3>Garmin Connect</h3>
   <p>When you connect Garmin Connect, Running Coach uses your own Personal API key to <b>read</b> your activities, the workouts performed in them and your heart rate zones from Garmin. Running Coach does not send your data to Garmin. Garmin's own privacy policy applies to the data in your Garmin account.</p>
-  <h3>Anthropic (only with AI feedback)</h3>
-  <p>If you choose coach feedback with AI, the assessment of a completed workout, the planned workout and your zones are sent to Anthropic's Claude API with <b>your own AI API key</b>, so Claude can write the feedback. Your name, email and other account data are never sent. Anthropic may process the data outside the EU/EEA (in the USA); the transfer is covered by Anthropic's terms and their safeguards for international transfers. Anthropic's privacy policy and the terms of your Anthropic account apply. Without AI feedback, nothing is sent to Anthropic.</p>
+  <h3>OpenAI (only with your consent to AI feedback)</h3>
+  <p>If you consent to coach feedback with AI – when you create your user or later under Athlete Settings – the planned workout, the completed activity (summary and periods), the assessment and the training context (your LT and zones, your age group, the block and phase of the plan, your goal, the next 7 days, earlier workouts of the same type and the latest feedback headlines) are sent to OpenAI's API (ChatGPT), so it can write the feedback. OpenAI is a data processor for Running Coach, and the request asks OpenAI not to store it. Your name, email, username, date of birth (only an age group), GPS positions and free text are never sent. OpenAI may process the data outside the EU/EEA (in the USA). You can withdraw the consent at any time; without it, nothing is sent to OpenAI, and the feedback is written from templates. AI feedback also requires your consent to health data.</p>
   <h3>Fonts</h3>
   <p>The app's pages load the Barlow fonts from Google Fonts, which gives Google your IP address. This page does not.</p>
   <h3>Others</h3>
   <p>No one else receives your data, unless the law requires it.</p>
 
   <h2>5. How long we keep your data</h2>
-  <p>Your data are kept as long as you have a user in Running Coach, so your training history, statistics and feedback stay complete. The app stores changes as a history (an append-only event store): a new value never overwrites the old one, it is added after it. When you ask to have your user deleted, all your data are deleted (section 8). Keys that Garmin rejects are deleted at once, and a replaced AI API key is deleted when the new one is stored.</p>
+  <p>Your data are kept as long as you have a user in Running Coach, so your training history, statistics and feedback stay complete. The app stores changes as a history (an append-only event store): a new value never overwrites the old one, it is added after it. When you ask to have your user deleted, all your data are deleted (section 8). Keys that Garmin rejects are deleted at once. Uploaded activity files are not kept (section 2).</p>
 
   <h2>6. Cookies and storage on your device</h2>
   <ul>

@@ -1,4 +1,4 @@
-dsl_version: '0.7'
+dsl_version: '0.9'
 project:
   name: Running Coach
   description: Processes for a Running Coach that can generate training plans.
@@ -6,52 +6,102 @@ actors:
   - name: User
   - name: Athlete
   - name: Admin
+domains:
+  - Athlete Training
 bounded_contexts:
   - Athlete Profile
-  - Training Plan
+  - Training
   - User Management
+  - Coaching
 layout:
-  - use_case: Approve LT after race
-    bounded_context: Athlete Profile
+  - bounded_context: Athlete Profile
+    use_case: Approve LT after race
     x: -800
     'y': 0
-  - use_case: Manage athlete running profile
-    bounded_context: Athlete Profile
+  - bounded_context: Athlete Profile
+    use_case: Manage athlete running profile
     x: 2040
     'y': -0.0
-  - use_case: Manage goals
-    bounded_context: Athlete Profile
+  - bounded_context: Athlete Profile
+    use_case: Manage goals
     x: 6840
     'y': 0
-  - use_case: Manage app settings
-    bounded_context: Athlete Profile
+  - bounded_context: Athlete Profile
+    use_case: Manage app settings
     x: 8640
     'y': 0
-  - use_case: Complete workout
-    bounded_context: Training Plan
+  - bounded_context: Athlete Profile
+    use_case: Create athlete
+    x: 10600
+    'y': 0
+  - bounded_context: Athlete Profile
+    use_case: Manage health data consent
+    x: 12200
+    'y': 0
+  - bounded_context: Training
+    use_case: Complete workout
     x: 1400
     'y': 0
-  - use_case: Calculate training plan
-    bounded_context: Training Plan
-    x: 0
-    'y': 0
-  - use_case: View athlete statistics
-    bounded_context: Training Plan
+  - bounded_context: Training
+    use_case: View athlete statistics
     x: 3800
     'y': 0
-  - use_case: Coach feedback on completed workout
-    bounded_context: Training Plan
-    x: 4400
-    'y': 0
-  - use_case: Create new athlete
-    bounded_context: User Management
+  - bounded_context: User Management
+    use_case: Create user
     x: 0
     'y': 0
-  - use_case: Reset password
-    bounded_context: User Management
+  - bounded_context: User Management
+    use_case: Reset password
     x: 1400
     'y': 0
-  - use_case: Read privacy policy
-    bounded_context: User Management
+  - bounded_context: User Management
+    use_case: Read privacy policy
+    x: 2720
+    'y': -0.0
+  - bounded_context: Coaching
+    use_case: Calculate training plan
+    x: 0
+    'y': 0
+  - bounded_context: Coaching
+    use_case: Coach feedback on completed workout
     x: 2400
     'y': 0
+  - bounded_context: Coaching
+    use_case: Manage coach feedback settings
+    x: 5000
+    'y': 0
+  - bounded_context: Coaching
+    use_case: Set AI API key
+    x: 6400
+    'y': 0
+domain_map:
+  domains:
+    - domain: Athlete Training
+      x: 36
+      'y': -119
+      width: 1177
+      height: 647
+      note:
+        x: 96
+        'y': -298
+  bounded_contexts:
+    - bounded_context: Athlete Profile
+      x: 235
+      'y': 102
+      width: 236
+      height: 162
+    - bounded_context: Training
+      x: 503
+      'y': -44
+      width: 236
+      height: 120
+    - bounded_context: User Management
+      x: 610
+      'y': 346
+      width: 223
+      height: 141
+    - bounded_context: Coaching
+      x: 828
+      'y': 42
+      width: 282
+      height: 120

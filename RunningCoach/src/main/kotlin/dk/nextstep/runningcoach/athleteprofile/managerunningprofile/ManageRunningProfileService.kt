@@ -1,5 +1,8 @@
 package dk.nextstep.runningcoach.athleteprofile.managerunningprofile
 
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.time.Clock
@@ -42,10 +45,12 @@ data class LtUpdatedRecorded(val athlete: Athlete, val event: LtUpdated)
 
 /** The commands the athlete performs from VIEW-01 "Athlete running profile". */
 @Service
+@Profile(Apps.ATHLETE)
 class ManageRunningProfileService(
     private val profiles: AthleteRunningProfiles,
     private val publisher: ApplicationEventPublisher,
     private val clock: Clock,
+    private val consents: HealthDataConsents,
 ) {
 
     /**
@@ -56,6 +61,8 @@ class ManageRunningProfileService(
      * Values that cannot give zones by the rules are rejected before anything is stored, so EVT-02 is always followed by EVT-05.
      */
     fun setLtHrAndLtPace(athlete: Athlete, command: SetLtHrAndLtPace) {
+        // Without consent to health data the health features are paused (Feature-016).
+        consents.require(athlete)
         val maxHr = command.maxHr?.let { wholeNumberAboveZero(it) ?: throw invalid("Max HR must be a whole number greater than 0.") }
         val defaultMaxHr = AthleteZones.defaultMaxHr(athlete.age(LocalDate.now(clock)))
         val event = if (command.ltUnknown) {

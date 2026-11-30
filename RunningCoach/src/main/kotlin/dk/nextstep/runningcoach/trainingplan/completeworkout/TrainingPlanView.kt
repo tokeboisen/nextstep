@@ -1,5 +1,9 @@
 package dk.nextstep.runningcoach.trainingplan.completeworkout
 
+import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.PlannedSteps
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.Block
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.ClosingMessage
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.StepTarget
@@ -36,6 +40,11 @@ data class TrainingPlanView(
     val today: TodayView,
     /** The quality report from Feature-003 (Plan-rules.md, R-110); null before the engine has calculated the plan. */
     val qualityReport: QualityReport? = null,
+    /**
+     * Feature-016: without consent to health data the plan is shown without HR targets, and the Completed activities and
+     * the coach feedback are hidden.
+     */
+    val healthDataPaused: Boolean = false,
 )
 
 /**
@@ -98,7 +107,17 @@ data class WorkoutView(
     val garminActivity: GarminCompletedActivity?,
     /** Feature-012 VIEW-02 "Coach feedback": the latest feedback with its feedback model; null without feedback. */
     val coachFeedback: CoachFeedbackWritten?,
+    /** AGG-05 from an activity file (VIEW-04), and each period checked against its planned step. */
+    val fileActivity: FileCompletedActivity? = null,
+    val periodChecks: List<PeriodCheck> = emptyList(),
 )
+
+/**
+ * A period of AGG-05 against its planned activity step (VIEW-04): [step] is the step's label, e.g. "Run 3", and
+ * [paceOnTarget] and [hrOnTarget] say whether the period's average was within the step's pace range (as the step shows
+ * it, Feature-004) and HR; null when the step has no such target or the period has no value.
+ */
+data class PeriodCheck(val period: String, val step: String?, val paceOnTarget: Boolean?, val hrOnTarget: Boolean?)
 
 /** An activity step. [paceRange] is the pace range when pace is the target and is a number or a range. */
 data class StepView(
@@ -137,18 +156,23 @@ enum class TodayFilter {
 data class TodayView(val date: LocalDate, val filter: TodayFilter, val week: Int?, val day: Int?, val currentWeek: Int)
 
 @Service
+@Profile(Apps.ATHLETE)
 class TrainingPlanViews(
     private val trainingPlans: TrainingPlans,
-    private val completeWorkoutService: CompleteWorkoutService,
+    private val workoutCompletions: WorkoutCompletions,
+    private val consents: HealthDataConsents,
 ) {
 
     /** [athlete]'s training plan as SVC-01 "Training plan engine" last calculated it; null before it exists. */
-    fun current(athlete: Athlete, date: LocalDate): TrainingPlanView? = trainingPlans.ofAthlete(athlete)?.let { view(it.trainingPlan, date) }
+    fun current(athlete: Athlete, date: LocalDate): TrainingPlanView? =
+        trainingPlans.ofAthlete(athlete)?.let { view(it.trainingPlan, date, paused = !consents.consented(athlete)) }
 
-    fun find(trainingPlan: String, date: LocalDate): TrainingPlanView? = trainingPlans.find(trainingPlan)?.let { view(it, date) }
+    fun find(trainingPlan: String, date: LocalDate): TrainingPlanView? = trainingPlans.latest(trainingPlan)?.let { stored ->
+        view(stored.trainingPlan, date, paused = stored.athlete?.let { !consents.consent(it).consent } ?: false)
+    }
 
-    private fun view(plan: TrainingPlan, date: LocalDate): TrainingPlanView {
-        val completions = completeWorkoutService.completions(plan.workouts.map { it.id })
+    private fun view(plan: TrainingPlan, date: LocalDate, paused: Boolean): TrainingPlanView {
+        val completions = workoutCompletions.completions(plan.workouts.map { it.id })
         val blockNames = plan.blocks.associate { it.number to it.name }
         val lastWeek = plan.weeks.size
         return TrainingPlanView(
@@ -160,7 +184,7 @@ class TrainingPlanViews(
             closingMessage = plan.closingMessage,
             weeks = plan.weeks.map { week ->
                 val days = (0..6).map { day ->
-                    DayView(day, plan.dateOf(week.number, day), plan.workoutOn(week.number, day)?.let { view(it, plan, completions[it.id]) })
+                    DayView(day, plan.dateOf(week.number, day), plan.workoutOn(week.number, day)?.let { view(it, plan, completions[it.id], paused) })
                 }
                 val workouts = days.mapNotNull { it.workout }
                 WeekView(
@@ -186,10 +210,11 @@ class TrainingPlanViews(
             },
             today = today(plan, date),
             qualityReport = plan.qualityReport,
+            healthDataPaused = paused,
         )
     }
 
-    private fun view(workout: Workout, plan: TrainingPlan, completion: WorkoutCompletion?) = WorkoutView(
+    private fun view(workout: Workout, plan: TrainingPlan, completion: WorkoutCompletion?, paused: Boolean) = WorkoutView(
         id = workout.id,
         week = workout.week,
         day = workout.day,
@@ -203,19 +228,41 @@ class TrainingPlanViews(
         targetTime = workout.targetTime,
         distance = workout.distance,
         pace = workout.pace,
-        hr = workout.hr,
+        hr = if (paused) "" else workout.hr,
         controlRules = workout.controlRules,
         splits = workout.splits,
         structureNote = workout.structureNote,
         activitySteps = workout.activitySteps(),
-        steps = workout.steps.map(::view),
+        steps = workout.steps.map { view(it, paused) },
         completed = completion?.completed ?: false,
-        completedActivity = completion?.completedActivity,
-        garminActivity = completion?.garminActivity,
-        coachFeedback = completion?.coachFeedback?.takeIf { completion.completed },
+        completedActivity = completion?.completedActivity?.takeUnless { paused },
+        garminActivity = completion?.garminActivity?.takeUnless { paused },
+        coachFeedback = completion?.coachFeedback?.takeIf { completion.completed && !paused },
+        fileActivity = completion?.fileActivity?.takeUnless { paused },
+        periodChecks = completion?.fileActivity?.takeUnless { paused }?.let { periodChecks(workout, it) }.orEmpty(),
     )
 
-    private fun view(step: Step): StepView = StepView(
+    private fun periodChecks(workout: Workout, file: FileCompletedActivity): List<PeriodCheck> {
+        val steps = PlannedSteps.flatten(workout).associateBy { it.ref }
+        val shown = workout.steps.flatMap { top -> top.steps?.let { inner -> List(top.repeat ?: 1) { inner }.flatten() } ?: listOf(top) }
+        return file.periods.mapIndexed { i, p ->
+            val step = p.plannedStep?.let(steps::get)
+            val source = step?.let { s -> shown.getOrNull(PlannedSteps.flatten(workout).indexOfFirst { it.ref == s.ref }) }
+            val range = source?.takeIf { it.target == StepTarget.PACE }?.pace?.let(PaceRange::interval)?.let(PlannedSteps::pace)
+            PeriodCheck(
+                period = "P${i + 1}",
+                step = step?.let { s -> (KIND_LABEL[s.kind] ?: s.kind.name) + (s.repetition?.let { " $it" } ?: "") },
+                paceOnTarget = if (range != null && p.averagePace != null) p.averagePace in range else null,
+                hrOnTarget = if (step != null && p.averageHr != null && (step.hrLow != null || step.hrHigh != null)) {
+                    (step.hrLow == null || p.averageHr >= step.hrLow) && (step.hrHigh == null || p.averageHr <= step.hrHigh)
+                } else {
+                    null
+                },
+            )
+        }
+    }
+
+    private fun view(step: Step, paused: Boolean): StepView = StepView(
         number = step.number,
         kind = step.kind,
         duration = step.duration,
@@ -224,12 +271,14 @@ class TrainingPlanViews(
         target = step.target,
         pace = step.pace,
         paceRange = step.pace?.takeIf { step.target == StepTarget.PACE }?.let(PaceRange::interval),
-        hr = step.hr,
+        hr = step.hr.takeUnless { paused },
         note = step.note,
-        steps = step.steps?.map(::view),
+        steps = step.steps?.map { view(it, paused) },
     )
 
     companion object {
+        private val KIND_LABEL = mapOf(StepKind.WARM_UP to "Warm-up", StepKind.RUN to "Run", StepKind.RECOVERY to "Recovery", StepKind.REST to "Rest", StepKind.COOL_DOWN to "Cool-down")
+
         /**
          * The filter Today (VIEW-01): with a workout today, also a recovery run, it is shown. On a rest day and before
          * the start, the next workout that is not a recovery run is shown. If only recovery runs are left, or the

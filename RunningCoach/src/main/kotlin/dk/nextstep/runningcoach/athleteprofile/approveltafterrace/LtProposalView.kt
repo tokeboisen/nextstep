@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.approveltafterrace
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.athleteprofile.managegoals.GoalDistance
 import dk.nextstep.runningcoach.athleteprofile.managegoals.Goals
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.AthleteRunningProfiles
@@ -8,7 +10,7 @@ import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.PaceRange
 import dk.nextstep.runningcoach.athleteprofile.managerunningprofile.ZoneName
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlans
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WorkoutType
-import dk.nextstep.runningcoach.trainingplan.completeworkout.CompleteWorkoutService
+import dk.nextstep.runningcoach.trainingplan.completeworkout.WorkoutCompletions
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -87,13 +89,14 @@ data class ThresholdActivity(
 )
 
 @Service
+@Profile(Apps.ATHLETE)
 class LtProposalViews(
     private val profiles: AthleteRunningProfiles,
     private val raceResults: RaceResults,
     private val goals: Goals,
     private val service: ApproveLtAfterRaceService,
     private val trainingPlans: TrainingPlans,
-    private val completeWorkoutService: CompleteWorkoutService,
+    private val workoutCompletions: WorkoutCompletions,
 ) {
 
     fun view(athlete: Athlete, today: LocalDate): LtProposalView {
@@ -141,7 +144,7 @@ class LtProposalViews(
     private fun thresholdActivities(athlete: Athlete, from: LocalDate, to: LocalDate): List<ThresholdActivity> {
         val plan = trainingPlans.ofAthlete(athlete)?.trainingPlan ?: return emptyList()
         val workouts = plan.workouts.filter { it.type == WorkoutType.THRESHOLD && plan.dateOf(it.week, it.day) in from..to }
-        val completions = completeWorkoutService.completions(workouts.map { it.id })
+        val completions = workoutCompletions.completions(workouts.map { it.id })
         return workouts.filter { completions[it.id]?.completed == true }.map {
             val activity = completions[it.id]?.completedActivity
             ThresholdActivity(plan.dateOf(it.week, it.day), it.title, it.pace, it.hr, activity?.duration, activity?.distance)

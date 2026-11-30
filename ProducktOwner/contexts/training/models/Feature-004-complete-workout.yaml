@@ -1,0 +1,881 @@
+dsl_version: '0.9'
+product: Running Coach
+version: 29
+status: draft
+created: '2026-10-28'
+use_case:
+  name: Complete workout
+  bounded_context: Training
+  lifecycle: as-is
+  purpose:
+    derived: false
+    text: >-
+      For the athlete: see the training plan – today, a week or a single workout with everything
+      needed to set it up in Garmin and run it – and mark workouts as completed with what was
+      actually run: entered by hand, uploaded as a Garmin activity file or chosen from Garmin
+      Connect, so the athlete can follow the training plan and see the progress of each week.
+elements:
+  - id: VIEW-01
+    type: view
+    name: Training plan
+    col: 1
+    stack: 1
+    actors:
+      - Athlete
+    behavior: >-
+      VIEW-01 and VIEW-03 are the same screen: the athlete's training plan. Today, Week and Workout
+      are filters on the training plan, not separate views.
+
+
+      Today: the start screen, route #/ and the tab "Today" in the bottom menu; the app always opens
+      here. With a workout today, also a recovery run, it shows that workout with the kicker "Today
+      – <day> <date> · Week n". On a rest day it shows the notice "<day date>: rest" and the next
+      workout with the kicker "Next workout". Before the training plan starts it shows "<day date>:
+      before start" with the start date and the first workout with the kicker "Next workout". When
+      no workout other than recovery runs is left, it shows "Training plan completed" and the
+      training plan's closing message.
+
+
+      Week: route #/week/<n> and the tab "Plan". Shows, in this order: a hero with the kicker "Block
+      b: <block name>", the heading "Week n" (with " – deload" or " – race") and key figures (week
+      volume "~km", running time excluding recovery runs, number of recovery runs and completed
+      "x/y"); the week strip with one button per week; the week navigation "‹ <dates Monday–Sunday>
+      ›" with the week's label or block name; seven day cards, Monday to Sunday; and the training
+      plan's footnote. A day card shows the workout type's colour as the left edge, the title, the
+      summary, the time and "✓ Done" when the workout is completed; today's card has a ring. A day
+      without a workout is shown as "Rest" and cannot be tapped. Tapping a day card shows the
+      workout.
+
+
+      Workout: route #/workout/<week>/<day>, and the workout shown in Today. Shows, in this order: a
+      hero with a bar in the workout type's colour, "‹ Week n" (only when opened from the week), the
+      kicker "<day> <date> · Week n", the title, chips (workout type, level, deload) and key figures
+      (total time, or target time for a race, pace, HR and number of activity steps); the summary on
+      one line; the purpose ("Purpose"); splits, if the workout has them; the activity structure
+      ("Activity structure") with numbered steps and an optional structure note; the control rules
+      ("Control"); and the completion button for today's and earlier workouts. Completing offers three
+      choices in this order: "Manual" (CMD-01, then VIEW-05), "Upload Garmin file" (CMD-05) and
+      "Choose from Garmin list" (CMD-03).
+
+
+      Garmin activities: the list the athlete chooses from when completing. It shows the athlete's
+      runs from Garmin Connect from the last 7 days that have not been chosen, newest first. Each
+      row shows date and time, name, type, distance, duration and average pace.
+
+
+      Upload Garmin file: the athlete chooses a FIT or TCX file from the device, exported from
+      Garmin Connect or copied from the watch, and can enter Effort and Feel when the file has none.
+  - id: CMD-01
+    type: command
+    name: Mark workout completed
+    col: 2
+    stack: 1
+    story: >-
+      As an athlete I want to mark a workout as completed, so that I can see in the week which
+      workouts I have run.
+  - id: AGG-01
+    type: aggregate
+    name: Workout
+    description: >-
+      A workout in the training plan: what the athlete is to run on a given day, with the steps of
+      its activity structure.
+    col: 3
+    stack: 1
+    fields:
+      - name: Training plan
+      - name: Week
+      - name: Day
+      - name: Completed
+  - id: EVT-02
+    type: event
+    name: Workout completed
+    col: 4
+    stack: 1
+  - id: CMD-03
+    type: command
+    name: Complete with Garmin activity
+    col: 2
+    stack: 2
+    story: >-
+      As an athlete I want to choose the Garmin activity I ran when I complete a workout, so that
+      the completion holds what I actually ran.
+  - id: EXT-01
+    type: external_system
+    name: Garmin Connect
+    col: 3
+    stack: 2
+    description: >-
+      Garmin Connect Personal API. It can only read: the athlete's activities, the workouts
+      performed in them and the heart rate zones.
+  - id: AGG-03
+    type: aggregate
+    name: Completed activity
+    description: >-
+      A run the athlete has completed for a workout: entered by hand, uploaded as an activity file
+      (FIT or TCX) or chosen from Garmin Connect.
+    col: 4
+    stack: 2
+    fields:
+      - name: Garmin activity ID
+      - name: Workout
+      - name: Name
+      - name: Activity type
+      - name: Start
+      - name: Workout name
+      - name: Distance
+      - name: Duration
+      - name: Moving time
+      - name: Average pace
+      - name: Average HR
+      - name: Max HR
+      - name: Cadence
+      - name: Training load
+      - name: Aerobic effect
+      - name: Anaerobic effect
+      - name: Effort
+      - name: Feel
+      - name: Compliance
+      - name: LT HR
+      - name: LT pace
+      - name: Intervals
+        many: true
+        attributes:
+          - name: Kind
+          - name: Count
+          - name: Distance
+          - name: Duration
+          - name: Average pace
+          - name: Average HR
+          - name: Max HR
+  - id: EVT-04
+    type: event
+    name: Workout completed with Garmin activity
+    col: 5
+    stack: 2
+  - id: VIEW-03
+    type: view
+    name: Training plan
+    col: 1
+    stack: 3
+    actors:
+      - Athlete
+    behavior: >-
+      VIEW-01 after the completion, with or without a Garmin activity. The completion button shows
+      "✓ Completed" in green, and in the filter Week the day card shows "✓ Done" and completed "x/y"
+      counts the workout.
+  - id: CMD-02
+    type: command
+    name: Undo workout completion
+    col: 2
+    stack: 3
+    story: >-
+      As an athlete I want to undo a completion, so that a workout I marked by mistake is shown as
+      not completed again.
+  - id: AGG-02
+    type: aggregate
+    name: Workout
+    description: >-
+      A workout in the training plan: what the athlete is to run on a given day, with the steps of
+      its activity structure.
+    col: 3
+    stack: 3
+    fields:
+      - name: Training plan
+      - name: Week
+      - name: Day
+  - id: EVT-03
+    type: event
+    name: Workout completion undone
+    col: 4
+    stack: 3
+  - id: VIEW-04
+    type: view
+    name: Completed activity
+    col: 6
+    stack: 2
+    actors:
+      - Athlete
+    description: Shows the Completed activity from Garmin Connect or from an activity file.
+    behavior: >-
+      What is shown depends on the source. From Garmin Connect (EVT-04): the fields of AGG-03 and
+      its intervals per kind. From an activity file (EVT-06): the summary of AGG-05; a table of its
+      periods, each against its planned activity step with pace and HR marked as on target or not;
+      a chart of HR and pace over time; and running dynamics per period when the file has them. A
+      field the source does not have is not shown. When the run's date is not the workout's date,
+      the view says "Run on <date>".
+  - id: VIEW-05
+    type: view
+    name: Manual complete workout
+    col: 5
+    stack: 1
+    actors:
+      - Athlete
+    description: The user adds activity details
+  - id: CMD-04
+    type: command
+    name: Set completed activity details
+    col: 6
+    stack: 1
+    fields:
+      - name: Duration
+      - name: Distance
+      - name: Effort
+      - name: Feel
+  - id: AGG-04
+    type: aggregate
+    name: Completed activity
+    description: >-
+      A run the athlete has completed for a workout: entered by hand, uploaded as an activity file
+      (FIT or TCX) or chosen from Garmin Connect.
+    col: 7
+    stack: 1
+    fields:
+      - name: Duration
+      - name: Distance
+      - name: Effort
+      - name: Feel
+  - id: EVT-05
+    type: event
+    name: Workout completed manually
+    col: 8
+    stack: 1
+  - id: VIEW-06
+    type: view
+    name: Manually completed activity
+    col: 9
+    stack: 1
+    actors:
+      - Athlete
+    description: Shows relevant activity information
+  - id: CMD-05
+    type: command
+    name: Complete with activity file
+    col: 2
+    stack: 4
+    fields:
+      - name: Activity file
+      - name: Effort
+      - name: Feel
+    story: >-
+      As an athlete I want to upload the activity file from my watch when I complete a workout, so
+      that the completion holds every period I ran and the coach can assess each repetition.
+  - id: AGG-05
+    type: aggregate
+    name: Completed activity
+    description: >-
+      A run the athlete has completed for a workout: entered by hand, uploaded as an activity file
+      (FIT or TCX) or chosen from Garmin Connect.
+    col: 3
+    stack: 4
+    fields:
+      - name: Workout
+      - name: Source
+      - name: File type
+      - name: Start
+      - name: Device
+      - name: Distance
+      - name: Duration
+      - name: Moving time
+      - name: Average pace
+      - name: Average HR
+      - name: Max HR
+      - name: Cadence
+      - name: Elevation gain
+      - name: Elevation loss
+      - name: Aerobic effect
+      - name: Anaerobic effect
+      - name: Effort
+      - name: Feel
+      - name: Periods
+        many: true
+        attributes:
+          - name: Kind
+          - name: Planned step
+          - name: Start offset
+          - name: Duration
+          - name: Distance
+          - name: Average pace
+          - name: Average HR
+          - name: Max HR
+          - name: Cadence
+          - name: Stride length
+          - name: Ground contact time
+          - name: Ground contact balance
+          - name: Vertical oscillation
+          - name: Vertical ratio
+          - name: Elevation gain
+          - name: Elevation loss
+      - name: Samples
+        many: true
+        attributes:
+          - name: Time offset
+          - name: HR
+          - name: Pace
+          - name: Cadence
+          - name: Altitude
+  - id: EVT-06
+    type: event
+    name: Workout completed with activity file
+    col: 4
+    stack: 4
+flows:
+  - from: VIEW-01
+    to: CMD-01
+  - from: CMD-01
+    to: AGG-01
+  - from: AGG-01
+    to: EVT-02
+  - from: VIEW-01
+    to: CMD-03
+  - from: CMD-03
+    to: EXT-01
+  - from: EXT-01
+    to: AGG-03
+  - from: AGG-03
+    to: EVT-04
+  - from: VIEW-03
+    to: CMD-02
+  - from: CMD-02
+    to: AGG-02
+  - from: AGG-02
+    to: EVT-03
+  - from: EVT-04
+    to: VIEW-04
+  - from: EVT-02
+    to: VIEW-05
+  - from: VIEW-05
+    to: CMD-04
+  - from: CMD-04
+    to: AGG-04
+  - from: AGG-04
+    to: EVT-05
+  - from: EVT-05
+    to: VIEW-06
+  - from: VIEW-01
+    to: CMD-05
+  - from: CMD-05
+    to: AGG-05
+  - from: AGG-05
+    to: EVT-06
+  - from: EVT-06
+    to: VIEW-04
+rules:
+  - applies_to:
+      - CMD-01
+      - CMD-02
+      - CMD-03
+      - CMD-05
+    text: >-
+      The completion button toggles between "Mark as completed" and "✓ Completed". When the workout
+      is not completed, pressing it shows three choices in this order: "Manual" (CMD-01, then
+      VIEW-05 for the details), "Upload Garmin file" (CMD-05) and "Choose from Garmin list"
+      (CMD-03). When it is completed, pressing it performs CMD-02, and the screen is shown again.
+      The button is only shown for today's and earlier workouts.
+  - applies_to:
+      - AGG-01
+      - AGG-02
+    text: >-
+      Completion is stored on the server for the logged-in athlete (Feature-001), so it is the same
+      on all devices. It belongs to the workout's ID (Feature-003), so it survives a recalculation
+      of the training plan. If storing fails, the athlete is told, and the button keeps its previous
+      state.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      In the filter Today, recovery runs are never shown as the next workout: on a rest day and
+      before the start, the next workout that is not a recovery run is shown. If a rest day has only
+      recovery runs after it, the training plan is shown as completed, even before its last day. The
+      URL parameter ?date=YYYY-MM-DD replaces today's date, for testing and review.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      Every workout and every activity step shows both pace and HR. When pace is the step's target
+      and is a number or a range, the pace range is shown after it: a single pace ±5″ (4:30 gives
+      4:25–4:35), a range −2″ at the start and +2″ at the end (4:40–4:45 gives 4:38–4:47).
+  - applies_to:
+      - VIEW-01
+    text: >-
+      Each activity step shows its type (Warm-up, Run, Recovery, Rest or Cool-down), duration as
+      time or distance, pace, HR and an optional note. A repeat is shown as a dashed block "Repeat
+      n× – <note>" with its steps inside; a repeat never contains another repeat. The number of
+      activity steps counts each step inside a repeat once, not once per repetition.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      The workout types are Speed, Threshold, Tempo, Long run, Easy, Test race, Race and Recovery.
+      Each type has a colour; Test race and Race share one. "‹ Week n" goes back in the history, or
+      to the week if there is no history. A route to a day without a workout shows the filter Today.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      Today, Week and Workout are filters on the training plan in VIEW-01. Switching filter is UI
+      only and records no Event: the tab "Today" shows Today, the tab "Plan" shows Week, and tapping
+      a day card shows Workout.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      "Plan" shows the week the athlete looked at last. The first time, it shows the current week,
+      i.e. the week that contains today's date, limited to the training plan's first and last week.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      In the filter Week, another week is chosen with a button in the week strip or with ‹ and ›. ‹
+      is disabled in the first week and › in the last, and the week strip scrolls the chosen week to
+      the middle.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      The week looked at last is remembered on the device per training plan; it is UI state, not an
+      Event. In the route #/week/<n>, a week number outside the training plan is limited to the
+      first or last week. An unknown route shows the filter Today.
+  - applies_to:
+      - VIEW-01
+    text: >-
+      In the week strip the chosen week is filled, the current week has a dot and deload weeks are
+      dashed. The buttons ‹, › and the week buttons have an aria-label, e.g. "Week 3".
+  - applies_to:
+      - VIEW-01
+      - VIEW-03
+    text: >-
+      The week volume "~km" is the volume the training plan gives for the week. The running time
+      adds up the total time of the week's workouts without recovery runs and without workouts that
+      have no total time, e.g. a race with a target time. "Completed x/y" counts all the week's
+      workouts, recovery runs included, and "✓ Done" and x/y show the stored completion (CMD-01,
+      CMD-02, CMD-03).
+  - applies_to:
+      - VIEW-01
+      - CMD-03
+    text: >-
+      The Garmin list shows the athlete's activities from Garmin Connect from the last 7 days that
+      are runs: running and Garmin's sub-types of running, e.g. treadmill, track and trail. Yoga,
+      cycling, swimming and other activities are not shown. The list is sorted by date and time,
+      newest first.
+  - applies_to:
+      - CMD-03
+      - AGG-03
+    text: >-
+      A Garmin activity that has already been chosen is not shown in the list and cannot be chosen;
+      its Garmin activity ID marks it as chosen. A Garmin activity completes at most one workout.
+  - applies_to:
+      - CMD-03
+      - EXT-01
+      - AGG-03
+    text: >-
+      Choosing a Garmin activity fetches it from Garmin Connect (EXT-01) and records it as a
+      Completed activity for the workout, which is then completed. NextStep does not match Garmin
+      activities to workouts by itself; the athlete chooses.
+  - applies_to:
+      - AGG-04
+      - CMD-01
+      - CMD-04
+    text: >-
+      The athlete can still complete a workout without a Garmin activity (CMD-01), e.g. when the
+      watch was not used. VIEW-05 then lets the athlete enter Duration and Distance, and CMD-04
+      records them as a Completed activity (EVT-05).
+  - applies_to:
+      - CMD-04
+      - AGG-04
+    text: >-
+      With Duration and Distance the athlete can enter Effort and Feel, as in Garmin. Both are
+      optional. Effort is the rating of perceived exertion (RPE) from 1 to 10. Feel is Very weak,
+      Weak, Normal, Strong or Very strong. A Completed activity from Garmin (AGG-03) always uses
+      Garmin's Effort and Feel.
+  - applies_to:
+      - CMD-02
+      - AGG-03
+      - AGG-05
+    text: >-
+      Undoing a completion also removes its Completed activity, so the Garmin activity or the
+      activity file can be used again.
+  - applies_to:
+      - VIEW-01
+      - VIEW-03
+    text: >-
+      The UI is in English. The bottom menu has the tabs "Today", "Plan", "Profile", "Goals" and
+      "Statistics" (Feature-011); Garmin Connect is connected from "Profile" (Feature-008).
+  - applies_to:
+      - EXT-01
+      - AGG-03
+    text: >-
+      The fields of AGG-03 are read from the Garmin activity's summary and its intervals in the
+      Personal API. Effort and Feel are the athlete's own rating in Garmin, and Compliance is
+      Garmin's rating of how well the workout was followed. Fields that Garmin does not provide are
+      left empty.
+  - applies_to:
+      - CMD-03
+      - EXT-01
+    text: >-
+      If Garmin Connect is not connected, or Garmin rejects the key, the Garmin list shows "Connect
+      Garmin again", and the athlete can still complete the workout by hand (CMD-01).
+  - applies_to:
+      - CMD-05
+      - AGG-05
+    text: >-
+      CMD-05 accepts a FIT file or a TCX file (Garmin's Training Center format) of at most 10 MB that
+      holds one run: FIT with the sport running, TCX with Sport "Running". A file that cannot be
+      read, is not a run, holds more than one activity or starts in the future is rejected with the
+      reason, and nothing is recorded.
+  - applies_to:
+      - CMD-05
+      - AGG-05
+    text: >-
+      The file is read into AGG-05 and is not kept. GPS positions, names, notes and the device's
+      serial number are never stored; Device is only the product name. Samples keep HR, pace,
+      cadence and altitude every 10 seconds for the chart in VIEW-04. Running dynamics (stride
+      length, ground contact time and balance, vertical oscillation and ratio) are only in a FIT file
+      from a watch or sensor that measures them; a TCX file has cadence at most. A field the file
+      does not have is left empty.
+  - applies_to:
+      - AGG-05
+    text: >-
+      The periods of AGG-05 are matched to the planned activity steps in this order: by the workout
+      steps in a FIT file when the watch ran the workout as a structured workout; else by the laps
+      when they follow the steps (manual or interval laps), by order and duration; else they are
+      found from pace and HR per second, as work and recovery periods matched to the steps. A run
+      without repetitions (easy run, long run, recovery run) is split into thirds. Kind is the
+      planned step's kind (Warm-up, Run, Recovery, Rest or Cool-down); a period that matches no step
+      has no Planned step.
+  - applies_to:
+      - CMD-05
+      - AGG-05
+    text: >-
+      Effort and Feel are read from a FIT file when the athlete rated the run on the watch. The
+      athlete can enter them in "Upload Garmin file" when the file has none, and an entered value
+      takes precedence. Effort is the RPE from 1 to 10, Feel Very weak, Weak, Normal, Strong or Very
+      strong.
+  - applies_to:
+      - CMD-03
+      - CMD-05
+      - AGG-03
+      - AGG-05
+    text: >-
+      An activity completes at most one workout, whatever its source: an activity with the same
+      start time as one already chosen, from a file or from the Garmin list, is rejected, and the
+      Garmin list does not show a run that has been uploaded as a file. NextStep does not match
+      activities to workouts by itself; the athlete chooses. A run from another day than the
+      workout's can be used.
+  - applies_to:
+      - VIEW-01
+    text: The solution covers running only for now. Workouts have no strength training.
+  - applies_to:
+      - CMD-03
+      - CMD-04
+      - CMD-05
+    text: >-
+      Without consent to health data (Manage health data consent), CMD-03, CMD-04 and CMD-05 are rejected
+      with "Give consent to health data under Athlete Settings", and VIEW-04 and VIEW-06 are hidden; CMD-01
+      and CMD-02 still work.
+scenarios:
+  - title: The athlete enters Effort and Feel
+    applies_to:
+      - CMD-04
+    gherkin: >-
+      Given EVT-02 "Workout completed" has been recorded for a Tempo workout without a Garmin
+      activity
+
+      When the athlete performs CMD-04 "Set completed activity details" with Duration 40 minutes,
+      Distance 8.2 km, Effort 7 and Feel "Normal"
+
+      Then EVT-05 "Workout completed manually" is recorded with Effort 7 and Feel "Normal"
+  - title: The athlete marks today's workout as completed
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the training plan has a workout on Tuesday in week 2
+      And today is Tuesday in week 2
+      When the athlete performs CMD-01 "Mark workout completed" with Week 2 and Day 1
+      Then EVT-02 "Workout completed" is recorded
+      And the button shows "✓ Completed"
+  - title: Completion is stored per training plan
+    applies_to:
+      - CMD-01
+    gherkin: |-
+      Given the device has the training plans "5k-2026" and "mile-2026"
+      When the athlete performs CMD-01 "Mark workout completed" in "5k-2026" with Week 1 and Day 1
+      Then EVT-02 "Workout completed" is recorded for "5k-2026"
+      And week 1, day 1 in "mile-2026" is not shown as completed
+  - title: The athlete undoes a completion
+    applies_to:
+      - CMD-02
+    gherkin: |-
+      Given EVT-02 "Workout completed" has been recorded for week 2, day 1
+      When the athlete performs CMD-02 "Undo workout completion" with Week 2 and Day 1
+      Then EVT-03 "Workout completion undone" is recorded
+      And the button shows "Mark as completed"
+  - title: The athlete completes a workout with a Garmin activity
+    applies_to:
+      - CMD-03
+    gherkin: >-
+      Given the training plan has a workout on Tuesday in week 2
+
+      And Garmin Connect has a run from Tuesday at 17:30 that has not been chosen
+
+      When the athlete performs CMD-03 "Complete with Garmin activity" with Week 2, Day 1 and the
+      run
+
+      Then EVT-04 "Workout completed with Garmin activity" is recorded
+
+      And the button shows "✓ Completed"
+  - title: The Garmin list only shows runs that have not been chosen
+    applies_to:
+      - VIEW-01
+      - CMD-03
+    gherkin: >-
+      Given Garmin Connect has a run yesterday, a treadmill run 3 days ago, a bike ride today and a
+      run 8 days ago
+
+      And a run from 2 days ago has already been chosen for another workout
+
+      When the athlete completes a workout in VIEW-01 "Training plan"
+
+      Then the list shows the run from yesterday and then the treadmill run
+  - title: A chosen Garmin activity cannot be chosen again
+    applies_to:
+      - CMD-03
+    gherkin: >-
+      Given the run with Garmin activity ID 123 has been chosen for week 2, day 1
+
+      When the athlete performs CMD-03 "Complete with Garmin activity" with Week 2, Day 3 and the
+      run 123
+
+      Then no Event is recorded
+  - title: Undo makes the Garmin activity available again
+    applies_to:
+      - CMD-02
+    gherkin: >-
+      Given EVT-04 "Workout completed with Garmin activity" has been recorded for week 2, day 1 with
+      the run 123
+
+      When the athlete performs CMD-02 "Undo workout completion" with Week 2 and Day 1
+
+      Then EVT-03 "Workout completion undone" is recorded
+
+      And the run 123 is shown in the Garmin list again
+  - title: Today on a rest day
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given today is a rest day in the training plan
+      When the athlete opens VIEW-01 "Training plan" with the filter Today
+      Then the notice "<day date>: rest" is shown
+      And the next workout that is not a recovery run is shown with the kicker "Next workout"
+  - title: Today before the training plan starts
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given today is before the training plan's first Monday
+      When the athlete opens VIEW-01 "Training plan" with the filter Today
+      Then the notice "<day date>: before start" is shown with the start date
+      And the first workout that is not a recovery run is shown with the kicker "Next workout"
+  - title: Today after the last day of the training plan
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given today is after the training plan's last day
+      When the athlete opens VIEW-01 "Training plan" with the filter Today
+      Then "Training plan completed" is shown with the training plan's closing message
+  - title: Today with only a recovery run
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given today's only workout is a recovery run
+      When the athlete opens VIEW-01 "Training plan" with the filter Today
+      Then the recovery run is shown with the kicker "Today"
+  - title: Only recovery runs are left
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given today is a rest day with only recovery runs after it in the training plan
+      When the athlete opens VIEW-01 "Training plan" with the filter Today
+      Then "Training plan completed" is shown
+  - title: An activity step with pace as target
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given a workout has a step with pace "4:30", HR "159–168" and pace as target
+      When the athlete opens the workout in VIEW-01 "Training plan"
+      Then the step shows "Pace 4:30 (4:25–4:35)"
+      And the step shows "HR 159–168"
+  - title: Plan shows the week the athlete looked at last
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given the athlete looked at week 5 last on the device
+      When the athlete opens VIEW-01 "Training plan" with "Plan"
+      Then the filter Week shows week 5
+  - title: The first time, Plan shows the current week
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given no week has been looked at on the device
+      And today is in week 3 of the training plan
+      When the athlete opens VIEW-01 "Training plan" with "Plan"
+      Then the filter Week shows week 3
+  - title: The athlete moves to the next week
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given VIEW-01 "Training plan" shows week 4 with the filter Week
+      When the athlete chooses "›"
+      Then week 5 is shown
+  - title: There is no week after the last week
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given the training plan has 12 weeks
+      When the athlete opens VIEW-01 "Training plan" with the filter Week for week 12
+      Then the button "›" is disabled
+  - title: A race week
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given week 12 has the 5 km goal race with the target time "~21:15" and no total time
+      When the athlete opens VIEW-01 "Training plan" with the filter Week for week 12
+      Then the heading "Week 12 – race" is shown
+      And the running time does not include the 5 km goal race
+  - title: A deload week
+    applies_to:
+      - VIEW-01
+    gherkin: |-
+      Given week 4 is a deload week
+      When the athlete opens VIEW-01 "Training plan" with the filter Week for week 4
+      Then the heading "Week 4 – deload" is shown with seven day cards
+      And the days without a workout are shown as "Rest"
+  - title: The athlete completes a workout with a FIT file
+    applies_to:
+      - CMD-05
+    gherkin: >-
+      Given the training plan has a threshold workout on Tuesday in week 2 with 5 repetitions
+
+      And the athlete has a FIT file of a run on Tuesday at 17:30 with 1 km auto laps
+
+      When the athlete performs CMD-05 "Complete with activity file" with Week 2, Day 1 and the file
+
+      Then EVT-06 "Workout completed with activity file" is recorded with the source "Activity file"
+
+      And the periods hold the warm-up, 5 work periods, 4 recovery periods and the cool-down, each
+      matched to its planned step
+  - title: A TCX file has no running dynamics
+    applies_to:
+      - CMD-05
+    gherkin: |-
+      Given the athlete has a TCX file of an easy run with HR and cadence
+      When the athlete performs CMD-05 "Complete with activity file" with the file
+      Then EVT-06 "Workout completed with activity file" is recorded with cadence
+      And stride length and ground contact time are empty
+  - title: A file that is not a run is rejected
+    applies_to:
+      - CMD-05
+    gherkin: |-
+      Given the athlete has a FIT file of a bike ride
+      When the athlete performs CMD-05 "Complete with activity file" with the file
+      Then CMD-05 is rejected because only a run can complete a workout
+      And no Event is recorded
+  - title: An uploaded run cannot be chosen again
+    applies_to:
+      - CMD-03
+      - CMD-05
+    gherkin: >-
+      Given EVT-06 "Workout completed with activity file" has been recorded for week 2, day 1 with a
+      run that started on Tuesday at 17:30
+
+      When the athlete performs CMD-03 "Complete with Garmin activity" with Week 2, Day 3 and the
+      Garmin activity that started on Tuesday at 17:30
+
+      Then no Event is recorded
+open_questions:
+  - topic: Running dynamics from the Garmin list
+    question: >-
+      Does the Garmin Connect Personal API give laps, samples and running dynamics for an activity,
+      so a run chosen from the Garmin list (AGG-03) can have periods like an uploaded file (AGG-05)?
+    status: resolved
+    applies_to:
+      - EXT-01
+      - AGG-03
+    resolution: >-
+      Version 29: EXT-01 is the known Garmin Personal API, the same API as Garmin Connect. The laps
+      (splits) and, where the API allows it, the activity's original FIT file are read from it, so a run
+      from the Garmin list gets periods and running dynamics like an uploaded file. It is verified
+      against the API when the code is written; what the API does not give stays empty.
+  - topic: Activity files
+    question: >-
+      Should the athlete be able to upload the activity file from the watch, and which formats and
+      data are kept?
+    status: resolved
+    applies_to:
+      - CMD-05
+      - AGG-05
+    resolution: >-
+      Version 28: yes, FIT and TCX. The choices are "Manual", "Upload Garmin file" and "Choose from
+      Garmin list", in that order. The file and its GPS positions are not kept; AGG-05 keeps the
+      summary, the periods matched to the planned steps, running dynamics and samples every 10
+      seconds.
+  - topic: Sending workouts to Garmin
+    question: >-
+      "Garmin setup by hand" says the workout will be sent to Garmin, but the Garmin Connect
+      Personal API can only read activities, workouts performed and heart rate zones. Should another
+      Garmin API be used to send workouts, or are the steps still typed in by hand?
+    status: resolved
+    applies_to:
+      - VIEW-01
+      - EXT-01
+    resolution: Not relevant
+  - topic: Garmin terminology
+    question: >-
+      Garmin Connect calls the plan the athlete follows a training plan. Should the schedule use
+      Garmin's term?
+    status: resolved
+    applies_to:
+      - VIEW-01
+      - VIEW-03
+      - AGG-01
+      - AGG-02
+    resolution: >-
+      Yes (version 17). Schedule is renamed Training plan in all names and texts: the bounded
+      context Training Plan, VIEW-01 and VIEW-03 "Training plan" and the field Training plan on
+      Planned activity.
+  - topic: Workout
+    question: >-
+      Garmin Connect calls what the athlete is to run on a given day a workout and the run it
+      records an activity. Should Planned activity use Garmin's term?
+    status: resolved
+    applies_to:
+      - CMD-01
+      - EVT-02
+      - CMD-02
+      - EVT-03
+      - EVT-04
+      - VIEW-05
+      - EVT-05
+      - AGG-01
+      - AGG-02
+    resolution: >-
+      Yes (version 18). Planned activity is renamed Workout in all names and texts, and activity is
+      renamed workout where it means what the athlete is to run. Completed activity, Garmin
+      activity, Garmin activity ID and Activity type keep their names, as Garmin calls the recorded
+      run an activity.
+  - topic: Decisions for the first app
+    question: What does the first version of the app need that the model did not say?
+    status: resolved
+    applies_to:
+      - VIEW-01
+      - CMD-01
+      - CMD-03
+      - CMD-04
+      - AGG-03
+      - AGG-04
+    resolution: >-
+      Version 21: completion on the server and on the workout's ID (B1, B2); an English UI with the
+      tabs "Today", "Plan", "Profile" and "Goals" (B4); the Garmin fields of AGG-03 (B15); no
+      connection or a rejected key (B14); AGG-04 is the same concept as Completed activity, and
+      CMD-04 is named "Set completed activity details" (B16).
+  - topic: Strength training
+    question: >-
+      Workouts in the current program have strength A or B. Is strength training part of the
+      solution?
+    status: resolved
+    applies_to:
+      - VIEW-01
+    resolution: >-
+      No (version 22). The solution covers running only for now, so strength training has been
+      removed.

@@ -1,0 +1,16 @@
+dsl_version: '0.9'
+product: Running Coach
+system:
+  name: Athlete
+  description: >-
+    The app the athlete uses on the phone. It holds the athlete and what the athlete tells the coach –
+    running profile, goals, race results and the Garmin Connect connection – and the day-to-day training:
+    today's workout, the plan, completing workouts and statistics. A new athlete is created automatically
+    when a user is created in Administration. The app shows the training plan and the coach feedback
+    that Coach publishes, and it hosts the athlete's screens for creating a user and for the coach
+    feedback settings, which call Administration and Coach through their APIs.
+  vision: >-
+    A clear, fast app in the athlete's pocket that shows what to run today and makes it effortless to
+    tell the coach what was run.
+  lifecycle: as-is
+  colour: '#ea580c'

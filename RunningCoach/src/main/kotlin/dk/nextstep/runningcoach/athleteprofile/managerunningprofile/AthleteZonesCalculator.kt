@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.managerunningprofile
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.WrongExpectedVersionException
 import dk.nextstep.runningcoach.usermanagement.Athlete
 import java.time.Clock
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service
  * (Feature-007 EVT-03) and performs CMD-04 "Calculate athlete zones" → EVT-05 "Athlete zones calculated".
  */
 @Service
+@Profile(Apps.ATHLETE)
 class AthleteZonesCalculator(
     private val profiles: AthleteRunningProfiles,
     private val clock: Clock,

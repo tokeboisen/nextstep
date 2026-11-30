@@ -37,6 +37,10 @@
     <label class="field">Birthdate
       <input name="birthdate" type="date" value="{{birthdate}}" required>
     </label>
+    <label class="check"><input type="checkbox" name="healthDataConsent" value="yes"{{healthDataConsent}}>I consent to NextStep processing my health data</label>
+    <p class="hint">Heart rate, LT, zones and completed activities are health data. Without consent you can still create a user, but the health features are paused – you can give or withdraw the consent at any time under Athlete Settings.</p>
+    <label class="check"><input type="checkbox" name="aiCoachFeedback" value="yes"{{aiCoachFeedback}}>Get coach feedback with AI</label>
+    <p class="hint">Only together with the consent to health data. Your workouts and activities, heart rate included, are then sent to OpenAI (ChatGPT) without your name, email or birthdate. You can change it later under Athlete Settings.</p>
     <input type="hidden" name="{{csrfParameter}}" value="{{csrfToken}}">
     <button class="donebtn" type="submit">Create user</button>
   </form>

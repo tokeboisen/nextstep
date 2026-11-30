@@ -2,11 +2,14 @@ package dk.nextstep.runningcoach.eventstore
 
 import java.sql.ResultSet
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.json.JsonMapper
 
 /** Event store in the table `events` (V1__events.sql). */
@@ -14,36 +17,89 @@ import tools.jackson.databind.json.JsonMapper
 class JdbcEventStore(
     private val jdbcClient: JdbcClient,
     private val jsonMapper: JsonMapper,
+    transactionManager: PlatformTransactionManager,
+    private val publisher: ApplicationEventPublisher,
 ) : EventStore {
 
-    @Transactional
+    private val transaction = TransactionTemplate(transactionManager)
+
+    /** Stores the Events in one transaction and then publishes [EventsAppended], so reactions see committed Events. */
     override fun append(streamId: String, expectedVersion: Long, events: List<NewEvent>): Long {
-        val currentVersion = currentVersion(streamId)
-        if (currentVersion != expectedVersion) {
-            throw WrongExpectedVersionException(streamId, expectedVersion, currentVersion)
-        }
-        var version = expectedVersion
-        try {
-            for (event in events) {
-                version++
-                jdbcClient.sql(
-                    """
-                    INSERT INTO events (stream_id, version, type, data)
-                    VALUES (:streamId, :version, :type, CAST(:data AS jsonb))
-                    """,
-                )
-                    .param("streamId", streamId)
-                    .param("version", version)
-                    .param("type", event.type)
-                    .param("data", jsonMapper.writeValueAsString(event.data))
-                    .update()
-            }
-        } catch (e: DuplicateKeyException) {
-            // A concurrent append managed to write the same version first.
-            throw WrongExpectedVersionException(streamId, expectedVersion, null)
-        }
-        return version
+        val stored = checkNotNull(
+            transaction.execute {
+                val currentVersion = currentVersion(streamId)
+                if (currentVersion != expectedVersion) {
+                    throw WrongExpectedVersionException(streamId, expectedVersion, currentVersion)
+                }
+                var version = expectedVersion
+                try {
+                    events.map { event ->
+                        version++
+                        insert(streamId, version, event.type, jsonMapper.writeValueAsString(event.data))
+                    }
+                } catch (e: DuplicateKeyException) {
+                    // A concurrent append managed to write the same version first.
+                    throw WrongExpectedVersionException(streamId, expectedVersion, null)
+                }
+            },
+        )
+        if (stored.isNotEmpty()) publisher.publishEvent(EventsAppended(stored, replicated = false))
+        return expectedVersion + events.size
     }
+
+    override fun appendReplica(event: ReplicatedEvent): Boolean {
+        val stored = jdbcClient.sql(
+            """
+            INSERT INTO events (stream_id, version, type, data, recorded_at)
+            VALUES (:streamId, :version, :type, CAST(:data AS jsonb), :recordedAt)
+            ON CONFLICT (stream_id, version) DO NOTHING
+            RETURNING position, stream_id, version, type, data, recorded_at
+            """,
+        )
+            .param("streamId", event.streamId)
+            .param("version", event.version)
+            .param("type", event.type)
+            .param("data", event.data)
+            .param("recordedAt", OffsetDateTime.ofInstant(event.recordedAt, ZoneOffset.UTC))
+            .query(ROW_MAPPER)
+            .optional()
+            .orElse(null) ?: return false
+        publisher.publishEvent(EventsAppended(listOf(stored), replicated = true))
+        return true
+    }
+
+    override fun eventsAfter(position: Long, categories: Collection<String>, limit: Int): List<RecordedEvent> {
+        if (categories.isEmpty()) return emptyList()
+        return jdbcClient.sql(
+            """
+            SELECT position, stream_id, version, type, data, recorded_at
+            FROM events
+            WHERE position > :position AND split_part(stream_id, ':', 1) IN (:categories)
+            ORDER BY position
+            LIMIT :limit
+            """,
+        )
+            .param("position", position)
+            .param("categories", categories.distinct())
+            .param("limit", limit)
+            .query(RAW_ROW_MAPPER)
+            .list()
+    }
+
+    private fun insert(streamId: String, version: Long, type: String, data: String): RecordedEvent =
+        jdbcClient.sql(
+            """
+            INSERT INTO events (stream_id, version, type, data)
+            VALUES (:streamId, :version, :type, CAST(:data AS jsonb))
+            RETURNING position, stream_id, version, type, data, recorded_at
+            """,
+        )
+            .param("streamId", streamId)
+            .param("version", version)
+            .param("type", type)
+            .param("data", data)
+            .query(ROW_MAPPER)
+            .single()
 
     override fun readStream(streamId: String): List<RecordedEvent> =
         jdbcClient.sql(
@@ -164,13 +220,18 @@ class JdbcEventStore(
             .single()
 
     private companion object {
-        val ROW_MAPPER = RowMapper { rs: ResultSet, _: Int ->
+        val ROW_MAPPER = rowMapper(LegacyEvents::upcast)
+
+        /** For the event river: the Events exactly as stored; the receiving app translates old names when it reads them. */
+        val RAW_ROW_MAPPER = rowMapper { it }
+
+        fun rowMapper(data: (String) -> String) = RowMapper { rs: ResultSet, _: Int ->
             RecordedEvent(
                 position = rs.getLong("position"),
                 streamId = rs.getString("stream_id"),
                 version = rs.getLong("version"),
                 type = rs.getString("type"),
-                data = LegacyEvents.upcast(rs.getString("data")),
+                data = data(rs.getString("data")),
                 recordedAt = rs.getObject("recorded_at", OffsetDateTime::class.java).toInstant(),
             )
         }

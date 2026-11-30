@@ -1,9 +1,12 @@
 package dk.nextstep.runningcoach.athleteprofile.managerunningprofile
 
+import dk.nextstep.runningcoach.athleteprofile.managehealthdataconsent.HealthDataConsents
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlan
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.TrainingPlans
 import dk.nextstep.runningcoach.trainingplan.calculatetrainingplan.WorkoutType
-import dk.nextstep.runningcoach.trainingplan.completeworkout.CompleteWorkoutService
+import dk.nextstep.runningcoach.trainingplan.completeworkout.WorkoutCompletions
 import dk.nextstep.runningcoach.trainingplan.completeworkout.CompletedActivityRecorded
 import dk.nextstep.runningcoach.trainingplan.completeworkout.CompletionUndoneRecorded
 import dk.nextstep.runningcoach.trainingplan.completeworkout.WorkoutCompletion
@@ -67,12 +70,14 @@ object WeeklyDistance {
  * [WeeklyDistance.MIN_WEEKS] complete weeks after it.
  */
 @Service
+@Profile(Apps.ATHLETE)
 class WeeklyDistanceCalculator(
     private val trainingPlans: TrainingPlans,
-    private val completeWorkoutService: CompleteWorkoutService,
+    private val workoutCompletions: WorkoutCompletions,
     private val profiles: AthleteRunningProfiles,
     private val athletes: Athletes,
     private val clock: Clock,
+    private val consents: HealthDataConsents,
 ) {
 
     @EventListener
@@ -83,6 +88,8 @@ class WeeklyDistanceCalculator(
 
     private fun react(trainingPlan: String) {
         val owner = trainingPlans.latest(trainingPlan)?.athlete?.let(athletes::find) ?: return
+        // Without consent to health data SVC-02 does not react (Feature-016).
+        if (!consents.consented(owner)) return
         calculateWeeklyDistance(owner)
     }
 
@@ -91,7 +98,7 @@ class WeeklyDistanceCalculator(
         val plan = trainingPlans.ofAthlete(athlete)?.trainingPlan ?: return null
         val profile = profiles.load(athlete)
         val enteredOn = profile.weeklyDistanceEnteredAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
-        val completions = completeWorkoutService.completions(plan.workouts.map { it.id })
+        val completions = workoutCompletions.completions(plan.workouts.map { it.id })
         val weeks = WeeklyDistance.completeWeeks(plan, completions, today, after = enteredOn)
         val km = WeeklyDistance.calculate(weeks) ?: return null
         if (profile.weeklyDistance?.compareTo(km) == 0) return null

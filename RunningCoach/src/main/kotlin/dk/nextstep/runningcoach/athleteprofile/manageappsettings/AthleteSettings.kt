@@ -1,5 +1,7 @@
 package dk.nextstep.runningcoach.athleteprofile.manageappsettings
 
+import org.springframework.context.annotation.Profile
+import dk.nextstep.runningcoach.platform.Apps
 import dk.nextstep.runningcoach.eventstore.EventStore
 import dk.nextstep.runningcoach.eventstore.NewEvent
 import dk.nextstep.runningcoach.usermanagement.Athlete
@@ -69,7 +71,7 @@ data class GarminConnectApiKey(
 data class GarminConnectAccount(val key: UUID, val expiry: LocalDate, val connected: Instant)
 
 /**
- * The athlete's Athlete Settings rebuilt from the stream `athlete-settings:<username>`. AGG-02 to AGG-04 are the same
+ * The athlete's Athlete Settings rebuilt from the stream `athlete-settings:<username>`. AGG-02 and AGG-03 are the same
  * concept, Athlete Settings in Athlete Profile, and therefore share a stream. Athlete Settings is a different concept from
  * Athlete (Feature-002), so it has its own stream.
  */
@@ -79,14 +81,13 @@ data class AthleteSettings(
     val apiKeys: List<GarminConnectApiKey>,
     /** AGG-03: the connected Garmin Connect account; null until a key is connected. */
     val garminConnect: GarminConnectAccount?,
-    /** AGG-04: coach feedback with or without AI (EVT-05). */
-    val coachFeedback: CoachFeedbackSettings = CoachFeedbackSettings.DEFAULT,
 ) {
     fun apiKey(key: UUID): GarminConnectApiKey? = apiKeys.lastOrNull { it.key == key }
 }
 
 /** Athlete Settings in the event store, one stream per athlete. */
 @Component
+@Profile(Apps.ATHLETE)
 class AthleteSettingsStore(
     private val eventStore: EventStore,
     private val jsonMapper: JsonMapper,
@@ -110,9 +111,6 @@ class AthleteSettingsStore(
                 }
                 GarminConnectAccountConnected.TYPE -> jsonMapper.readValue(event.data, GarminConnectAccountConnected::class.java).let {
                     settings.copy(garminConnect = GarminConnectAccount(it.key, it.expiry, it.connected))
-                }
-                CoachFeedbackSet.TYPE -> jsonMapper.readValue(event.data, CoachFeedbackSet::class.java).let {
-                    settings.copy(coachFeedback = CoachFeedbackSettings(it.aiFeedback, it.aiKey))
                 }
                 else -> settings
             }.copy(version = event.version)
